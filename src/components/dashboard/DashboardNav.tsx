@@ -193,7 +193,10 @@ export function DashboardNav({
 
   const footer = (
     <div className="mt-8 flex items-center justify-between text-sm text-ink-500">
-      <span>{fullName}</span>
+      <span className="flex items-center gap-2">
+        {fullName}
+        <LocaleSwitcher locale={locale as Locale} />
+      </span>
       <form action={signOutAction.bind(null, locale)}>
         <button type="submit" className="focus-ring font-medium text-coral-600">
           Sign out
@@ -213,7 +216,6 @@ export function DashboardNav({
           {backButton}
           {refreshButton}
           {brandRow}
-          <LocaleSwitcher locale={locale as Locale} />
         </div>
         <button
           type="button"
@@ -259,7 +261,6 @@ export function DashboardNav({
             {backButton}
             {refreshButton}
             {brandRow}
-            <LocaleSwitcher locale={locale as Locale} />
           </div>
           {navBody}
         </div>

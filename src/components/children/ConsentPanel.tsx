@@ -75,7 +75,11 @@ export function ConsentPanel({
     }
   }, []);
 
-  const shareText = requestState?.consentUrl ? `${t('shareMessageText')} ${requestState.consentUrl}` : '';
+  const shareText = requestState?.consentUrl
+    ? requestState.consentCode
+      ? `${t('shareMessageText')} ${requestState.consentUrl}\n\n${t('shareCodeLine', { code: requestState.consentCode })}`
+      : `${t('shareMessageText')} ${requestState.consentUrl}`
+    : '';
 
   async function handleCopyLink() {
     if (!requestState?.consentUrl) return;
@@ -180,8 +184,23 @@ export function ConsentPanel({
             {t('shareLinkPrompt')}
           </p>
           <code className="block break-all rounded bg-ink-50 p-2 text-xs">{requestState.consentUrl}</code>
+          {requestState.consentCode && (
+            <div className="mt-3 rounded-lg border border-saffron-700/30 bg-saffron-900/20 p-3">
+              <p className="text-xs font-medium text-ink-700">{t('consentCodeLabel')}</p>
+              <p className="mt-1 text-xl font-semibold tracking-widest text-ink-900">{requestState.consentCode}</p>
+            </div>
+          )}
           {qrDataUrl && <img src={qrDataUrl} alt={t('qrCodeAlt')} className="mt-3 h-40 w-40" />}
           <div className="mt-3 flex flex-wrap gap-2">
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="focus-ring inline-flex items-center gap-1.5 rounded-lg bg-[#25D366] px-3 py-1.5 text-sm font-medium text-white hover:brightness-95"
+            >
+              <span aria-hidden>💬</span>
+              {t('shareWhatsapp')}
+            </a>
             {canShareFiles && (
               <Button type="button" variant="primary" size="sm" onClick={handleShareQr}>
                 <span aria-hidden>💬</span> {t('shareQr')}

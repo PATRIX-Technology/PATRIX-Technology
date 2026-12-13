@@ -6,7 +6,7 @@ import { createSupabaseServiceRoleClient } from '@/lib/supabase/service-role';
 import { getCurrentTenantContext } from '@/lib/domain/session';
 import { ChildFormSchema, parseChildrenCsv, sniffImageMimeType, MAX_CSV_IMPORT_ROWS } from '@/lib/domain/children';
 import { DEFAULT_AVATAR_CONFIG } from '@/lib/domain/avatar';
-import { buildConsentScope, generateConsentToken } from '@/lib/domain/consent';
+import { buildConsentScope, generateConsentToken, generateConsentCode } from '@/lib/domain/consent';
 import { deleteChildCascade, deleteStoryAssetsForChild, deleteChildPhoto } from '@/lib/domain/deletion';
 import { flags } from '@/lib/flags';
 import { STORY_ASSETS_BUCKET } from '@/lib/domain/storage';
@@ -180,6 +180,10 @@ export async function importChildrenCsvAction(locale: string, formData: FormData
 
 export interface RequestConsentResult extends ActionResult {
   consentUrl?: string;
+  /** Plaintext 6-digit code, present only for a fresh photo-scoped
+   * request — see requestConsentAction's comment above. Staff relay this
+   * to the parent themselves (e.g. over WhatsApp, alongside consentUrl). */
+  consentCode?: string;
 }
 
 export async function requestConsentAction(
@@ -216,18 +220,23 @@ export async function requestConsentAction(
     legalReviewCompleted: flags.photoPersonalizationLegalReviewComplete,
   });
 
-  // A photo-scoped request is only answerable after the parent proves
-  // they hold this exact phone via SMS OTP (see migration 0036 and
-  // docs/DECISIONS.md "Photo consent: phone verification on the public
-  // link") -- staff must supply a real number to request photo consent at
-  // all. Base (non-photo) requests are unaffected: no phone, no OTP step,
-  // same lightweight link-sharing flow as before.
+  // A photo-scoped request is only answerable after the parent enters a
+  // verification code staff relay to them themselves (WhatsApp, alongside
+  // the link) -- see migration 0053 and docs/DECISIONS.md "Photo consent:
+  // WhatsApp-relayed code replaces SMS OTP". Staff still supply a real
+  // parent number up front (kept for display/audit on the consent page),
+  // but it no longer triggers an SMS send. Base (non-photo) requests are
+  // unaffected: no phone, no code step, same lightweight link-sharing flow
+  // as before.
   let parentPhone: string | null = null;
+  let consentCode: string | null = null;
+  let consentCodeHash: string | null = null;
   if (scope.photo) {
     parentPhone = normalizePhoneNumber(parentPhoneInput);
     if (!parentPhone) {
       return { error: 'A valid parent mobile number is required to request photo consent.' };
     }
+    ({ code: consentCode, codeHash: consentCodeHash } = generateConsentCode());
   }
 
   const { token, tokenHash } = generateConsentToken();
@@ -238,6 +247,7 @@ export async function requestConsentAction(
     requested_by: context.userId,
     scope,
     parent_phone: parentPhone,
+    consent_code_hash: consentCodeHash,
   });
   if (error) return { error: error.message };
 
@@ -252,7 +262,10 @@ export async function requestConsentAction(
   // to the default locale (English) regardless of what was intended.
   const origin = (process.env.CONSENT_LINK_BASE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
   revalidatePath(`/${locale}/dashboard/children/${childId}`);
-  return { consentUrl: `${origin}/${locale}/consent/${token}` };
+  // consentCode is returned plaintext exactly once, here -- it's never
+  // stored anywhere but consent_code_hash, so this response is the only
+  // place staff can see it to relay to the parent.
+  return { consentUrl: `${origin}/${locale}/consent/${token}`, consentCode: consentCode ?? undefined };
 }
 
 export interface BulkConsentResultRow {

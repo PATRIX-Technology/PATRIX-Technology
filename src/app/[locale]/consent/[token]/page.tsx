@@ -41,7 +41,6 @@ export default async function ConsentPage({
               token={params.token}
               otpRequired={info.otpRequired ?? false}
               otpVerified={info.otpVerified ?? false}
-              parentPhoneMasked={info.parentPhoneMasked}
             />
           </>
         )}

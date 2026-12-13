@@ -12,9 +12,9 @@ export interface ConsentLookup {
   status?: string;
   expiresAt?: string;
   requestsPhoto?: boolean;
-  /** True only when this request's scope includes photo AND staff
-   * supplied a parent phone number when generating the link (migration
-   * 0036) — i.e. whether the OTP step below must be completed before
+  /** True only when this request's scope includes photo AND a
+   * verification code was generated for it (migration 0053) — i.e.
+   * whether the code step below must be completed before
    * respondToConsentAction will be accepted by the database. */
   otpRequired?: boolean;
   otpVerified?: boolean;
@@ -33,13 +33,9 @@ export interface ConsentLookup {
 const CONSENT_LOOKUP_RATE_LIMIT = { limit: 30, windowMs: 5 * 60 * 1000 };
 const CONSENT_RESPOND_RATE_LIMIT = { limit: 10, windowMs: 5 * 60 * 1000 };
 
-/** OTP sends cost real money per SMS (same reasoning as auth.ts's
- * OTP_SEND_RATE_LIMIT) — keyed by IP+token rather than IP+phone since
- * this action never receives the raw phone from the client, only the
- * token; a token is unique per consent request, so this still blunts
- * repeated SMS-bombing of one request's phone number. */
-const CONSENT_OTP_SEND_RATE_LIMIT = { limit: 5, windowMs: 10 * 60 * 1000 };
-const CONSENT_OTP_VERIFY_RATE_LIMIT = { limit: 10, windowMs: 10 * 60 * 1000 };
+/** Keyed by IP+token (a token is unique per consent request) — blunts
+ * brute-forcing a 6-digit code against one request. */
+const CONSENT_CODE_VERIFY_RATE_LIMIT = { limit: 10, windowMs: 10 * 60 * 1000 };
 
 export async function getConsentInfo(token: string): Promise<ConsentLookup> {
   try {
@@ -70,56 +66,27 @@ export async function getConsentInfo(token: string): Promise<ConsentLookup> {
   };
 }
 
-/**
- * Sends an SMS OTP to the phone on file for a photo-scoped consent
- * request, so the public page can prove the person responding actually
- * holds that number before respondToConsentAction will be accepted (the
- * database enforces this independently — see respond_to_consent in
- * migration 0036). Reuses Supabase Auth's phone-OTP mechanism purely to
- * verify phone ownership, not to sign anyone in — see
- * verifyConsentOtpAction below, which signs the resulting session back
- * out immediately. There is no standalone "verify phone, no session"
- * primitive in this codebase (auth.ts's OTP actions are all tied to
- * full account sign-in/sign-up), so this is the lightest reuse available
- * without hand-rolling a second OTP/SMS mechanism alongside Twilio.
- */
-export async function sendConsentOtpAction(token: string): Promise<ActionResult> {
-  try {
-    const ip = await getClientIp();
-    await enforceRateLimit(
-      `consent:otp-send:${ip}:${token}`,
-      CONSENT_OTP_SEND_RATE_LIMIT.limit,
-      CONSENT_OTP_SEND_RATE_LIMIT.windowMs,
-    );
-  } catch (error) {
-    if (error instanceof RateLimitExceededError) return { error: error.message };
-    throw error;
-  }
-
-  const supabase = await createSupabaseServerClient();
-  const { data: phone, error: lookupError } = await supabase.rpc('send_consent_otp_target', {
-    raw_token: token,
-  });
-  if (lookupError || !phone) {
-    return { error: 'This consent link does not require phone verification, or has expired.' };
-  }
-
-  const { error } = await supabase.auth.signInWithOtp({ phone, options: { shouldCreateUser: true } });
-  if (error) return { error: error.message };
-  return { message: 'Verification code sent.' };
-}
-
-export interface VerifyConsentOtpResult extends ActionResult {
+export interface VerifyConsentCodeResult extends ActionResult {
   success?: boolean;
 }
 
-export async function verifyConsentOtpAction(token: string, code: string): Promise<VerifyConsentOtpResult> {
+/**
+ * Checks the code the parent typed in against the hash stored at
+ * request-creation time (see requestConsentAction in children.ts and
+ * migration 0053), and marks the request verified on a match —
+ * respondToConsentAction will be accepted by the database only after this
+ * succeeds (see respond_to_consent). Replaces the old SMS-OTP round trip
+ * (migration 0036) with no Supabase Auth phone session involved at all,
+ * since the code never leaves our own database — staff already have it
+ * from requestConsentAction's response, to relay to the parent themselves.
+ */
+export async function verifyConsentCodeAction(token: string, code: string): Promise<VerifyConsentCodeResult> {
   try {
     const ip = await getClientIp();
     await enforceRateLimit(
-      `consent:otp-verify:${ip}:${token}`,
-      CONSENT_OTP_VERIFY_RATE_LIMIT.limit,
-      CONSENT_OTP_VERIFY_RATE_LIMIT.windowMs,
+      `consent:code-verify:${ip}:${token}`,
+      CONSENT_CODE_VERIFY_RATE_LIMIT.limit,
+      CONSENT_CODE_VERIFY_RATE_LIMIT.windowMs,
     );
   } catch (error) {
     if (error instanceof RateLimitExceededError) return { error: error.message };
@@ -127,24 +94,12 @@ export async function verifyConsentOtpAction(token: string, code: string): Promi
   }
 
   const supabase = await createSupabaseServerClient();
-  const { data: phone, error: lookupError } = await supabase.rpc('send_consent_otp_target', {
+  const { data: verified, error } = await supabase.rpc('verify_consent_code', {
     raw_token: token,
+    code,
   });
-  if (lookupError || !phone) {
-    return { error: 'This consent link does not require phone verification, or has expired.' };
-  }
-
-  const { error: verifyError } = await supabase.auth.verifyOtp({ phone, token: code, type: 'sms' });
-  if (verifyError) return { error: 'That code is incorrect or has expired.' };
-
-  // This page never signs anyone into an account — verifyOtp was used
-  // purely to prove phone ownership, so the session it created as a side
-  // effect is dropped immediately, before it could ever be mistaken for
-  // a real sign-in by anything else reading these cookies.
-  await supabase.auth.signOut();
-
-  const { error: markError } = await supabase.rpc('mark_consent_otp_verified', { raw_token: token });
-  if (markError) return { error: markError.message };
+  if (error) return { error: error.message };
+  if (!verified) return { error: 'That code is incorrect or has expired.' };
 
   return { success: true };
 }

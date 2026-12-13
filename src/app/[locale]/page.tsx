@@ -88,7 +88,7 @@ export default function MarketingHome({ params }: { params: { locale: string } }
               {nav('signIn')}
             </Button>
           </Link>
-          <Link href={`/${locale}/sign-up`}>
+          <Link href={`/${locale}/family/sign-up`}>
             <Button size="sm">{nav('signUp')}</Button>
           </Link>
         </div>
@@ -120,7 +120,7 @@ export default function MarketingHome({ params }: { params: { locale: string } }
                 {t('hero.body')}
               </p>
               <div className="animate-fadeInDelay2 flex flex-wrap items-center gap-4 pt-2">
-                <Link href={`/${locale}/sign-up`}>
+                <Link href={`/${locale}/family/sign-up`}>
                   <Button size="lg">{t('hero.ctaPrimary')}</Button>
                 </Link>
                 <a href="#use-cases">

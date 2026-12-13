@@ -165,7 +165,10 @@ export function DashboardNav({
 
   const navBody = (
     <>
-      <p className="font-display text-lg text-ink-900">{tenantName}</p>
+      <div className="flex items-center gap-2">
+        <p className="font-display text-lg text-ink-900">{tenantName}</p>
+        <LocaleSwitcher locale={locale as Locale} />
+      </div>
       <Badge tone="info" className="mt-1">
         {tenantType === 'family' ? 'family account' : role.replace('nursery_', '')}
       </Badge>
@@ -193,10 +196,7 @@ export function DashboardNav({
 
   const footer = (
     <div className="mt-8 flex items-center justify-between text-sm text-ink-500">
-      <span className="flex items-center gap-2">
-        {fullName}
-        <LocaleSwitcher locale={locale as Locale} />
-      </span>
+      <span>{fullName}</span>
       <form action={signOutAction.bind(null, locale)}>
         <button type="submit" className="focus-ring font-medium text-coral-600">
           Sign out

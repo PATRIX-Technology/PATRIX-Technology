@@ -36,10 +36,13 @@ export function AuthShell({
             'linear-gradient(160deg, #1c1e42 0%, #14152b 55%, #100f22 100%)',
         }}
       >
-        <HomeLink locale={locale} className="focus-ring flex items-center gap-2.5 font-display text-lg text-ink-900">
-          <Logo size={28} variant="flat" />
-          Ownly
-        </HomeLink>
+        <div className="flex items-center gap-3">
+          <HomeLink locale={locale} className="focus-ring flex items-center gap-2.5 font-display text-lg text-ink-900">
+            <Logo size={28} variant="flat" />
+            Ownly
+          </HomeLink>
+          <LocaleSwitcher locale={locale as Locale} />
+        </div>
         <div className="relative mx-auto w-full max-w-xs">
           <div className="relative aspect-[9/16] overflow-hidden rounded-[2rem] border border-ink-100 shadow-card">
             <Image src={heroImage} alt="" fill sizes="320px" className="object-cover" />
@@ -61,7 +64,7 @@ export function AuthShell({
               <Logo size={26} variant="flat" />
               Ownly
             </HomeLink>
-            <LocaleSwitcher locale={locale as Locale} className="ms-auto" />
+            <LocaleSwitcher locale={locale as Locale} className="ms-3" />
           </div>
           {children}
         </div>

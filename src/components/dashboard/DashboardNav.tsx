@@ -188,9 +188,6 @@ export function DashboardNav({
         <span>{labels.invite}</span>
       </Link>
       {linksList}
-      <div className="mt-6">
-        <LocaleSwitcher locale={locale as Locale} />
-      </div>
     </>
   );
 
@@ -216,6 +213,7 @@ export function DashboardNav({
           {backButton}
           {refreshButton}
           {brandRow}
+          <LocaleSwitcher locale={locale as Locale} />
         </div>
         <button
           type="button"
@@ -261,6 +259,7 @@ export function DashboardNav({
             {backButton}
             {refreshButton}
             {brandRow}
+            <LocaleSwitcher locale={locale as Locale} />
           </div>
           {navBody}
         </div>

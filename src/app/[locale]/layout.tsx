@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Fraunces, Manrope, Noto_Kufi_Arabic } from 'next/font/google';
+import { Fraunces, Manrope, IBM_Plex_Sans_Arabic } from 'next/font/google';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages } from 'next-intl/server';
 import type { ReactNode } from 'react';
@@ -20,8 +20,14 @@ const body = Manrope({
   display: 'swap',
 });
 
-const arabic = Noto_Kufi_Arabic({
+const arabic = IBM_Plex_Sans_Arabic({
   subsets: ['arabic'],
+  // Not a variable font (unlike the Noto Kufi Arabic it replaces) — an
+  // explicit weight list is required by next/font/google. These four
+  // cover every weight class already used across the app (regular body
+  // text, font-medium/font-semibold labels, font-bold emphasis) without
+  // pulling in the full 100-900 range.
+  weight: ['400', '500', '600', '700'],
   variable: '--font-arabic',
   display: 'swap',
 });

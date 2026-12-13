@@ -64,13 +64,16 @@ export default function MarketingHome({ params }: { params: { locale: string } }
   return (
     <main>
       <header className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-6 py-6">
-        <HomeLink
-          locale={locale}
-          className="focus-ring flex min-w-0 items-center gap-2.5 truncate rounded font-display text-xl text-ink-900"
-        >
-          <Logo size={30} variant="flat" />
-          {brand('name')}
-        </HomeLink>
+        <div className="flex min-w-0 items-center gap-3">
+          <HomeLink
+            locale={locale}
+            className="focus-ring flex min-w-0 items-center gap-2.5 truncate rounded font-display text-xl text-ink-900"
+          >
+            <Logo size={30} variant="flat" />
+            {brand('name')}
+          </HomeLink>
+          <LocaleSwitcher locale={locale as Locale} />
+        </div>
         <nav className="hidden items-center gap-6 text-sm text-ink-600 sm:flex">
           <Link href={`/${locale}/family/sign-up`} className="focus-ring rounded hover:text-ink-800">
             {nav('forFamilies')}
@@ -80,7 +83,6 @@ export default function MarketingHome({ params }: { params: { locale: string } }
           </Link>
         </nav>
         <div className="flex flex-shrink-0 items-center gap-2 sm:gap-3">
-          <LocaleSwitcher locale={locale as Locale} />
           <Link href={`/${locale}/sign-in`}>
             <Button size="sm" variant="ghost">
               {nav('signIn')}

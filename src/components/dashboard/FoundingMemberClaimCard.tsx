@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { claimFoundingMemberSpotAction } from '@/lib/actions/founding-member';
 import { TextField } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -22,6 +23,7 @@ export function FoundingMemberClaimCard({
   discountPercent: number;
   alreadyClaimed?: boolean;
 }) {
+  const t = useTranslations('marketing.foundingMember');
   const [whatsapp, setWhatsapp] = useState('');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -42,31 +44,24 @@ export function FoundingMemberClaimCard({
   if (claimed) {
     return (
       <div className="rounded-xl2 border border-[rgb(var(--color-border))] bg-[rgb(var(--color-surface-raised))] p-6">
-        <p className="font-display text-lg text-ink-900">You&apos;re in as a Founding Member 🎉</p>
-        <p className="mt-2 text-sm text-ink-600">
-          1 free personalized story has been added to your account, and your {discountPercent}% annual discount will
-          apply automatically at checkout.
-        </p>
+        <p className="font-display text-lg text-ink-900">{t('claimedTitle')} 🎉</p>
+        <p className="mt-2 text-sm text-ink-600">{t('claimedBody', { discountPercent })}</p>
       </div>
     );
   }
 
   return (
     <div className="rounded-xl2 border border-[rgb(var(--color-border))] bg-[rgb(var(--color-surface-raised))] p-6">
-      <p className="font-display text-lg text-ink-900">Claim your Founding Member spot</p>
+      <p className="font-display text-lg text-ink-900">{t('claimTitle')}</p>
       <p className="mt-2 text-sm text-ink-600">
-        Only {remaining} spot{remaining === 1 ? '' : 's'} left: 1 free personalized story with your child&apos;s photo,
-        plus {discountPercent}% off your first annual subscription.
+        {t('claimBody', { remaining, discountPercent, plural: remaining === 1 ? '' : 's' })}
       </p>
-      <p className="mt-2 text-xs text-ink-500">
-        Signed in with Google? Just claim below. Otherwise, confirm your email and add a WhatsApp number so we can
-        verify you.
-      </p>
+      <p className="mt-2 text-xs text-ink-500">{t('claimVerifyHint')}</p>
       <div className="mt-4 max-w-xs">
         <TextField
           name="whatsapp"
           type="tel"
-          label="WhatsApp number (if not using Google sign-in)"
+          label={t('claimWhatsappLabel')}
           value={whatsapp}
           onChange={(event) => setWhatsapp(event.target.value)}
           disabled={pending}
@@ -79,7 +74,7 @@ export function FoundingMemberClaimCard({
       )}
       <div className="mt-4">
         <Button onClick={handleClaim} isLoading={pending} disabled={pending}>
-          Claim my free story
+          {t('claimSubmit')}
         </Button>
       </div>
     </div>

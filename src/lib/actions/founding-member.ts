@@ -99,10 +99,17 @@ export interface JoinWaitlistResult extends ActionResult {
 
 /**
  * Zero-AI-cost fallback once the Founding Member cap is reached -- just
- * records an email (+ optional WhatsApp number), no story generation or
- * Gemini spend involved.
+ * records a name, email, and optional WhatsApp number so the founder can
+ * reach out at launch with the 40% discount. No story generation or
+ * Gemini spend involved either way.
  */
-export async function joinFoundingMemberWaitlistAction(email: string, whatsappNumber?: string): Promise<JoinWaitlistResult> {
+export async function joinFoundingMemberWaitlistAction(
+  name: string,
+  email: string,
+  whatsappNumber?: string,
+): Promise<JoinWaitlistResult> {
+  const trimmedName = name.trim();
+  if (!trimmedName) return { error: 'Enter your name.' };
   const trimmedEmail = email.trim();
   if (!trimmedEmail || !trimmedEmail.includes('@')) return { error: 'Enter a valid email address.' };
 
@@ -115,6 +122,7 @@ export async function joinFoundingMemberWaitlistAction(email: string, whatsappNu
 
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.from('founding_member_waitlist').insert({
+    name: trimmedName,
     email: trimmedEmail,
     whatsapp_number: whatsappNumber?.trim() || null,
   });

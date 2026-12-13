@@ -139,6 +139,30 @@ export async function createStoryAction(
     return { error: (error as Error).message };
   }
 
+  // Tags this story as the tenant's Founding Member free trial if they've
+  // claimed a spot (migration 0049) and haven't already used it on an
+  // earlier story -- purely additive bookkeeping on top of the story this
+  // call just created normally; it doesn't change anything above.
+  // is_free_trial then blocks regeneration entirely (migration 0050)
+  // instead of the normal 1-per-story cap.
+  const { data: foundingMemberClaim } = await supabase
+    .from('founding_member_claims')
+    .select('tenant_id')
+    .eq('tenant_id', context.tenantId)
+    .maybeSingle();
+  if (foundingMemberClaim) {
+    const { data: freeTrialAlreadyUsed } = await supabase
+      .from('stories')
+      .select('id')
+      .eq('tenant_id', context.tenantId)
+      .eq('is_free_trial', true)
+      .limit(1)
+      .maybeSingle();
+    if (!freeTrialAlreadyUsed) {
+      await supabase.from('stories').update({ is_free_trial: true }).eq('id', story.id);
+    }
+  }
+
   // Deliberately NOT kicking the job worker here anymore — see
   // docs/DECISIONS.md "Story creation no longer waits on the worker
   // before redirecting". This used to run synchronously so images

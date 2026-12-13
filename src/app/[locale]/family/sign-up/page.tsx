@@ -7,6 +7,7 @@ import { AccountTypeTabs } from '@/components/auth/AccountTypeTabs';
 import { GoogleAuthButton } from '@/components/auth/GoogleAuthButton';
 import { AuthDivider } from '@/components/auth/AuthDivider';
 import { Card } from '@/components/ui/Card';
+import { flags } from '@/lib/flags';
 
 export default function FamilySignUpPage({
   params,
@@ -43,12 +44,16 @@ export default function FamilySignUpPage({
         )}
         <GoogleAuthButton flow="family" locale={params.locale} label={tGoogle('continueWith')} referralCode={referralCode} />
         <AuthDivider label={tGoogle('orDivider')} />
-        <AuthMethodTabs
-          emailLabel={tPhone('emailTab')}
-          phoneLabel={tPhone('phoneTab')}
-          emailContent={<FamilySignUpForm locale={params.locale} referralCode={referralCode} />}
-          phoneContent={<PhoneFamilySignUpForm locale={params.locale} referralCode={referralCode} />}
-        />
+        {flags.phoneAuth ? (
+          <AuthMethodTabs
+            emailLabel={tPhone('emailTab')}
+            phoneLabel={tPhone('phoneTab')}
+            emailContent={<FamilySignUpForm locale={params.locale} referralCode={referralCode} />}
+            phoneContent={<PhoneFamilySignUpForm locale={params.locale} referralCode={referralCode} />}
+          />
+        ) : (
+          <FamilySignUpForm locale={params.locale} referralCode={referralCode} />
+        )}
         <p className="mt-6 text-center text-sm text-ink-500">
           {tSignUp('haveAccount')}{' '}
           <Link href={`/${params.locale}/sign-in`} className="font-medium text-lagoon-600">

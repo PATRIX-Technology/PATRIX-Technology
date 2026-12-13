@@ -5,6 +5,7 @@ import { Card, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { OwnerTabs } from '@/components/dashboard/OwnerTabs';
 import { TenantSubscriptionControl } from '@/components/dashboard/TenantSubscriptionControl';
+import { FoundingMemberProgramControl } from '@/components/dashboard/FoundingMemberProgramControl';
 import type { SubscriptionStatus, TenantType } from '@/types/database';
 
 function formatPrice(cents: number, currency: string) {
@@ -33,7 +34,14 @@ export default async function OwnerSubscriptionsPage({ params }: { params: { loc
     redirect(`/${params.locale}/owner/mfa-challenge`);
   }
 
-  const [{ data: tenants }, { data: plans }, { count: newSuggestionCount }, { data: foundingCoupon }] = await Promise.all([
+  const [
+    { data: tenants },
+    { data: plans },
+    { count: newSuggestionCount },
+    { data: foundingCoupon },
+    { data: foundingMemberProgram },
+    { count: foundingMemberClaimed },
+  ] = await Promise.all([
     supabase
       .from('tenants')
       .select(
@@ -50,6 +58,8 @@ export default async function OwnerSubscriptionsPage({ params }: { params: { loc
     // Read live, rather than hardcoding 50 here, so this display never
     // drifts from what checkout actually applies if the rate ever changes.
     supabase.from('coupons').select('percent_off').eq('code', 'FOUNDING10').maybeSingle(),
+    supabase.from('founding_member_program').select('cap, discount_percent').eq('id', true).maybeSingle(),
+    supabase.from('founding_member_claims').select('tenant_id', { count: 'exact', head: true }),
   ]);
   const foundingPartnerPercentOff = foundingCoupon?.percent_off ?? 0;
 
@@ -71,6 +81,12 @@ export default async function OwnerSubscriptionsPage({ params }: { params: { loc
           Partner&quot; to grant up to 10 nurseries the launch discount automatically at their own checkout —
           see <code>docs/en/pricing.md</code> for the mechanics.
         </p>
+
+        <FoundingMemberProgramControl
+          cap={foundingMemberProgram?.cap ?? 20}
+          claimed={foundingMemberClaimed ?? 0}
+          discountPercent={foundingMemberProgram?.discount_percent ?? 40}
+        />
 
         <div className="mt-4 overflow-x-auto">
           <table className="w-full min-w-[960px] text-sm">

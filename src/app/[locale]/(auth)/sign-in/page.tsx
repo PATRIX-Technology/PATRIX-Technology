@@ -6,6 +6,7 @@ import { AccountTypeTabs } from '@/components/auth/AccountTypeTabs';
 import { AuthShell } from '@/components/auth/AuthShell';
 import { GoogleAuthButton } from '@/components/auth/GoogleAuthButton';
 import { AuthDivider } from '@/components/auth/AuthDivider';
+import { flags } from '@/lib/flags';
 import Link from 'next/link';
 
 export default function SignInPage({
@@ -32,12 +33,16 @@ export default function SignInPage({
       )}
       <GoogleAuthButton flow="signin" locale={params.locale} label={tGoogle('continueWith')} />
       <AuthDivider label={tGoogle('orDivider')} />
-      <AuthMethodTabs
-        emailLabel={tPhone('emailTab')}
-        phoneLabel={tPhone('phoneTab')}
-        emailContent={<SignInForm locale={params.locale} />}
-        phoneContent={<PhoneSignInForm locale={params.locale} />}
-      />
+      {flags.phoneAuth ? (
+        <AuthMethodTabs
+          emailLabel={tPhone('emailTab')}
+          phoneLabel={tPhone('phoneTab')}
+          emailContent={<SignInForm locale={params.locale} />}
+          phoneContent={<PhoneSignInForm locale={params.locale} />}
+        />
+      ) : (
+        <SignInForm locale={params.locale} />
+      )}
       <Link href={`/${params.locale}/forgot-password`} className="mt-3 inline-block text-sm font-medium text-lagoon-600">
         {t('forgotPassword')}
       </Link>

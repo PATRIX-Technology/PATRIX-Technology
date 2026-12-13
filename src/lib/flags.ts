@@ -45,6 +45,13 @@ export const flags = {
 
   /** Stripe billing UI and enforcement. */
   billing: boolFlag(process.env.FEATURE_BILLING, false),
+
+  /**
+   * Phone/SMS sign-in and sign-up UI. OFF by default so visitors only see
+   * working Email + Google sign-in and never hit a Twilio error -- Twilio
+   * is not configured yet. Flip on once Twilio/SMS is actually wired up.
+   */
+  phoneAuth: boolFlag(process.env.FEATURE_PHONE_AUTH, false),
 } as const;
 
 export type FeatureFlags = typeof flags;

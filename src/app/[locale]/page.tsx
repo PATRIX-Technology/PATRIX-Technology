@@ -7,6 +7,7 @@ import { Logo } from '@/components/brand/Logo';
 import { LocaleSwitcher } from '@/components/ui/LocaleSwitcher';
 import { StoryCarousel } from '@/components/marketing/StoryCarousel';
 import { DemoRequestForm } from '@/components/marketing/DemoRequestForm';
+import { FoundingMemberCounter } from '@/components/marketing/FoundingMemberCounter';
 import { loadSampleStoryManifest } from '@/lib/domain/sample-stories';
 import type { Locale } from '@/i18n/config';
 
@@ -146,6 +147,10 @@ export default function MarketingHome({ params }: { params: { locale: string } }
           </div>
         </div>
         <p className="mt-8 text-center text-sm text-ink-500">{t('trustBar')}</p>
+      </section>
+
+      <section className="mx-auto max-w-2xl px-6 pb-16">
+        <FoundingMemberCounter locale={locale} />
       </section>
 
       <section className="mx-auto max-w-3xl px-6 pb-16">

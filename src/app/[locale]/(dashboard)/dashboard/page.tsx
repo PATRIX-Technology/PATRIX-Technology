@@ -8,6 +8,8 @@ import { Button } from '@/components/ui/Button';
 import { StoryCarousel } from '@/components/marketing/StoryCarousel';
 import { DemoRequestForm } from '@/components/marketing/DemoRequestForm';
 import { BillingSection } from '@/components/dashboard/BillingSection';
+import { FoundingMemberClaimCard } from '@/components/dashboard/FoundingMemberClaimCard';
+import { getFoundingMemberStatusAction } from '@/lib/actions/founding-member';
 import { flags } from '@/lib/flags';
 import type { TenantType } from '@/types/database';
 
@@ -109,10 +111,14 @@ async function SamplesAndPlans({
   const tDemoVideo = await getTranslations('marketing.demoVideo');
   const manifest = loadSampleStoryManifest();
 
-  const [{ data: plans }, { data: subscription }] = await Promise.all([
+  const [{ data: plans }, { data: subscription }, { data: foundingMemberClaim }] = await Promise.all([
     supabase.from('plans').select('*').eq('is_active', true).eq('audience', audience).order('price_monthly_cents'),
     supabase.from('subscriptions').select('*').eq('tenant_id', tenantId).maybeSingle(),
+    audience === 'family'
+      ? supabase.from('founding_member_claims').select('tenant_id').eq('tenant_id', tenantId).maybeSingle()
+      : Promise.resolve({ data: null }),
   ]);
+  const foundingMemberStatus = audience === 'family' ? await getFoundingMemberStatusAction() : null;
 
   // Shows only the viewer's own current-locale story, not both side by
   // side — see docs/DECISIONS.md "Real sample stories generated for the
@@ -120,8 +126,22 @@ async function SamplesAndPlans({
   const sampleLocale = locale === 'ar' ? ('ar' as const) : ('en' as const);
   const samplePages = manifest?.[sampleLocale];
 
+  const foundingMemberAlreadyClaimed = Boolean(foundingMemberClaim);
+  const showFoundingMemberCard =
+    audience === 'family' &&
+    foundingMemberStatus &&
+    !('error' in foundingMemberStatus) &&
+    (foundingMemberAlreadyClaimed || foundingMemberStatus.isOpen);
+
   return (
     <>
+      {showFoundingMemberCard && foundingMemberStatus && !('error' in foundingMemberStatus) && (
+        <FoundingMemberClaimCard
+          remaining={foundingMemberStatus.remaining}
+          discountPercent={foundingMemberStatus.discountPercent}
+          alreadyClaimed={foundingMemberAlreadyClaimed}
+        />
+      )}
       <Card>
         <CardTitle>{t('samplePreviewTitle')}</CardTitle>
         {samplePages && samplePages.length > 0 ? (

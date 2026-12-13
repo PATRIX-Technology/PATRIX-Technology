@@ -41,7 +41,7 @@ export async function POST(request: Request) {
 
   const { data: tenantRow } = await supabase
     .from('tenants')
-    .select('founding_partner_discount, special_discount_percent')
+    .select('founding_partner_discount, special_discount_percent, founding_member_discount')
     .eq('id', context.tenantId)
     .maybeSingle();
 
@@ -134,6 +134,25 @@ export async function POST(request: Request) {
     // trial_end anchor; that's a Founding-Partner-specific mechanic, not
     // part of this simpler one-off override).
     const stripeCoupon = await stripe.coupons.create({ percent_off: specialDiscountPercent, duration: 'once' });
+    stripeCouponId = stripeCoupon.id;
+  } else if (
+    billingInterval === 'annual' &&
+    context.tenantType === 'family' &&
+    tenantRow?.founding_member_discount
+  ) {
+    // Self-serve B2C Founding Member discount, claimed by the tenant itself
+    // via claim_founding_member_spot() -- annual only, per the program's
+    // own terms. percent_off is read live from founding_member_program so
+    // it never drifts from what /owner/subscriptions shows or what the
+    // claim RPC advertised at claim time.
+    const { data: program } = await supabase
+      .from('founding_member_program')
+      .select('discount_percent')
+      .maybeSingle();
+    const stripeCoupon = await stripe.coupons.create({
+      percent_off: program?.discount_percent ?? 40,
+      duration: 'once',
+    });
     stripeCouponId = stripeCoupon.id;
   }
 

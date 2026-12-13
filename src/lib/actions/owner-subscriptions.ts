@@ -199,3 +199,42 @@ export async function adminSetSpecialDiscountAction(
 
   return { message: 'updated', percent };
 }
+
+export type UpdateFoundingMemberProgramResult = { error: string } | { message: 'updated'; cap: number; discountPercent: number };
+
+/**
+ * Lets the founder adjust the B2C Founding Member program's spot cap and
+ * annual discount percent from /owner/subscriptions -- the single
+ * founding_member_program config row (migration 0049) that
+ * get_founding_member_status() and the checkout route both read live, so
+ * this is the one place that actually controls the public counter and the
+ * discount applied at checkout.
+ */
+export async function adminUpdateFoundingMemberProgramAction(
+  cap: number,
+  discountPercent: number,
+): Promise<UpdateFoundingMemberProgramResult> {
+  const supabase = await createSupabaseServerClient();
+  const { data: userData } = await supabase.auth.getUser();
+  if (!userData.user) return { error: 'Sign in first.' };
+
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('is_platform_owner')
+    .eq('id', userData.user.id)
+    .maybeSingle();
+  if (!profile?.is_platform_owner) return { error: 'Not authorized.' };
+
+  if (!Number.isInteger(cap) || cap < 0) return { error: 'Cap must be a whole number of 0 or more.' };
+  if (!Number.isInteger(discountPercent) || discountPercent < 1 || discountPercent > 99) {
+    return { error: 'Discount must be a whole number between 1 and 99.' };
+  }
+
+  const { error } = await supabase
+    .from('founding_member_program')
+    .update({ cap, discount_percent: discountPercent, updated_at: new Date().toISOString() })
+    .eq('id', true);
+  if (error) return { error: error.message };
+
+  return { message: 'updated', cap, discountPercent };
+}

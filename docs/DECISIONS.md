@@ -7654,3 +7654,15 @@ leaves one harmless, unreferenced enum type sitting in production
 drop it by hand via the dashboard SQL editor whenever convenient. The
 migration file itself still documents the clean single-type-recreate
 version, since that's what a fresh database should end up with.
+
+## Vercel Pro upgrade: maxDuration raised from the Hobby ceiling, function region pinned
+
+**Context.** The founder upgraded the Vercel project to Pro (December 2026). This directly supersedes the constraint documented above in "maxDuration must not exceed the Hobby ceiling" — that entry reverted `maxDuration` to 60 specifically because the project was still on Hobby, and said raising it for real would "require an actual Vercel Pro upgrade, not just raising this number." That upgrade has now happened.
+
+**Change 1 — `maxDuration` raised from 60 to 300** in the same four files touched by the earlier revert: `src/app/api/cron/worker/route.ts`, `src/app/api/cron/retention-sweep/route.ts`, `src/app/api/stories/export-zip/route.ts`, `src/app/api/stories/[storyId]/pdf/route.ts`. 300 is the Node.js runtime ceiling on Vercel Pro without Fluid Compute (Fluid would allow up to 800, but isn't enabled here). This is the highest value safe to ship without re-verifying Fluid Compute's behavior for this app's job queue.
+
+This directly addresses the real production bug this entry's predecessor flagged as "still true" and unresolved: `createStoryAction` runs real Gemini image generation synchronously inside `runWorkerOnce`, and a multi-page story could exceed 60 seconds and get killed mid-request, leaving jobs stuck at `RUNNING` until the GitHub Actions cron safety net (`.github/workflows/story-worker-cron.yml`) picked them up minutes later. 300 seconds gives that synchronous path five times the headroom before hitting the same failure mode. The GitHub Actions safety net (`/api/cron/worker` on a 5-minute schedule) is left in place unchanged — it's still needed for whatever exceeds even 300s, and removing it would make a timeout silently fatal again instead of self-healing.
+
+**Change 2 — added `vercel.json` pinning function region to `sin1`** (Singapore), matching the Supabase project's own region (`ap-southeast-1`). No `vercel.json` existed before; functions were running in Vercel's default region (`iad1`, US East) while every request does at least one Supabase round-trip (auth check, RLS-scoped queries). For this app's typical UAE-based users, function↔database latency on the Vercel-default-region path dominates over the small amount of extra browser↔edge latency `sin1` adds versus a US or EU region — pinning to `sin1` should reduce end-to-end latency on most authenticated routes. Purely additive and reversible; does not change CDN/edge caching of static assets, which Vercel serves globally regardless of function region.
+
+**Not done as part of this pass:** Spend Management (budget caps / pause-at-threshold) has no MCP tool and no CLI access from this sandbox — set via `vercel billing budgets set --amount <n> --pause --webhook <url>` or the dashboard, by the founder directly.

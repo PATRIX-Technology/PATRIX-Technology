@@ -4,9 +4,11 @@ import { runWorkerOnce } from '@/lib/jobs/worker';
 import { isCronRequestAuthorized } from '@/lib/domain/cron';
 
 export const runtime = 'nodejs';
-// 60 is the Hobby plan's ceiling for this config value — see
-// docs/DECISIONS.md "maxDuration must not exceed the Hobby ceiling".
-export const maxDuration = 60;
+// 300 is the Node.js ceiling on Vercel Pro (no Fluid Compute). Was capped
+// at 60 (the Hobby ceiling) until the Pro upgrade — see docs/DECISIONS.md
+// "maxDuration must not exceed the Hobby ceiling" and its Pro-upgrade
+// follow-up entry.
+export const maxDuration = 300;
 
 /**
  * Scheduled entry point for the story-generation job queue. A GitHub

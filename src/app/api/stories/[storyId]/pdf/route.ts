@@ -7,9 +7,11 @@ import { errorMessage } from '@/lib/errors';
 import { contentDispositionHeader } from '@/lib/http/content-disposition';
 
 export const runtime = 'nodejs';
-// 60 is the Hobby plan's ceiling for this config value — see
-// docs/DECISIONS.md "maxDuration must not exceed the Hobby ceiling".
-export const maxDuration = 60;
+// 300 is the Node.js ceiling on Vercel Pro (no Fluid Compute). Was capped
+// at 60 (the Hobby ceiling) until the Pro upgrade — see docs/DECISIONS.md
+// "maxDuration must not exceed the Hobby ceiling" and its Pro-upgrade
+// follow-up entry.
+export const maxDuration = 300;
 // This route reads the session cookie (via createSupabaseServerClient),
 // which should already force dynamic rendering -- stated explicitly so
 // it's never accidentally statically optimized.

@@ -4,7 +4,11 @@ import { runRetentionSweepOnce } from '@/lib/jobs/retention';
 import { isCronRequestAuthorized } from '@/lib/domain/cron';
 
 export const runtime = 'nodejs';
-export const maxDuration = 60;
+// 300 is the Node.js ceiling on Vercel Pro (no Fluid Compute); raised from
+// the Hobby-era 60 now that the project is on Pro — see docs/DECISIONS.md
+// "maxDuration must not exceed the Hobby ceiling" and its Pro-upgrade
+// follow-up entry.
+export const maxDuration = 300;
 
 /**
  * Scheduled entry point for enforcing tenants.data_retention_days — see

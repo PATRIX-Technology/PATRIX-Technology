@@ -15,13 +15,13 @@
   },
   "marketing": {
     "hero": {
-      "eyebrow": "Personalised storybooks for nurseries, schools & brands",
+      "eyebrow": "Personalised storybooks starring your child",
       "title": "Turn every child into the hero of a story that teaches them something real.",
-      "body": "Ownly creates beautifully illustrated, personalised storybooks that help nurseries, schools, clinics and brands teach values like healthy eating, honesty and hand-washing — with the child's own name, avatar and language.",
+      "body": "Ownly creates beautifully illustrated, personalised storybooks that teach your child values like healthy eating, honesty and kindness — with their own name, avatar and language.",
       "ctaPrimary": "Sign up for free now",
       "ctaSecondary": "See how it works"
     },
-    "trustBar": "Built for nurseries, schools, clinics and children's brands worldwide",
+    "trustBar": "Loved by families across the UAE and beyond",
     "demoVideo": {
       "title": "Watch it in action",
       "body": "A quick look at picking a theme and the finished, illustrated story it creates."
@@ -46,7 +46,7 @@
     },
     "demoRequest": {
       "title": "Want to see it in action?",
-      "body": "Book a quick demo and we'll show you how it works for your nursery, school, or brand.",
+      "body": "Book a quick demo and we'll show you how it works for your family.",
       "name": "Your name",
       "email": "Email address",
       "phone": "Phone number (optional)",

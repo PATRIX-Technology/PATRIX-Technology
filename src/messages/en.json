@@ -49,6 +49,15 @@
       "education": "Values & habits education",
       "campaigns": "Branded campaigns"
     },
+    "nurseries": {
+      "eyebrow": "For nurseries & preschools",
+      "title": "Give every family in your classroom a story of their own",
+      "body": "Partner with Ownly and let parents create a personalised, bilingual storybook starring their own child — a free pilot for your nursery, with nothing for your staff to manage.",
+      "benefit1": "Free 30-day pilot, no cost to your nursery",
+      "benefit2": "Parents activate themselves — zero extra work for staff",
+      "benefit3": "A branded keepsake gift from your nursery",
+      "cta": "Partner your nursery"
+    },
     "demoRequest": {
       "title": "Want to see it in action?",
       "body": "Book a quick demo and we'll show you how it works for your family.",
@@ -454,7 +463,10 @@
     "orderButton": "Order a printed copy",
     "dialogTitle": "Order a printed copy",
     "currencyLabel": "Currency",
-    "price": { "aed": "AED 81.00", "usd": "$22.00" },
+    "price": {
+      "aed": "AED 81.00",
+      "usd": "$22.00"
+    },
     "fields": {
       "name": "Full name",
       "phone": "Mobile number",

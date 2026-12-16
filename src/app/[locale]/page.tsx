@@ -221,7 +221,7 @@ export default function MarketingHome({ params }: { params: { locale: string } }
             );
           })()}
         </div>
-        <div className="mx-auto mt-12 max-w-xl">
+        <div id="demo-request" className="mx-auto mt-12 max-w-xl scroll-mt-20">
           <h3 className="text-center font-display text-xl text-ink-900">{t('demoRequest.title')}</h3>
           <p className="mx-auto mt-2 text-center text-ink-600">{t('demoRequest.body')}</p>
           <div className="mt-6">
@@ -248,6 +248,49 @@ export default function MarketingHome({ params }: { params: { locale: string } }
               <p className="font-medium text-ink-800">{t(`useCases.${key}`)}</p>
             </div>
           ))}
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-4xl px-6 pb-16">
+        <div className="grid items-center gap-8 rounded-xl2 border border-[rgb(var(--color-border))] bg-[rgb(var(--color-surface-raised))] p-8 md:grid-cols-[auto_1fr] md:p-10">
+          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-lagoon-900/50 text-lagoon-300">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+              <path
+                d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                fill="none"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </span>
+          <div>
+            <span className="text-xs font-semibold uppercase tracking-wide text-lagoon-600">
+              {t('nurseries.eyebrow')}
+            </span>
+            <h2 className="mt-2 font-display text-2xl text-ink-900 md:text-3xl">{t('nurseries.title')}</h2>
+            <p className="mt-3 text-ink-600">{t('nurseries.body')}</p>
+            <ul className="mt-5 flex flex-col gap-2 text-sm text-ink-700">
+              <li className="flex items-center gap-2">
+                <span className="text-lagoon-600">✦</span>
+                {t('nurseries.benefit1')}
+              </li>
+              <li className="flex items-center gap-2">
+                <span className="text-lagoon-600">✦</span>
+                {t('nurseries.benefit2')}
+              </li>
+              <li className="flex items-center gap-2">
+                <span className="text-lagoon-600">✦</span>
+                {t('nurseries.benefit3')}
+              </li>
+            </ul>
+            <div className="mt-6">
+              <a href="#demo-request">
+                <Button variant="secondary">{t('nurseries.cta')}</Button>
+              </a>
+            </div>
+          </div>
         </div>
       </section>
 

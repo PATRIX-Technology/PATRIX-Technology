@@ -68,16 +68,16 @@ export default function MarketingHome({ params }: { params: { locale: string } }
   return (
     <main>
       <TopContactBar text={t('topBar.text')} whatsappCta={t('topBar.whatsappCta')} whatsappHref={whatsappHref} />
-      <header className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-6 py-6">
-        <div className="flex min-w-0 items-center gap-3">
+      <header className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-6">
+        <div className="flex flex-wrap items-center gap-3">
           <HomeLink
             locale={locale}
-            className="focus-ring flex min-w-0 items-center gap-2.5 truncate rounded font-display text-xl text-ink-900"
+            className="focus-ring flex shrink-0 items-center gap-2.5 rounded font-display text-xl text-ink-900"
           >
             <Logo size={30} variant="flat" />
             {brand('name')}
           </HomeLink>
-          <LocaleSwitcher locale={locale as Locale} />
+          <LocaleSwitcher locale={locale as Locale} className="shrink-0" />
         </div>
         <nav className="hidden items-center gap-6 text-sm text-ink-600 sm:flex">
           <Link href={`/${locale}/family/sign-up`} className="focus-ring rounded hover:text-ink-800">

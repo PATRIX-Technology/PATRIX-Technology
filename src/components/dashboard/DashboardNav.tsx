@@ -140,12 +140,12 @@ export function DashboardNav({
   );
 
   const brandRow = (
-    <div className="flex min-w-0 items-center gap-2.5">
-      <Link href={base} className="focus-ring flex items-center gap-2.5 font-display text-lg text-ink-900">
+    <div className="flex flex-wrap items-center gap-2.5">
+      <Link href={base} className="focus-ring flex shrink-0 items-center gap-2.5 font-display text-lg text-ink-900">
         <Logo size={24} />
         {brand('name')}
       </Link>
-      <LocaleSwitcher locale={locale as Locale} />
+      <LocaleSwitcher locale={locale as Locale} className="shrink-0" />
     </div>
   );
 

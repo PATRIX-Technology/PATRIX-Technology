@@ -6,6 +6,8 @@ import { getCurrentTenantContext } from '@/lib/domain/session';
 import { getMfaStatus } from '@/lib/domain/mfa';
 import { DashboardNav } from '@/components/dashboard/DashboardNav';
 import { GenerationProgressBanner } from '@/components/stories/GenerationProgressBanner';
+import { TopContactBar } from '@/components/marketing/TopContactBar';
+import { whatsappLink } from '@/lib/config/contact';
 
 export default async function DashboardLayout({
   children,
@@ -33,31 +35,36 @@ export default async function DashboardLayout({
   }
 
   const t = await getTranslations('dashboard.nav');
+  const topBar = await getTranslations('marketing');
+  const whatsappHref = whatsappLink(topBar('topBar.whatsappMessage'));
 
   return (
-    <div className="flex min-h-screen flex-col md:flex-row">
-      <DashboardNav
-        locale={params.locale}
-        tenantName={context.tenantName}
-        tenantType={context.tenantType}
-        fullName={context.fullName}
-        role={context.role}
-        labels={{
-          overview: t('overview'),
-          children: t('children'),
-          stories: t('stories'),
-          templates: t('templates'),
-          orders: t('orders'),
-          staff: t('staff'),
-          settings: t('settings'),
-          usage: t('usage'),
-          support: t('support'),
-          invite: t('invite'),
-          legal: t('legal'),
-        }}
-      />
-      <main className="flex-1 bg-[rgb(var(--color-surface))] p-6 md:p-10">{children}</main>
-      <GenerationProgressBanner locale={params.locale} />
+    <div className="flex min-h-screen flex-col">
+      <TopContactBar text={topBar('topBar.text')} whatsappCta={topBar('topBar.whatsappCta')} whatsappHref={whatsappHref} />
+      <div className="flex flex-1 flex-col md:flex-row">
+        <DashboardNav
+          locale={params.locale}
+          tenantName={context.tenantName}
+          tenantType={context.tenantType}
+          fullName={context.fullName}
+          role={context.role}
+          labels={{
+            overview: t('overview'),
+            children: t('children'),
+            stories: t('stories'),
+            templates: t('templates'),
+            orders: t('orders'),
+            staff: t('staff'),
+            settings: t('settings'),
+            usage: t('usage'),
+            support: t('support'),
+            invite: t('invite'),
+            legal: t('legal'),
+          }}
+        />
+        <main className="flex-1 bg-[rgb(var(--color-surface))] p-6 md:p-10">{children}</main>
+        <GenerationProgressBanner locale={params.locale} />
+      </div>
     </div>
   );
 }

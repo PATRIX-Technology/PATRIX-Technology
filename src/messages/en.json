@@ -14,6 +14,11 @@
     "legal": "Legal"
   },
   "marketing": {
+    "topBar": {
+      "text": "Questions? Chat with us directly",
+      "whatsappCta": "WhatsApp +971 55 599 0694",
+      "whatsappMessage": "Hi! I have a question about Ownly."
+    },
     "hero": {
       "eyebrow": "Personalised storybooks starring your child",
       "title": "Turn every child into the hero of a story that teaches them something real.",

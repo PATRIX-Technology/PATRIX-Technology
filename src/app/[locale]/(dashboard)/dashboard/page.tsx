@@ -111,14 +111,17 @@ async function SamplesAndPlans({
   const tDemoVideo = await getTranslations('marketing.demoVideo');
   const manifest = loadSampleStoryManifest();
 
-  const [{ data: plans }, { data: subscription }, { data: foundingMemberClaim }] = await Promise.all([
-    supabase.from('plans').select('*').eq('is_active', true).eq('audience', audience).order('price_monthly_cents'),
-    supabase.from('subscriptions').select('*').eq('tenant_id', tenantId).maybeSingle(),
-    audience === 'family'
-      ? supabase.from('founding_member_claims').select('tenant_id').eq('tenant_id', tenantId).maybeSingle()
-      : Promise.resolve({ data: null }),
-  ]);
+  const [{ data: plans }, { data: subscription }, { data: foundingMemberClaim }, { data: userData }] =
+    await Promise.all([
+      supabase.from('plans').select('*').eq('is_active', true).eq('audience', audience).order('price_monthly_cents'),
+      supabase.from('subscriptions').select('*').eq('tenant_id', tenantId).maybeSingle(),
+      audience === 'family'
+        ? supabase.from('founding_member_claims').select('tenant_id').eq('tenant_id', tenantId).maybeSingle()
+        : Promise.resolve({ data: null }),
+      supabase.auth.getUser(),
+    ]);
   const foundingMemberStatus = audience === 'family' ? await getFoundingMemberStatusAction() : null;
+  const isGoogleUser = Boolean(userData.user?.identities?.some((identity) => identity.provider === 'google'));
 
   // Shows only the viewer's own current-locale story, not both side by
   // side — see docs/DECISIONS.md "Real sample stories generated for the
@@ -140,6 +143,7 @@ async function SamplesAndPlans({
           remaining={foundingMemberStatus.remaining}
           discountPercent={foundingMemberStatus.discountPercent}
           alreadyClaimed={foundingMemberAlreadyClaimed}
+          isGoogleUser={isGoogleUser}
         />
       )}
       <Card>

@@ -9,6 +9,8 @@ import { StoryCarousel } from '@/components/marketing/StoryCarousel';
 import { DemoRequestForm } from '@/components/marketing/DemoRequestForm';
 import { FoundingMemberCounter } from '@/components/marketing/FoundingMemberCounter';
 import { loadSampleStoryManifest } from '@/lib/domain/sample-stories';
+import { whatsappLink } from '@/lib/config/contact';
+import { TopContactBar } from '@/components/marketing/TopContactBar';
 import type { Locale } from '@/i18n/config';
 
 const USE_CASE_ICONS: Record<string, JSX.Element> = {
@@ -61,8 +63,11 @@ export default function MarketingHome({ params }: { params: { locale: string } }
   const heroImage = locale === 'ar' ? '/images/marketing/hero-ar.jpg' : '/images/marketing/hero-en.jpg';
   const sampleManifest = loadSampleStoryManifest();
 
+  const whatsappHref = whatsappLink(t('topBar.whatsappMessage'));
+
   return (
     <main>
+      <TopContactBar text={t('topBar.text')} whatsappCta={t('topBar.whatsappCta')} whatsappHref={whatsappHref} />
       <header className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-6 py-6">
         <div className="flex min-w-0 items-center gap-3">
           <HomeLink

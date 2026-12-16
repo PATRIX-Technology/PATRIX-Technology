@@ -18,10 +18,15 @@ export function FoundingMemberClaimCard({
   remaining,
   discountPercent,
   alreadyClaimed = false,
+  isGoogleUser = false,
 }: {
   remaining: number;
   discountPercent: number;
   alreadyClaimed?: boolean;
+  /** Google sign-in verifies the claim server-side with no WhatsApp number
+   * needed (see claim_founding_member_spot, migration 0049) -- skip the
+   * field entirely so claiming is a single click, not just an optional one. */
+  isGoogleUser?: boolean;
 }) {
   const t = useTranslations('marketing.foundingMember');
   const [whatsapp, setWhatsapp] = useState('');
@@ -56,17 +61,21 @@ export function FoundingMemberClaimCard({
       <p className="mt-2 text-sm text-ink-600">
         {t('claimBody', { remaining, discountPercent, plural: remaining === 1 ? '' : 's' })}
       </p>
-      <p className="mt-2 text-xs text-ink-500">{t('claimVerifyHint')}</p>
-      <div className="mt-4 max-w-xs">
-        <TextField
-          name="whatsapp"
-          type="tel"
-          label={t('claimWhatsappLabel')}
-          value={whatsapp}
-          onChange={(event) => setWhatsapp(event.target.value)}
-          disabled={pending}
-        />
-      </div>
+      {!isGoogleUser && (
+        <>
+          <p className="mt-2 text-xs text-ink-500">{t('claimVerifyHint')}</p>
+          <div className="mt-4 max-w-xs">
+            <TextField
+              name="whatsapp"
+              type="tel"
+              label={t('claimWhatsappLabel')}
+              value={whatsapp}
+              onChange={(event) => setWhatsapp(event.target.value)}
+              disabled={pending}
+            />
+          </div>
+        </>
+      )}
       {error && (
         <p role="alert" className="mt-3 text-sm text-coral-600">
           {error}

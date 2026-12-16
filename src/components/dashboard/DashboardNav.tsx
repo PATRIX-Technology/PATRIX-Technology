@@ -140,10 +140,13 @@ export function DashboardNav({
   );
 
   const brandRow = (
-    <Link href={base} className="focus-ring flex items-center gap-2.5 font-display text-lg text-ink-900">
-      <Logo size={24} />
-      {brand('name')}
-    </Link>
+    <div className="flex min-w-0 items-center gap-2.5">
+      <Link href={base} className="focus-ring flex items-center gap-2.5 font-display text-lg text-ink-900">
+        <Logo size={24} />
+        {brand('name')}
+      </Link>
+      <LocaleSwitcher locale={locale as Locale} />
+    </div>
   );
 
   const linksList = (
@@ -165,10 +168,7 @@ export function DashboardNav({
 
   const navBody = (
     <>
-      <div className="flex items-center gap-2">
-        <p className="font-display text-lg text-ink-900">{tenantName}</p>
-        <LocaleSwitcher locale={locale as Locale} />
-      </div>
+      <p className="font-display text-lg text-ink-900">{tenantName}</p>
       <Badge tone="info" className="mt-1">
         {tenantType === 'family' ? 'family account' : role.replace('nursery_', '')}
       </Badge>

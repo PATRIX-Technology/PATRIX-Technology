@@ -212,7 +212,7 @@ export function DashboardNav({
           out — tucked behind a dropdown toggle. See docs/DECISIONS.md
           "Collapsible mobile nav replaces full-height stacked nav". */}
       <div className="flex items-center justify-between border-b border-[rgb(var(--color-border))] bg-[rgb(var(--color-surface-raised))] px-4 py-3 md:hidden">
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-start gap-2.5">
           {backButton}
           {refreshButton}
           {brandRow}
@@ -257,7 +257,7 @@ export function DashboardNav({
       {/* Desktop: the original always-visible sidebar, unchanged. */}
       <nav className="hidden w-64 flex-col justify-between border-e border-[rgb(var(--color-border))] bg-[rgb(var(--color-surface-raised))] p-6 md:flex">
         <div>
-          <div className="mb-5 flex items-center gap-2.5">
+          <div className="mb-5 flex items-start gap-2.5">
             {backButton}
             {refreshButton}
             {brandRow}

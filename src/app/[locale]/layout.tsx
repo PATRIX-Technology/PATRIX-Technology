@@ -36,12 +36,37 @@ export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
 }
 
-export const metadata: Metadata = {
-  title: 'Ownly',
-  description:
-    'Ownly creates personalised, illustrated storybooks that teach children values and habits — built for nurseries, schools, clinics and children\'s brands.',
-  manifest: '/manifest.webmanifest',
+const titleByLocale: Record<string, string> = {
+  en: 'Ownly — Personalized Bilingual Storybooks for Kids',
+  ar: 'Ownly — قصص أطفال مخصصة ثنائية اللغة',
 };
+
+const descriptionByLocale: Record<string, string> = {
+  en: 'Ownly creates personalised, illustrated storybooks that teach children values and habits — built for nurseries, schools, clinics and children\'s brands.',
+  ar: 'تنشئ أونلي قصصًا مصورة مخصصة تُعلّم الأطفال القيم والعادات — مصممة للحضانات والمدارس والعيادات وعلامات الأطفال التجارية.',
+};
+
+export function generateMetadata({ params }: { params: { locale: string } }): Metadata {
+  const locale = isLocale(params.locale) ? params.locale : 'en';
+  const title = titleByLocale[locale];
+  const description = descriptionByLocale[locale];
+
+  return {
+    title,
+    description,
+    manifest: '/manifest.webmanifest',
+    openGraph: {
+      title,
+      description,
+      locale,
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+    },
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: '#2FBFA6',

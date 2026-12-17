@@ -135,6 +135,13 @@ export const ARABIC_VERB_KEYS = [
   'felt_sad',
   'to_smile',
   'succeeded',
+  // Added for the bedtime-fears, tidying-up and sharing/frustration
+  // educational templates (everyday-habit catalogue gap-fill) — see
+  // docs/DECISIONS.md.
+  'slept_peacefully',
+  'tidied_up',
+  'felt_frustrated',
+  'breathed_out',
 ] as const;
 
 export type ArabicVerbKey = (typeof ARABIC_VERB_KEYS)[number];
@@ -284,6 +291,13 @@ export const ARABIC_CONJUGATIONS: Record<ArabicVerbKey, Record<Pronoun, string>>
   felt_sad: { she: 'شعرت بالحزن', he: 'شعر بالحزن' },
   to_smile: { she: 'أن تبتسم', he: 'أن يبتسم' },
   succeeded: { she: 'نجحت', he: 'نجح' },
+  slept_peacefully: { she: 'نامت بهدوء', he: 'نام بهدوء' },
+  tidied_up: { she: 'رتبت', he: 'رتب' },
+  felt_frustrated: {
+    she: 'شعرت بشعور ساخن من الإحباط',
+    he: 'شعر بشعور ساخن من الإحباط',
+  },
+  breathed_out: { she: 'زفرت الهواء ببطء', he: 'زفر الهواء ببطء' },
 };
 
 /**

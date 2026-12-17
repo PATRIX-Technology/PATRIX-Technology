@@ -1228,5 +1228,251 @@
         "image_prompt": "شخصية {child_name} تبتسم بإشراق تحت سماء الغروب، الثعلب الكرتوني بجانبها، مشهد ختامي سعيد ودافئ، أسلوب رسوم كتاب قصص."
       }
     ]
+  },
+  {
+    "theme_key": "bedtime_fears",
+    "locale": "en",
+    "category": "educational",
+    "title": "Being Brave at Bedtime",
+    "synopsis": "{child_name} feels scared of the dark at bedtime, until {mascot} teaches {pronoun:object} a brave new trick for falling asleep happily.",
+    "mascot_name": "Marya the Fox",
+    "native_review_status": "draft",
+    "pages": [
+      {
+        "order": 1,
+        "text": "{child_name} stood beside {pronoun:possessive} bed, staring at the dark corner of the room, and didn't want to turn off the light.",
+        "image_prompt": "{child_name}'s avatar standing nervously beside a bed in a dim bedroom, looking at a shadowy corner, small nightlight glowing, storybook illustration style."
+      },
+      {
+        "order": 2,
+        "text": "\"Shadows are just shy shapes waiting to say hello!\" said {mascot}, hopping onto the windowsill. {mascot} showed {child_name} the brave breath: breathe in slowly, count to three, breathe out.",
+        "image_prompt": "Cartoon fox mascot sitting on a bedroom windowsill, demonstrating a slow breathing exercise to {child_name}'s avatar, moonlight through the window, cosy bedroom, storybook illustration style."
+      },
+      {
+        "order": 3,
+        "text": "{child_name} tried the brave breath and looked at the shadow again. It wasn't scary at all -- it looked just like {pronoun:possessive} favourite stuffed bear, waving hello.",
+        "image_prompt": "{child_name}'s avatar smiling at a friendly shadow shaped like a teddy bear on the bedroom wall, soft nightlight glow, cartoon fox mascot cheering quietly nearby, storybook illustration style."
+      },
+      {
+        "order": 4,
+        "text": "{pronoun:subject_cap} hugged {pronoun:possessive} bear tight, counted the stars outside the window, and drifted off to a peaceful sleep.",
+        "image_prompt": "{child_name}'s avatar asleep peacefully in bed hugging a teddy bear, stars visible through the window, warm nightlight glow, cartoon fox mascot watching fondly from the windowsill, storybook illustration style."
+      },
+      {
+        "order": 5,
+        "text": "During a visit to {pronoun:possessive} grandmother's house, {child_name} noticed another child in the room looking just as worried about the dark as {pronoun:subject} once had.",
+        "image_prompt": "{child_name}'s avatar sitting on a guest bed in an unfamiliar, darker bedroom during a family visit, noticing another child looking worried nearby, cartoon fox mascot peeking from a toy box, storybook illustration style."
+      },
+      {
+        "order": 6,
+        "text": "\"I know a brave trick,\" {child_name} said, and taught the other child the brave breath: in slowly, count to three, out slowly. Soon both children were fast asleep, brave and unafraid.",
+        "image_prompt": "{child_name}'s avatar sitting side by side with another child on a bed, both doing a calm breathing exercise together, soft moonlight, cartoon fox mascot smiling from the windowsill, storybook illustration style."
+      }
+    ]
+  },
+  {
+    "theme_key": "bedtime_fears",
+    "locale": "ar",
+    "category": "educational",
+    "title": "الشجاعة وقت النوم",
+    "synopsis": "{v:feels_present} {child_name} بالخوف من الظلام عند النوم، حتى {v:learns_present} حيلة شجاعة من {mascot} للنوم بسعادة وأمان.",
+    "mascot_name": "ماريا الثعلبة",
+    "native_review_status": "draft",
+    "pages": [
+      {
+        "order": 1,
+        "text": "{v:stood} {child_name} بجانب سرير{ps}، و{v:looked} إلى الزاوية المظلمة من الغرفة، ولم {v:did_not_want} في إطفاء النور.",
+        "image_prompt": "شخصية {child_name} تقف بقلق بجانب سريرها في غرفة نوم خافتة الإضاءة، تنظر إلى زاوية مظلمة، ضوء ليلي صغير يضيء المكان، أسلوب رسوم كتاب قصص."
+      },
+      {
+        "order": 2,
+        "text": "قالت {mascot} وهي تقفز إلى حافة النافذة: «الظلال ما هي إلا أشكال خجولة تنتظر أن تقول مرحبا!» وعلّمت {child_name} «نفَس الشجاعة»: شهيق بطيء، ثم العد إلى ثلاثة، ثم زفير.",
+        "image_prompt": "الثعلب الكرتوني ماريا يجلس على حافة نافذة غرفة النوم، يعلم شخصية {child_name} تمرين تنفس بطيء وهادئ، ضوء القمر يتسلل من النافذة، غرفة نوم دافئة، أسلوب رسوم كتاب قصص."
+      },
+      {
+        "order": 3,
+        "text": "{v:tried} {child_name} نفَس الشجاعة، و{v:looked} إلى الظل من جديد. لم يعد مخيفا على الإطلاق — بدا تماما مثل دبّ{ps} المحشو المفضل، وكأنه يلوّح بالسلام.",
+        "image_prompt": "شخصية {child_name} تبتسم لظل ودود على شكل دب محشو على جدار غرفة النوم، ضوء ليلي ناعم، الثعلب الكرتوني يشجع بهدوء من بعيد، أسلوب رسوم كتاب قصص."
+      },
+      {
+        "order": 4,
+        "text": "{v:hugged} {child_name} دبّ{ps} بقوة، و{v:counted} النجوم خارج النافذة، ثم {v:slept_peacefully}.",
+        "image_prompt": "شخصية {child_name} نائمة بهدوء في السرير وهي تعانق دبا محشوا، نجوم تظهر من النافذة، ضوء ليلي دافئ، الثعلب الكرتوني يراقب بحنان من حافة النافذة، أسلوب رسوم كتاب قصص."
+      },
+      {
+        "order": 5,
+        "text": "في زيارة لبيت الجدة، {v:noticed} {child_name} طفلا آخر يبدو قلقا من الظلام في الغرفة، تماما كما {v:felt_scared} من قبل.",
+        "image_prompt": "شخصية {child_name} تجلس على سرير ضيوف في غرفة مظلمة غير مألوفة أثناء زيارة الجدة، تلاحظ طفلا آخر يبدو قلقا، الثعلب الكرتوني يطل من صندوق الألعاب، أسلوب رسوم كتاب قصص."
+      },
+      {
+        "order": 6,
+        "text": "{v:said} {child_name}: «أنا أعرف حيلة شجاعة» ثم {v:taught} الطفل الآخر نفَس الشجاعة: شهيق بطيء، والعد إلى ثلاثة، ثم زفير. وسرعان ما نام الاثنان بسلام، بلا أي خوف بعد الآن.",
+        "image_prompt": "شخصية {child_name} تجلس بجانب طفل آخر على سرير، يتدربان معا على تمرين التنفس الهادئ، ضوء قمر ناعم، الثعلب الكرتوني يبتسم من حافة النافذة، أسلوب رسوم كتاب قصص."
+      }
+    ]
+  },
+  {
+    "theme_key": "tidying_up",
+    "locale": "en",
+    "category": "educational",
+    "title": "Tidying Up My Toys",
+    "synopsis": "{child_name} doesn't want to tidy up after playtime, until {mascot} turns cleaning up into {pronoun:possessive} favourite game.",
+    "mascot_name": "Marya the Fox",
+    "native_review_status": "draft",
+    "pages": [
+      {
+        "order": 1,
+        "text": "After a big afternoon of play, {child_name}'s room was covered in toys from wall to wall. \"I don't want to tidy up,\" {pronoun:subject} sighed.",
+        "image_prompt": "{child_name}'s avatar standing in a bedroom completely covered in scattered toys, arms crossed with a tired expression, warm afternoon light, storybook illustration style."
+      },
+      {
+        "order": 2,
+        "text": "\"Every toy has a home where it loves to sleep,\" said {mascot}, hopping over a pile of blocks. \"Let's race the clock and tuck them all in before the song ends!\"",
+        "image_prompt": "Cartoon fox mascot hopping playfully over a pile of toy blocks, pointing at a toy box, {child_name}'s avatar watching with growing excitement, storybook illustration style."
+      },
+      {
+        "order": 3,
+        "text": "{child_name} scooped up the blocks, lined up the books, and tucked the stuffed animals into their basket, humming along to {mascot}'s tidying song the whole time.",
+        "image_prompt": "{child_name}'s avatar happily sorting toy blocks into a bin and lining up books on a shelf, cartoon fox mascot singing and dancing nearby, colourful bedroom, storybook illustration style."
+      },
+      {
+        "order": 4,
+        "text": "By the time the song ended, the room sparkled clean. {child_name} looked around proudly -- every toy was tucked into its very own home.",
+        "image_prompt": "{child_name}'s avatar standing proudly in a perfectly tidy bedroom, toys neatly organised in bins and shelves, cartoon fox mascot giving a thumbs up, storybook illustration style."
+      },
+      {
+        "order": 5,
+        "text": "The next day at nursery, {child_name} noticed a friend staring at a messy corner of blocks, not sure where to start.",
+        "image_prompt": "{child_name}'s avatar noticing a friend standing in front of a messy pile of toy blocks at nursery, looking unsure, cartoon fox mascot peeking from behind a shelf, storybook illustration style."
+      },
+      {
+        "order": 6,
+        "text": "\"I know a trick -- every toy has a home!\" {child_name} said, and together they raced the clock, tucking every last block into its basket before the song ended.",
+        "image_prompt": "{child_name}'s avatar and a friend happily sorting toy blocks into a basket together at nursery, cartoon fox mascot cheering nearby, bright classroom, storybook illustration style."
+      }
+    ]
+  },
+  {
+    "theme_key": "tidying_up",
+    "locale": "ar",
+    "category": "educational",
+    "title": "ترتيب ألعابي",
+    "synopsis": "لا {v:did_not_want} {child_name} في ترتيب الألعاب بعد اللعب، حتى {v:learns_present} من {mascot} كيف تتحول الفوضى إلى لعبة ممتعة.",
+    "mascot_name": "ماريا الثعلبة",
+    "native_review_status": "draft",
+    "pages": [
+      {
+        "order": 1,
+        "text": "بعد ظهيرة كبيرة من اللعب، امتلأت غرفة {child_name} بالألعاب من كل جانب. «لا أريد أن أرتب،» {v:said} {child_name} بتنهيدة.",
+        "image_prompt": "شخصية {child_name} تقف في غرفة مليئة بالألعاب المتناثرة في كل مكان، ذراعاها متقاطعتان وتعبير متعب على وجهها، إضاءة بعد الظهر الدافئة، أسلوب رسوم كتاب قصص."
+      },
+      {
+        "order": 2,
+        "text": "قالت {mascot} وهي تقفز فوق كومة من المكعبات: «لكل لعبة بيت تحب أن تنام فيه! هيا نتسابق مع الساعة ونعيدها جميعا قبل أن تنتهي الأغنية!»",
+        "image_prompt": "الثعلب الكرتوني ماريا يقفز فوق كومة من المكعبات، يشير إلى صندوق الألعاب، شخصية {child_name} تراقب بحماس متزايد، أسلوب رسوم كتاب قصص."
+      },
+      {
+        "order": 3,
+        "text": "{v:tidied_up} {child_name} الغرفة بأكملها: المكعبات في صندوق{ps}، والكتب في صف مرتب، والدمى المحشوة في سلّت{ps} الخاصة، {v:while_humming} مع أغنية {mascot}.",
+        "image_prompt": "شخصية {child_name} تفرز مكعبات الألعاب بسعادة في صندوق وترتب الكتب على الرف، الثعلب الكرتوني يغني ويرقص بجانبها، غرفة نوم ملونة، أسلوب رسوم كتاب قصص."
+      },
+      {
+        "order": 4,
+        "text": "{v:looked} {child_name} حول{ps} و{v:felt_proud} — فقد عادت كل لعبة إلى بيتها الخاص.",
+        "image_prompt": "شخصية {child_name} تقف بفخر في غرفة نوم مرتبة تماما، الألعاب منظمة بعناية في صناديق ورفوف، الثعلب الكرتوني يرفع إبهامه، أسلوب رسوم كتاب قصص."
+      },
+      {
+        "order": 5,
+        "text": "في اليوم التالي في الحضانة، {v:noticed} {child_name} صديقا يحدق في ركن فوضوي من المكعبات، غير متأكد من أين يبدأ.",
+        "image_prompt": "شخصية {child_name} تلاحظ صديقا يقف أمام كومة فوضوية من مكعبات الألعاب في الحضانة، يبدو غير متأكد، الثعلب الكرتوني يطل من خلف رف، أسلوب رسوم كتاب قصص."
+      },
+      {
+        "order": 6,
+        "text": "«أنا أعرف حيلة — لكل لعبة بيت!» {v:said} {child_name}، ثم {v:taught} الصديق اللعبة السرية. وسرعان ما عاد كل مكعب إلى سلّته قبل أن تنتهي الأغنية.",
+        "image_prompt": "شخصية {child_name} وصديق يرتبان مكعبات الألعاب معا بسعادة في سلة واحدة في الحضانة، الثعلب الكرتوني يشجع بجانبهما، فصل مشرق، أسلوب رسوم كتاب قصص."
+      }
+    ]
+  },
+  {
+    "theme_key": "sharing_and_feelings",
+    "locale": "en",
+    "category": "educational",
+    "title": "Sharing My Big Feelings",
+    "synopsis": "{child_name} feels a hot burst of frustration when a friend asks to share a favourite toy, until {mascot} teaches {pronoun:object} how to breathe through big feelings and take turns.",
+    "mascot_name": "Marya the Fox",
+    "native_review_status": "draft",
+    "pages": [
+      {
+        "order": 1,
+        "text": "At nursery, a friend asked to play with {child_name}'s favourite red truck. A hot, grumbly feeling bubbled up inside {pronoun:object}, and {pronoun:subject} wanted to shout \"No!\"",
+        "image_prompt": "{child_name}'s avatar clutching a red toy truck tightly, a friend reaching out nearby, {child_name}'s face showing a flash of frustration, bright nursery classroom, storybook illustration style."
+      },
+      {
+        "order": 2,
+        "text": "\"That grumbly feeling is called frustration -- everyone gets it!\" said {mascot}, sitting down beside {child_name}. \"Let's breathe it out together: in slowly, count to three, out slowly.\"",
+        "image_prompt": "Cartoon fox mascot sitting beside {child_name}'s avatar, both demonstrating a calm breathing exercise, soft classroom light, storybook illustration style."
+      },
+      {
+        "order": 3,
+        "text": "{child_name} breathed in slowly, counted to three, and breathed out. The grumbly feeling grew smaller and smaller until it was gone.",
+        "image_prompt": "{child_name}'s avatar calmly breathing with eyes closed, a small shrinking cloud of frustration fading away above {pronoun:possessive} head, cartoon fox mascot smiling nearby, storybook illustration style."
+      },
+      {
+        "order": 4,
+        "text": "{child_name} handed the friend the red truck for three turns, then took it back for three turns of {pronoun:possessive} own. Soon they were racing the truck together, laughing.",
+        "image_prompt": "{child_name}'s avatar and a friend taking turns pushing a red toy truck together, both laughing, cartoon fox mascot cheering nearby, bright nursery classroom, storybook illustration style."
+      },
+      {
+        "order": 5,
+        "text": "A few days later, {child_name} tried to build a tall tower of blocks, but it tumbled down just before it was finished. The grumbly feeling bubbled up again, bigger than before.",
+        "image_prompt": "{child_name}'s avatar looking at a collapsed tower of toy blocks on the floor, a frustrated expression, cartoon fox mascot peeking from behind a shelf, storybook illustration style."
+      },
+      {
+        "order": 6,
+        "text": "This time, {child_name} didn't need any help. {pronoun:subject_cap} breathed in slowly, counted to three, breathed out -- and built the tower again, taller and sturdier than before.",
+        "image_prompt": "{child_name}'s avatar calmly rebuilding a tower of toy blocks, taller and sturdier, cartoon fox mascot watching proudly from a distance, warm classroom light, storybook illustration style."
+      }
+    ]
+  },
+  {
+    "theme_key": "sharing_and_feelings",
+    "locale": "ar",
+    "category": "educational",
+    "title": "مشاركة مشاعري الكبيرة",
+    "synopsis": "{v:feels_present} {child_name} بشعور ساخن من الإحباط عندما يطلب صديق مشاركة لعبت{ps} المفضلة، حتى {v:learns_present} من {mascot} كيف تتنفس المشاعر الكبيرة وتتناوب مع الآخرين.",
+    "mascot_name": "ماريا الثعلبة",
+    "native_review_status": "draft",
+    "pages": [
+      {
+        "order": 1,
+        "text": "في الحضانة، لم {v:did_not_want} {child_name} في مشاركة شاحنت{ps} الحمراء المفضلة مع صديق طلبها، و{v:felt_frustrated} بداخل{ps}.",
+        "image_prompt": "شخصية {child_name} تمسك شاحنة لعبة حمراء بإحكام، صديق يمد يده بالقرب منها، تعبير إحباط خاطف على وجه {child_name}، فصل حضانة مشرق، أسلوب رسوم كتاب قصص."
+      },
+      {
+        "order": 2,
+        "text": "قالت {mascot} وهي تجلس بجانب {child_name}: «هذا الشعور الساخن اسمه الإحباط — كل شخص يشعر به أحيانا! هيا نتنفس معا: شهيق بطيء، عد إلى ثلاثة، ثم زفير بطيء.»",
+        "image_prompt": "الثعلب الكرتوني ماريا يجلس بجانب شخصية {child_name}، كلاهما يتدرب على تمرين تنفس هادئ، إضاءة فصل ناعمة، أسلوب رسوم كتاب قصص."
+      },
+      {
+        "order": 3,
+        "text": "{v:took_deep_breath} {child_name} نفسا عميقا، {v:counted} إلى ثلاثة، ثم {v:breathed_out}، و{v:felt_light} حين اختفى الشعور الساخن شيئا فشيئا.",
+        "image_prompt": "شخصية {child_name} تتنفس بهدوء وعيناها مغمضتان، سحابة صغيرة من الإحباط تتلاشى فوق رأسها، الثعلب الكرتوني يبتسم بجانبها، أسلوب رسوم كتاب قصص."
+      },
+      {
+        "order": 4,
+        "text": "{v:gave} {child_name} الشاحنة للصديق لثلاث جولات، ثم {v:got} الشاحنة لثلاث جولات{ps} الخاصة. وسرعان ما كانا يتسابقان بالشاحنة معا، ضاحكين.",
+        "image_prompt": "شخصية {child_name} وصديق يتناوبان على دفع شاحنة لعبة حمراء معا، كلاهما يضحك، الثعلب الكرتوني يشجع بجانبهما، فصل حضانة مشرق، أسلوب رسوم كتاب قصص."
+      },
+      {
+        "order": 5,
+        "text": "{v:tried} {child_name} بناء برج طويل من المكعبات، و{v:felt_frustrated} من جديد حين سقط البرج قبل أن يكتمل، وبشعور أكبر من المرة السابقة.",
+        "image_prompt": "شخصية {child_name} تنظر إلى برج مكعبات ألعاب متهاو على الأرض، تعبير إحباط على الوجه، الثعلب الكرتوني يطل من خلف رف، أسلوب رسوم كتاب قصص."
+      },
+      {
+        "order": 6,
+        "text": "هذه المرة، {v:took_deep_breath} {child_name} نفسا عميقا بمفرد{ps}، دون أي مساعدة. {v:counted} إلى ثلاثة، {v:breathed_out}، ثم {v:succeeded} في بناء برج أطول وأقوى من قبل.",
+        "image_prompt": "شخصية {child_name} تعيد بناء برج من المكعبات بهدوء، أطول وأكثر ثباتا من قبل، الثعلب الكرتوني يراقب بفخر من بعيد، إضاءة فصل دافئة، أسلوب رسوم كتاب قصص."
+      }
+    ]
   }
 ]

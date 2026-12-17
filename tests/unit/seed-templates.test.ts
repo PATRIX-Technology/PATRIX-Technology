@@ -38,13 +38,7 @@ const LEFTOVER_TOKEN = /\{[a-z_:]+\}/i;
 // template picker") have NOT been through that pass yet, so their Arabic
 // rows stay `draft` and are listed here until a native reviewer signs off
 // — see `assertTemplateUsable` in `src/lib/domain/templates.ts`.
-const PENDING_NATIVE_REVIEW_THEMES = new Set<string>([
-  'being_kind',
-  'keep_smiling',
-  'bedtime_fears',
-  'tidying_up',
-  'sharing_and_feelings',
-]);
+const PENDING_NATIVE_REVIEW_THEMES = new Set<string>(['being_kind', 'keep_smiling']);
 
 describe('seed template fixtures (supabase/seed/templates.json)', () => {
   it('has exactly one English + one Arabic row per theme', () => {

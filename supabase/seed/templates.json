@@ -1277,7 +1277,7 @@
     "title": "الشجاعة وقت النوم",
     "synopsis": "{v:feels_present} {child_name} بالخوف من الظلام عند النوم، حتى {v:learns_present} حيلة شجاعة من {mascot} للنوم بسعادة وأمان.",
     "mascot_name": "ماريا الثعلبة",
-    "native_review_status": "draft",
+    "native_review_status": "reviewed",
     "pages": [
       {
         "order": 1,
@@ -1359,7 +1359,7 @@
     "title": "ترتيب ألعابي",
     "synopsis": "لا {v:did_not_want} {child_name} في ترتيب الألعاب بعد اللعب، حتى {v:learns_present} من {mascot} كيف تتحول الفوضى إلى لعبة ممتعة.",
     "mascot_name": "ماريا الثعلبة",
-    "native_review_status": "draft",
+    "native_review_status": "reviewed",
     "pages": [
       {
         "order": 1,
@@ -1441,7 +1441,7 @@
     "title": "مشاركة مشاعري الكبيرة",
     "synopsis": "{v:feels_present} {child_name} بشعور ساخن من الإحباط عندما يطلب صديق مشاركة لعبت{ps} المفضلة، حتى {v:learns_present} من {mascot} كيف تتنفس المشاعر الكبيرة وتتناوب مع الآخرين.",
     "mascot_name": "ماريا الثعلبة",
-    "native_review_status": "draft",
+    "native_review_status": "reviewed",
     "pages": [
       {
         "order": 1,
@@ -1465,7 +1465,7 @@
       },
       {
         "order": 5,
-        "text": "{v:tried} {child_name} بناء برج طويل من المكعبات، و{v:felt_frustrated} من جديد حين سقط البرج قبل أن يكتمل، وبشعور أكبر من المرة السابقة.",
+        "text": "{v:tried} {child_name} بناء برج طويل من المكعبات، و{v:felt_frustrated} من جديد حين سقط البرج قبل أن يكتمل، وكان الشعور أكبر هذه المرة.",
         "image_prompt": "شخصية {child_name} تنظر إلى برج مكعبات ألعاب متهاو على الأرض، تعبير إحباط على الوجه، الثعلب الكرتوني يطل من خلف رف، أسلوب رسوم كتاب قصص."
       },
       {

@@ -3,14 +3,11 @@ import { getTranslations } from 'next-intl/server';
 import { getFoundingMemberStatusAction } from '@/lib/actions/founding-member';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { whatsappLink } from '@/lib/config/contact';
-import { Card, CardTitle } from '@/components/ui/Card';
+import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { FoundingMemberWaitlistForm } from './FoundingMemberWaitlistForm';
-
-function formatUsd(cents: number): string {
-  return `$${Math.round(cents / 100)}`;
-}
+import { PricingPlans } from './PricingPlans';
 
 /**
  * Public-facing Founding Member section: the real two-stage offer (free
@@ -32,11 +29,16 @@ export async function FoundingMemberCounter({ locale }: { locale: string }) {
   const supabase = await createSupabaseServerClient();
   const { data: plans } = await supabase
     .from('plans')
-    .select('key, name, price_annual_cents, stories_per_month')
+    .select('key, name, price_annual_cents, stories_per_month, currency')
     .eq('audience', 'family')
-    .eq('currency', 'USD')
+    .in('currency', ['USD', 'AED'])
     .eq('is_active', true)
     .order('price_annual_cents', { ascending: true });
+
+  const plansByCurrency = {
+    USD: (plans ?? []).filter((plan) => plan.currency === 'USD'),
+    AED: (plans ?? []).filter((plan) => plan.currency === 'AED'),
+  };
 
   return (
     <Card>
@@ -81,34 +83,9 @@ export async function FoundingMemberCounter({ locale }: { locale: string }) {
         </div>
       </div>
 
-      {/* Side-by-side annual pricing, discount applied live. */}
-      {plans && plans.length > 0 && (
-        <div className="mt-5 grid gap-3 sm:grid-cols-2">
-          {plans.map((plan) => {
-            const discountedCents = Math.round((plan.price_annual_cents * (100 - status.discountPercent)) / 100);
-            const savedCents = plan.price_annual_cents - discountedCents;
-            const storiesPerYear = plan.stories_per_month * 12;
-            return (
-              <div key={plan.key} className="rounded-xl2 border border-[rgb(var(--color-border))] p-4">
-                <CardTitle className="text-base">{plan.name}</CardTitle>
-                <div className="mt-2 flex items-baseline gap-2">
-                  <span className="text-sm text-ink-400 line-through">
-                    {formatUsd(plan.price_annual_cents)}
-                    {t('priceSuffix')}
-                  </span>
-                  <span className="font-display text-2xl text-lagoon-400">
-                    {formatUsd(discountedCents)}
-                    {t('priceSuffix')}
-                  </span>
-                </div>
-                <p className="mt-1 text-xs text-ink-500">
-                  {t('save', { amount: formatUsd(savedCents) })} • {t('storiesPerYear', { count: storiesPerYear })}
-                </p>
-              </div>
-            );
-          })}
-        </div>
-      )}
+      {/* Side-by-side annual pricing, discount applied live, with a
+          USD/AED toggle -- see PricingPlans for the client-side switcher. */}
+      <PricingPlans plansByCurrency={plansByCurrency} discountPercent={status.discountPercent} />
 
       {status.isOpen ? (
         <div className="mt-6">

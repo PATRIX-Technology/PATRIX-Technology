@@ -61,6 +61,7 @@ export default function MarketingHome({ params }: { params: { locale: string } }
   const brand = useTranslations('brand');
   const locale = params.locale;
   const heroImage = locale === 'ar' ? '/images/marketing/hero-ar.jpg' : '/images/marketing/hero-en.jpg';
+  const demoPoster = locale === 'ar' ? '/images/marketing/demo-poster-ar.jpg' : '/images/marketing/demo-poster-en.jpg';
   const sampleManifest = loadSampleStoryManifest();
 
   const whatsappHref = whatsappLink(t('topBar.whatsappMessage'));
@@ -68,16 +69,20 @@ export default function MarketingHome({ params }: { params: { locale: string } }
   return (
     <main>
       <TopContactBar text={t('topBar.text')} whatsappCta={t('topBar.whatsappCta')} whatsappHref={whatsappHref} />
-      <header className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-6">
-        <div className="flex flex-wrap items-center gap-3">
+      <header className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-4 sm:gap-3 sm:px-6 sm:py-6">
+        <div className="flex items-center gap-2 sm:gap-3">
           <HomeLink
             locale={locale}
-            className="focus-ring flex shrink-0 items-center gap-2.5 rounded font-display text-xl text-ink-900"
+            className="focus-ring flex items-center gap-2 rounded font-display text-lg text-ink-900 sm:gap-2.5 sm:text-xl"
           >
-            <Logo size={30} variant="flat" />
-            {brand('name')}
+            <Logo size={28} variant="flat" />
+            {/* The wordmark is dropped below ~400px so the locale switcher
+                and the sign-in/sign-up buttons always stay on one row,
+                never wrapping or overlapping -- the logo mark alone still
+                reads as the brand at that width. */}
+            <span className="hidden min-[400px]:inline">{brand('name')}</span>
           </HomeLink>
-          <LocaleSwitcher locale={locale as Locale} className="shrink-0" />
+          <LocaleSwitcher locale={locale as Locale} />
         </div>
         <nav className="hidden items-center gap-6 text-sm text-ink-600 sm:flex">
           <Link href={`/${locale}/family/sign-up`} className="focus-ring rounded hover:text-ink-800">
@@ -87,14 +92,16 @@ export default function MarketingHome({ params }: { params: { locale: string } }
             {nav('contact')}
           </Link>
         </nav>
-        <div className="flex flex-shrink-0 items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-1.5 sm:gap-3">
           <Link href={`/${locale}/sign-in`}>
-            <Button size="sm" variant="ghost">
+            <Button size="sm" variant="ghost" className="px-2 sm:px-3">
               {nav('signIn')}
             </Button>
           </Link>
           <Link href={`/${locale}/family/sign-up`}>
-            <Button size="sm">{nav('signUp')}</Button>
+            <Button size="sm" className="px-2.5 sm:px-3">
+              {nav('signUp')}
+            </Button>
           </Link>
         </div>
       </header>
@@ -138,22 +145,74 @@ export default function MarketingHome({ params }: { params: { locale: string } }
 
             <div className="animate-fadeInDelay2 relative mx-auto w-full max-w-xs">
               <div className="animate-floatSlow relative aspect-[9/16] overflow-hidden rounded-[2rem] border border-ink-100 shadow-card">
+                {/* The source illustration has a baked-in caption band + small
+                    logo mark along its bottom ~15-20% -- object-top + origin-top
+                    + a matching zoom crops that strip out so only the artwork
+                    shows, instead of overlapping our own on-page copy. */}
                 <Image
                   src={heroImage}
                   alt=""
                   fill
                   sizes="(max-width: 768px) 70vw, 320px"
-                  className="object-cover"
+                  className="origin-top scale-125 object-cover object-top"
                   priority
                 />
               </div>
-              <span className="absolute -right-4 -top-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-saffron-500 text-2xl shadow-card">
+              <span className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-full bg-saffron-500 text-lg text-ink-900 shadow-card ring-2 ring-white/25">
                 ✦
               </span>
             </div>
           </div>
         </div>
         <p className="mt-8 text-center text-sm text-ink-500">{t('trustBar')}</p>
+      </section>
+
+      <section className="mx-auto max-w-4xl px-6 pb-16">
+        <div className="grid items-center gap-8 rounded-xl2 border border-[rgb(var(--color-border))] bg-[rgb(var(--color-surface-raised))] p-8 md:grid-cols-[auto_1fr] md:p-10">
+          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-lagoon-900/50 text-lagoon-300">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+              <path
+                d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                fill="none"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </span>
+          <div>
+            <span className="text-xs font-semibold uppercase tracking-wide text-lagoon-600">
+              {t('nurseries.eyebrow')}
+            </span>
+            <h2 className="mt-2 font-display text-2xl text-ink-900 md:text-3xl">{t('nurseries.title')}</h2>
+            <p className="mt-3 text-ink-600">{t('nurseries.body')}</p>
+            <ul className="mt-5 flex flex-col gap-2 text-sm text-ink-700">
+              <li className="flex items-center gap-2">
+                <span className="text-lagoon-600">✦</span>
+                {t('nurseries.benefit1')}
+              </li>
+              <li className="flex items-center gap-2">
+                <span className="text-lagoon-600">✦</span>
+                {t('nurseries.benefit2')}
+              </li>
+              <li className="flex items-center gap-2">
+                <span className="text-lagoon-600">✦</span>
+                {t('nurseries.benefit3')}
+              </li>
+            </ul>
+            <div className="mt-6">
+              <a href="#demo-request">
+                <Button
+                  variant="secondary"
+                  className="!border !border-lagoon-500 !bg-lagoon-900/40 !text-lagoon-200 hover:!border-lagoon-400 hover:!bg-lagoon-900/60"
+                >
+                  {t('nurseries.cta')}
+                </Button>
+              </a>
+            </div>
+          </div>
+        </div>
       </section>
 
       <section className="mx-auto max-w-2xl px-6 pb-16">
@@ -175,6 +234,7 @@ export default function MarketingHome({ params }: { params: { locale: string } }
             <video
               className="aspect-[9/16] w-full rounded-[1.75rem] bg-[rgb(var(--color-bg))] object-cover"
               src={locale === 'ar' ? '/videos/demo-ar.mp4' : '/videos/demo-en.mp4'}
+              poster={demoPoster}
               controls
               playsInline
               preload="metadata"
@@ -215,18 +275,17 @@ export default function MarketingHome({ params }: { params: { locale: string } }
             return (
               <div className="mx-auto w-full max-w-xs" dir={dir}>
                 <div className="relative aspect-[9/16] overflow-hidden rounded-[2rem] border border-ink-100 shadow-card">
-                  <Image src={heroImage} alt="" fill sizes="(max-width: 768px) 80vw, 320px" className="object-cover" />
+                  <Image
+                    src={heroImage}
+                    alt=""
+                    fill
+                    sizes="(max-width: 768px) 80vw, 320px"
+                    className="origin-top scale-125 object-cover object-top"
+                  />
                 </div>
               </div>
             );
           })()}
-        </div>
-        <div id="demo-request" className="mx-auto mt-12 max-w-xl scroll-mt-20">
-          <h3 className="text-center font-display text-xl text-ink-900">{t('demoRequest.title')}</h3>
-          <p className="mx-auto mt-2 text-center text-ink-600">{t('demoRequest.body')}</p>
-          <div className="mt-6">
-            <DemoRequestForm locale={locale} />
-          </div>
         </div>
       </section>
 
@@ -251,56 +310,26 @@ export default function MarketingHome({ params }: { params: { locale: string } }
         </div>
       </section>
 
-      <section className="mx-auto max-w-4xl px-6 pb-16">
-        <div className="grid items-center gap-8 rounded-xl2 border border-[rgb(var(--color-border))] bg-[rgb(var(--color-surface-raised))] p-8 md:grid-cols-[auto_1fr] md:p-10">
-          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-lagoon-900/50 text-lagoon-300">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
-              <path
-                d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                fill="none"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </span>
-          <div>
-            <span className="text-xs font-semibold uppercase tracking-wide text-lagoon-600">
-              {t('nurseries.eyebrow')}
-            </span>
-            <h2 className="mt-2 font-display text-2xl text-ink-900 md:text-3xl">{t('nurseries.title')}</h2>
-            <p className="mt-3 text-ink-600">{t('nurseries.body')}</p>
-            <ul className="mt-5 flex flex-col gap-2 text-sm text-ink-700">
-              <li className="flex items-center gap-2">
-                <span className="text-lagoon-600">✦</span>
-                {t('nurseries.benefit1')}
-              </li>
-              <li className="flex items-center gap-2">
-                <span className="text-lagoon-600">✦</span>
-                {t('nurseries.benefit2')}
-              </li>
-              <li className="flex items-center gap-2">
-                <span className="text-lagoon-600">✦</span>
-                {t('nurseries.benefit3')}
-              </li>
-            </ul>
-            <div className="mt-6">
-              <a href="#demo-request">
-                <Button variant="secondary">{t('nurseries.cta')}</Button>
-              </a>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-3xl px-6 pb-20 text-center">
+      <section className="mx-auto max-w-3xl px-6 pb-16 text-center">
         <div className="rounded-xl2 border border-[rgb(var(--color-border))] bg-[rgb(var(--color-surface-raised))] p-8">
           <h2 className="mb-2 font-display text-xl text-ink-900">{t('familyCallout.title')}</h2>
           <p className="mb-6 text-ink-600">{t('familyCallout.body')}</p>
           <Link href={`/${locale}/family/sign-up`}>
-            <Button variant="secondary">{t('familyCallout.cta')}</Button>
+            <Button
+              variant="secondary"
+              className="!border !border-lagoon-500 !bg-lagoon-900/40 !text-lagoon-200 hover:!border-lagoon-400 hover:!bg-lagoon-900/60"
+            >
+              {t('familyCallout.cta')}
+            </Button>
           </Link>
+        </div>
+      </section>
+
+      <section id="demo-request" className="mx-auto max-w-xl scroll-mt-20 px-6 pb-20">
+        <h2 className="text-center font-display text-xl text-ink-900">{t('demoRequest.title')}</h2>
+        <p className="mx-auto mt-2 text-center text-ink-600">{t('demoRequest.body')}</p>
+        <div className="mt-6">
+          <DemoRequestForm locale={locale} />
         </div>
       </section>
 

@@ -14,7 +14,7 @@ const variantClasses: Record<Variant, string> = {
   // For use on top of a brand-coloured surface (e.g. the marketing hero card).
   onBrand: 'bg-white text-lagoon-700 hover:bg-white/90 active:bg-white/80',
   onBrandGhost:
-    'bg-white/15 text-white border border-white/30 hover:bg-white/25 active:bg-white/30',
+    'bg-white/20 text-white border border-white/40 hover:bg-white/30 active:bg-white/35',
 };
 
 const sizeClasses: Record<Size, string> = {

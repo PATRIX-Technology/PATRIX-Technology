@@ -73,7 +73,7 @@
     "foundingMember": {
       "badge": "Founding Members Cohort • Limited Spots",
       "headline": "Make Your Child the Hero of Their Own Story — Free Today, 40% Off at Launch",
-      "subheadline": "The first 20 founding families get 1 free personalized story with their child's photo today + 40% off annual plans at launch. Once the 20 free-story spots are claimed, new signups still lock in the 40% launch discount (without the free trial story).",
+      "subheadline": "The first 20 founding families get 1 free personalized story today — choose a cartoon avatar, or optionally add their child's photo for an even more lifelike illustration — + 40% off annual plans at launch. Once the 20 free-story spots are claimed, new signups still lock in the 40% launch discount (without the free trial story).",
       "spotsOpen": "{remaining} of {cap} free-story spots left",
       "spotsFull": "All {cap} free-story spots are claimed — join the waitlist to lock in your 40% launch discount",
       "stage1Title": "First 20 founding families",
@@ -83,6 +83,7 @@
       "save": "Save {amount}/yr",
       "storiesPerYear": "{count} stories/yr",
       "priceSuffix": "/yr",
+      "currencyToggleLabel": "Currency",
       "cta": "Claim your spot",
       "whatsappCta": "Chat with us on WhatsApp",
       "whatsappMessage": "Hi! I'd like to know more about the Ownly Founding Member offer.",
@@ -98,7 +99,7 @@
       "claimedTitle": "You're in as a Founding Member",
       "claimedBody": "1 free personalized story has been added to your account, and your {discountPercent}% annual discount will apply automatically at checkout.",
       "claimTitle": "Claim your Founding Member spot",
-      "claimBody": "Only {remaining} spot{plural} left: 1 free personalized story with your child's photo, plus {discountPercent}% off your first annual subscription.",
+      "claimBody": "Only {remaining} spot{plural} left: 1 free personalized story — with your choice of a cartoon avatar or your child's own photo — plus {discountPercent}% off your first annual subscription.",
       "claimVerifyHint": "Signed in with Google? Just claim below. Otherwise, confirm your email and add a WhatsApp number so we can verify you.",
       "claimWhatsappLabel": "WhatsApp number (if not using Google sign-in)",
       "claimSubmit": "Claim my free story"

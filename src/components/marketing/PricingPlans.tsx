@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
-import { whatsappLink } from '@/lib/config/contact';
 
 type Currency = 'USD' | 'AED';
 type BillingInterval = 'annual' | 'monthly';
@@ -16,16 +15,6 @@ type PlanRow = {
   price_monthly_cents: number;
   stories_per_month: number;
 };
-
-// The "Single Story" one-time purchase has no backend yet -- no Stripe
-// one-time-payment checkout, no story-credit provisioning. It's a real
-// future product (see docs/DECISIONS.md "Monthly/Annual pricing toggle +
-// single-story entry card"), but until that flow exists its price lives
-// here as display-only figures rather than a `plans` row, and its CTA
-// goes to WhatsApp instead of a checkout button -- same AED peg/rounding
-// convention as every other price on this page (~3.6725 AED/USD, nearest
-// AED 5), which happens to land on a real UAE banknote denomination.
-const SINGLE_STORY_PRICE_CENTS: Record<Currency, number> = { USD: 500, AED: 2000 };
 
 function formatCurrency(cents: number, currency: Currency): string {
   const amount = Math.round(cents / 100);
@@ -53,8 +42,6 @@ export function PricingPlans({
   const hasDiscount = discountPercent > 0;
 
   if (!plans || plans.length === 0) return null;
-
-  const singleStoryWhatsapp = whatsappLink(t('singleStoryWhatsappMessage'));
 
   return (
     <div className="mt-5">
@@ -166,25 +153,6 @@ export function PricingPlans({
             </div>
           );
         })}
-      </div>
-
-      <div className="mt-4 rounded-xl2 border border-dashed border-[rgb(var(--color-border))] bg-[rgb(var(--color-surface))]/60 p-4 sm:flex sm:items-center sm:justify-between sm:gap-4">
-        <div>
-          <p className="text-sm font-semibold text-ink-800">{t('singleStoryTitle')}</p>
-          <p className="mt-1 text-xs text-ink-500">
-            {t('singleStoryBody', { price: formatCurrency(SINGLE_STORY_PRICE_CENTS[currency], currency) })}
-          </p>
-        </div>
-        {singleStoryWhatsapp && (
-          <a
-            href={singleStoryWhatsapp}
-            target="_blank"
-            rel="noreferrer"
-            className="focus-ring mt-3 inline-block shrink-0 rounded-lg text-sm font-medium text-lagoon-600 hover:text-lagoon-500 sm:mt-0"
-          >
-            {t('singleStoryCta')}
-          </a>
-        )}
       </div>
     </div>
   );

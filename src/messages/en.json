@@ -92,7 +92,7 @@
       "annualSavingsBadge": "Save {percent}%",
       "discountBadge": "{percent}% off",
       "perMonthEquivalent": "~{amount}/mo",
-      "storiesPerMonth": "{count} story{plural}/month",
+      "storiesPerMonth": "{count, plural, one {# story/month} other {# stories/month}}",
       "monthlyCaption": "Flexible, cancel anytime",
       "regenerationsNote": "Includes up to 2 regenerations per story",
       "cta": "Claim your spot",

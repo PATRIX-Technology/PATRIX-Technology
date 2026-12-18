@@ -167,6 +167,10 @@ export default function MarketingHome({ params }: { params: { locale: string } }
         <p className="mt-8 text-center text-sm text-ink-500">{t('trustBar')}</p>
       </section>
 
+      <section className="mx-auto max-w-2xl px-6 pb-16">
+        <FoundingMemberCounter locale={locale} />
+      </section>
+
       <section className="mx-auto max-w-4xl px-6 pb-16">
         <div className="grid items-center gap-8 rounded-xl2 border border-[rgb(var(--color-border))] bg-[rgb(var(--color-surface-raised))] p-8 md:grid-cols-[auto_1fr] md:p-10">
           <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-lagoon-900/50 text-lagoon-300">
@@ -213,10 +217,6 @@ export default function MarketingHome({ params }: { params: { locale: string } }
             </div>
           </div>
         </div>
-      </section>
-
-      <section className="mx-auto max-w-2xl px-6 pb-16">
-        <FoundingMemberCounter locale={locale} />
       </section>
 
       <section className="mx-auto max-w-3xl px-6 pb-16">

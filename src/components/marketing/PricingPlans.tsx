@@ -119,10 +119,7 @@ export function PricingPlans({ plans, discountPercent }: { plans: PlanRow[]; dis
                   <span className="text-sm text-ink-500">{t('priceSuffixMonthly')}</span>
                 </div>
                 <p className="mt-1 text-xs text-ink-500">
-                  {t('storiesPerMonth', {
-                    count: plan.stories_per_month,
-                    plural: plan.stories_per_month === 1 ? '' : 's',
-                  })}
+                  {t('storiesPerMonth', { count: plan.stories_per_month })}
                 </p>
                 <p className="mt-1 text-xs text-ink-500">{t('monthlyCaption')}</p>
                 <p className="mt-1 text-xs text-ink-500">{t('regenerationsNote')}</p>

@@ -119,11 +119,16 @@ const plans = [
   {
     key: 'family',
     name: 'Family',
-    // Raised 9 -> 14 and 19 -> 29 (same 1.5x reasoning as the nursery
-    // tiers above) -- family's per-story AI cost rose the same way,
-    // and the founder asked for this applied to every tier, not only
-    // the nursery side.
-    price_monthly_cents: 1400,
+    // Raised 9 -> 14 (same 1.5x reasoning as the nursery tiers above) --
+    // family's per-story AI cost rose the same way, and the founder
+    // asked for this applied to every tier, not only the nursery side.
+    // Later lowered 14 -> 11 as a deliberate standalone monthly price
+    // point (the landing page's Monthly/Annual toggle) -- see
+    // docs/DECISIONS.md "Monthly/Annual pricing toggle + single-story
+    // entry card". Annual price is unaffected; the founding-member
+    // discount is applied live to price_annual_cents only, never to
+    // price_monthly_cents.
+    price_monthly_cents: 1100,
     price_annual_cents: 13500,
     currency: 'USD',
     vat_inclusive: true,
@@ -135,7 +140,9 @@ const plans = [
   {
     key: 'family_plus',
     name: 'Family Plus',
-    price_monthly_cents: 2900,
+    // See the "family" entry above for why this is 22 (was 29) -- same
+    // standalone monthly price-point decision, annual untouched.
+    price_monthly_cents: 2200,
     price_annual_cents: 28500,
     currency: 'USD',
     vat_inclusive: true,
@@ -157,7 +164,10 @@ const plans = [
   {
     key: 'family_aed',
     name: 'Family',
-    price_monthly_cents: 5000,
+    // 11 USD * ~3.6725 AED/USD peg, rounded to nearest AED 5 (same
+    // convention as price_annual_cents below) -- see the "family" USD
+    // entry above for why this moved from 14/50 to 11/40.
+    price_monthly_cents: 4000,
     price_annual_cents: 49500,
     currency: 'AED',
     vat_inclusive: true,
@@ -169,7 +179,9 @@ const plans = [
   {
     key: 'family_plus_aed',
     name: 'Family Plus',
-    price_monthly_cents: 10500,
+    // 22 USD * ~3.6725 AED/USD peg, rounded to nearest AED 5 -- see the
+    // "family" USD entry above.
+    price_monthly_cents: 8000,
     price_annual_cents: 104500,
     currency: 'AED',
     vat_inclusive: true,

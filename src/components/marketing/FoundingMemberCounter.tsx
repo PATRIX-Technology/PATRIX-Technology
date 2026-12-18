@@ -29,7 +29,7 @@ export async function FoundingMemberCounter({ locale }: { locale: string }) {
   const supabase = await createSupabaseServerClient();
   const { data: plans } = await supabase
     .from('plans')
-    .select('key, name, price_annual_cents, stories_per_month, currency')
+    .select('key, name, price_annual_cents, price_monthly_cents, stories_per_month, currency')
     .eq('audience', 'family')
     .in('currency', ['USD', 'AED'])
     .eq('is_active', true)

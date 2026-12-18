@@ -262,6 +262,19 @@ async function handleJobFailure(
       .update({ status: 'FAILED' })
       .eq('id', job.story_id);
 
+    // A manual "regenerate this page" click reserves one of the tenant's
+    // 1-2 allowed regenerations up front (regenerate_story_page bumps
+    // regenerate_count the moment the job is queued, not once it
+    // succeeds -- see migration 0055), so a terminal failure here means
+    // the Gemini call never actually happened for the tenant. Refund it,
+    // so a provider/network error never permanently burns one of a very
+    // small, paid allowance for nothing. Never applies to an original
+    // story-creation job -- is_regeneration is only ever true for a job
+    // regenerate_story_page itself queued.
+    if (job.job_type === 'GENERATE_PAGE_IMAGE' && job.is_regeneration && job.page_id) {
+      await supabase.rpc('refund_page_regeneration', { target_page_id: job.page_id });
+    }
+
     return 'failed';
   }
 

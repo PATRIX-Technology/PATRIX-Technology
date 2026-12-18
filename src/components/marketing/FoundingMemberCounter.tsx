@@ -27,18 +27,17 @@ export async function FoundingMemberCounter({ locale }: { locale: string }) {
   if ('error' in status) return null;
 
   const supabase = await createSupabaseServerClient();
+  // Only the USD rows -- PricingPlans converts to AED itself, directly
+  // from the displayed USD figure, rather than reading a separately
+  // maintained `_aed` plans row (see its AED_PER_USD comment for why that
+  // used to drift by a whole AED on Family Plus Annual).
   const { data: plans } = await supabase
     .from('plans')
-    .select('key, name, price_annual_cents, price_monthly_cents, stories_per_month, currency')
+    .select('key, name, price_annual_cents, price_monthly_cents, stories_per_month')
     .eq('audience', 'family')
-    .in('currency', ['USD', 'AED'])
+    .eq('currency', 'USD')
     .eq('is_active', true)
     .order('price_annual_cents', { ascending: true });
-
-  const plansByCurrency = {
-    USD: (plans ?? []).filter((plan) => plan.currency === 'USD'),
-    AED: (plans ?? []).filter((plan) => plan.currency === 'AED'),
-  };
 
   return (
     <Card>
@@ -85,7 +84,7 @@ export async function FoundingMemberCounter({ locale }: { locale: string }) {
 
       {/* Side-by-side annual pricing, discount applied live, with a
           USD/AED toggle -- see PricingPlans for the client-side switcher. */}
-      <PricingPlans plansByCurrency={plansByCurrency} discountPercent={status.discountPercent} />
+      <PricingPlans plans={plans ?? []} discountPercent={status.discountPercent} />
 
       {status.isOpen ? (
         <div className="mt-6">

@@ -16,6 +16,24 @@ type PlanRow = {
   stories_per_month: number;
 };
 
+// Fixed USD->AED peg used everywhere on this page (~3.6725 AED/USD, the
+// same rate `plans.price_*_cents` for the `_aed` rows were originally
+// derived from). AED is now computed directly from the already-discounted
+// USD figure shown to the buyer, rounded to the nearest whole AED, rather
+// than read from a separately-maintained AED plans row -- that older
+// approach drifted by a whole AED on Family Plus Annual (627 vs. the
+// correct 628) because discounting happened AFTER rounding the original
+// AED price to the nearest 5. Converting last, from the exact USD cents,
+// is what keeps every AED figure on this page locked to its USD figure.
+// See docs/DECISIONS.md "Lock AED pricing equivalents to the displayed
+// USD price".
+const AED_PER_USD = 3.6725;
+
+function toDisplayCents(usdCents: number, currency: Currency): number {
+  if (currency === 'USD') return usdCents;
+  return Math.round((usdCents / 100) * AED_PER_USD) * 100;
+}
+
 function formatCurrency(cents: number, currency: Currency): string {
   const amount = Math.round(cents / 100);
   return currency === 'AED' ? `AED ${amount}` : `$${amount}`;
@@ -27,18 +45,10 @@ function formatMonthlyEquivalent(annualCents: number, currency: Currency): strin
   return currency === 'AED' ? `AED ${formatted}` : `$${formatted}`;
 }
 
-export function PricingPlans({
-  plansByCurrency,
-  discountPercent,
-}: {
-  plansByCurrency: Record<Currency, PlanRow[]>;
-  discountPercent: number;
-}) {
+export function PricingPlans({ plans, discountPercent }: { plans: PlanRow[]; discountPercent: number }) {
   const t = useTranslations('marketing.foundingMember');
   const [currency, setCurrency] = useState<Currency>('USD');
   const [billingInterval, setBillingInterval] = useState<BillingInterval>('annual');
-  const currencies = (['USD', 'AED'] as const).filter((c) => plansByCurrency[c].length > 0);
-  const plans = plansByCurrency[currency];
   const hasDiscount = discountPercent > 0;
 
   if (!plans || plans.length === 0) return null;
@@ -75,27 +85,25 @@ export function PricingPlans({
           ))}
         </div>
 
-        {currencies.length > 1 && (
-          <div
-            role="group"
-            aria-label={t('currencyToggleLabel')}
-            className="inline-flex rounded-xl border border-[rgb(var(--color-border))] bg-[rgb(var(--color-surface))] p-1"
-          >
-            {currencies.map((c) => (
-              <button
-                key={c}
-                type="button"
-                onClick={() => setCurrency(c)}
-                aria-pressed={currency === c}
-                className={`focus-ring rounded-lg px-3 py-1 text-xs font-semibold uppercase tracking-wide transition-colors ${
-                  currency === c ? 'bg-lagoon-600 text-white' : 'text-ink-500 hover:text-ink-800'
-                }`}
-              >
-                {c}
-              </button>
-            ))}
-          </div>
-        )}
+        <div
+          role="group"
+          aria-label={t('currencyToggleLabel')}
+          className="inline-flex rounded-xl border border-[rgb(var(--color-border))] bg-[rgb(var(--color-surface))] p-1"
+        >
+          {(['USD', 'AED'] as const).map((c) => (
+            <button
+              key={c}
+              type="button"
+              onClick={() => setCurrency(c)}
+              aria-pressed={currency === c}
+              className={`focus-ring rounded-lg px-3 py-1 text-xs font-semibold uppercase tracking-wide transition-colors ${
+                currency === c ? 'bg-lagoon-600 text-white' : 'text-ink-500 hover:text-ink-800'
+              }`}
+            >
+              {c}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
@@ -106,7 +114,7 @@ export function PricingPlans({
                 <CardTitle className="text-base">{plan.name}</CardTitle>
                 <div className="mt-2 flex items-baseline gap-1">
                   <span className="font-display text-2xl text-lagoon-400">
-                    {formatCurrency(plan.price_monthly_cents, currency)}
+                    {formatCurrency(toDisplayCents(plan.price_monthly_cents, currency), currency)}
                   </span>
                   <span className="text-sm text-ink-500">{t('priceSuffixMonthly')}</span>
                 </div>
@@ -117,14 +125,19 @@ export function PricingPlans({
                   })}
                 </p>
                 <p className="mt-1 text-xs text-ink-500">{t('monthlyCaption')}</p>
+                <p className="mt-1 text-xs text-ink-500">{t('regenerationsNote')}</p>
               </div>
             );
           }
 
-          const discountedCents = hasDiscount
+          // Discount first, in exact USD cents, THEN convert to the
+          // display currency -- see the AED_PER_USD comment above for why
+          // this order (and not converting the original price, then
+          // discounting) is what keeps AED locked to the shown USD price.
+          const discountedUsdCents = hasDiscount
             ? Math.round((plan.price_annual_cents * (100 - discountPercent)) / 100)
             : plan.price_annual_cents;
-          const savedCents = plan.price_annual_cents - discountedCents;
+          const savedUsdCents = plan.price_annual_cents - discountedUsdCents;
           const storiesPerYear = plan.stories_per_month * 12;
 
           return (
@@ -133,23 +146,27 @@ export function PricingPlans({
               <div className="mt-2 flex flex-wrap items-baseline gap-2">
                 {hasDiscount && (
                   <span className="text-sm text-ink-400 line-through">
-                    {formatCurrency(plan.price_annual_cents, currency)}
+                    {formatCurrency(toDisplayCents(plan.price_annual_cents, currency), currency)}
                     {t('priceSuffix')}
                   </span>
                 )}
                 <span className="font-display text-2xl text-lagoon-400">
-                  {formatCurrency(discountedCents, currency)}
+                  {formatCurrency(toDisplayCents(discountedUsdCents, currency), currency)}
                   {t('priceSuffix')}
                 </span>
                 {hasDiscount && <Badge tone="success">{t('discountBadge', { percent: discountPercent })}</Badge>}
               </div>
               <p className="mt-1 text-xs text-ink-500">
-                {t('perMonthEquivalent', { amount: formatMonthlyEquivalent(discountedCents, currency) })}
+                {t('perMonthEquivalent', {
+                  amount: formatMonthlyEquivalent(toDisplayCents(discountedUsdCents, currency), currency),
+                })}
               </p>
               <p className="mt-1 text-xs text-ink-500">
                 {t('storiesPerYear', { count: storiesPerYear })}
-                {hasDiscount && ` • ${t('save', { amount: formatCurrency(savedCents, currency) })}`}
+                {hasDiscount &&
+                  ` • ${t('save', { amount: formatCurrency(toDisplayCents(savedUsdCents, currency), currency) })}`}
               </p>
+              <p className="mt-1 text-xs text-ink-500">{t('regenerationsNote')}</p>
             </div>
           );
         })}

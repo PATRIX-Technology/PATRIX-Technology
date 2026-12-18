@@ -4,17 +4,30 @@ import { getFamilyDressDescription } from './nationality';
 import type { AppLocale, AvatarConfig, Nationality, Pronoun } from '@/types/database';
 
 /** How many times a human can manually click "regenerate this page" —
- * total, across every page of one story, for every subscription tier —
- * each click is a real, paid Gemini image call. Deliberately a cost
- * control, not a UX nicety: a per-PAGE cap (the previous value, 3) could
- * burn up to 18 extra Gemini calls on one 6-page story. Shared between
- * the enforcing Server Action (regeneratePageAction), the real
- * enforcement boundary in the regenerate_story_page SECURITY DEFINER RPC
- * (migration 0040), and the story detail page, which uses it to grey out
- * every page's button once the story's shared allowance is used rather
- * than only finding out after clicking. See docs/DECISIONS.md
- * "Regeneration limit: once per story, not per page". */
-export const MAX_MANUAL_REGENERATIONS_PER_STORY = 1;
+ * total, across every page of one story — each click is a real, paid
+ * Gemini image call. Deliberately a cost control, not a UX nicety: a
+ * per-PAGE cap (an earlier value, 3) could burn up to 18 extra Gemini
+ * calls on one 6-page story. Tiered by the tenant's subscription status
+ * (migration 0055) rather than one flat number for everyone: 2 once a
+ * tenant is actually paying, 1 while they're still 'trialing' (a
+ * nursery's free pilot or a Founding Member's free story) or otherwise
+ * not active. Shared between the enforcing Server Action
+ * (regeneratePageAction), the real enforcement boundary in the
+ * regeneration_cap_for_tenant/regenerate_story_page SECURITY DEFINER RPCs,
+ * and the story detail page, which uses it to grey out every page's
+ * button once the story's shared allowance is used rather than only
+ * finding out after clicking. See docs/DECISIONS.md "Tiered regeneration
+ * cap: 2 for paid, 1 for free/pilot". */
+export const MAX_MANUAL_REGENERATIONS_PAID = 2;
+export const MAX_MANUAL_REGENERATIONS_FREE = 1;
+
+/** Mirrors regeneration_cap_for_tenant() (migration 0055) for display/early-
+ * check purposes only — that RPC is the real enforcement boundary. 'active'
+ * is the only subscription status that counts as paid; anything else
+ * ('trialing', 'past_due', 'canceled', 'incomplete') gets the lower cap. */
+export function regenerationCapForSubscriptionStatus(status: string | null | undefined): number {
+  return status === 'active' ? MAX_MANUAL_REGENERATIONS_PAID : MAX_MANUAL_REGENERATIONS_FREE;
+}
 
 export class QuotaExceededError extends Error {
   constructor() {

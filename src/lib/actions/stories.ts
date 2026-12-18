@@ -9,7 +9,7 @@ import {
   createStoryForTenant,
   ConsentRequiredError,
   QuotaExceededError,
-  MAX_MANUAL_REGENERATIONS_PER_STORY,
+  regenerationCapForSubscriptionStatus,
 } from '@/lib/domain/stories';
 import { renderTemplate, StoryThemeTemplateSchema, type StoryThemeTemplate } from '@/lib/domain/templates';
 import { getFamilyDressDescription } from '@/lib/domain/nationality';
@@ -142,9 +142,10 @@ export async function createStoryAction(
   // Tags this story as the tenant's Founding Member free trial if they've
   // claimed a spot (migration 0049) and haven't already used it on an
   // earlier story -- purely additive bookkeeping on top of the story this
-  // call just created normally; it doesn't change anything above.
-  // is_free_trial then blocks regeneration entirely (migration 0050)
-  // instead of the normal 1-per-story cap.
+  // call just created normally; it doesn't change anything above. No
+  // longer has a special effect on the regeneration cap (migration 0055)
+  // -- a free-trial story gets the same tiered cap as any other story
+  // belonging to a not-yet-paying tenant. See regeneratePageAction below.
   const { data: foundingMemberClaim } = await supabase
     .from('founding_member_claims')
     .select('tenant_id')
@@ -232,14 +233,22 @@ export async function regeneratePageAction(locale: string, storyId: string, page
     return { error: 'This story has already been approved and can no longer be regenerated.' };
   }
 
-  // Story-wide cap, not per-page -- see docs/DECISIONS.md "Regeneration
-  // limit: once per story, not per page". Sum every page's
-  // regenerate_count for this story; the RPC below re-enforces the same
-  // check as the real security boundary regardless of what happens here.
+  // Tiered by the tenant's subscription status -- see docs/DECISIONS.md
+  // "Tiered regeneration cap: 2 for paid, 1 for free/pilot". Story-wide,
+  // not per-page (see "Regeneration limit: once per story, not per
+  // page"): sum every page's regenerate_count for this story; the RPC
+  // below re-enforces the same check as the real security boundary
+  // regardless of what happens here.
+  const { data: subscription } = await supabase
+    .from('subscriptions')
+    .select('status')
+    .eq('tenant_id', story.tenant_id)
+    .maybeSingle();
+  const regenerationCap = regenerationCapForSubscriptionStatus(subscription?.status);
   const storyRegenerationsUsed = (pages ?? []).reduce((sum, p) => sum + p.regenerate_count, 0);
-  if (storyRegenerationsUsed >= MAX_MANUAL_REGENERATIONS_PER_STORY) {
+  if (storyRegenerationsUsed >= regenerationCap) {
     return {
-      error: 'This story has already used its one allowed regeneration. Contact support if it still needs fixing.',
+      error: `This story has already used all ${regenerationCap} allowed regeneration${regenerationCap === 1 ? '' : 's'}. Contact support if it still needs fixing.`,
     };
   }
 

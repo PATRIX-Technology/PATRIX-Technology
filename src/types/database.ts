@@ -260,6 +260,10 @@ export interface StoryJob {
   claimed_at: string | null;
   created_at: string;
   updated_at: string;
+  /** True only for a GENERATE_PAGE_IMAGE job queued by regenerate_story_page
+   * (migration 0055) -- never for an original story-creation job. Lets the
+   * worker refund the page's regenerate_count if this job ultimately fails. */
+  is_regeneration: boolean;
 }
 
 export interface Plan {

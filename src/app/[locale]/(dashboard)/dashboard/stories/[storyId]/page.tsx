@@ -3,7 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { getCurrentTenantContext } from '@/lib/domain/session';
 import { getSignedAssetUrls } from '@/lib/domain/storage';
-import { MAX_MANUAL_REGENERATIONS_PER_STORY } from '@/lib/domain/stories';
+import { regenerationCapForSubscriptionStatus } from '@/lib/domain/stories';
 import { Card, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { ApprovalActions } from '@/components/stories/ApprovalActions';
@@ -75,10 +75,18 @@ export default async function StoryDetailPage({
 
   // The regeneration allowance is shared across the whole story now, not
   // per page -- see docs/DECISIONS.md "Regeneration limit: once per
-  // story, not per page". Every page's button shows the same remaining
-  // count, computed from every page's regenerate_count summed together.
+  // story, not per page" -- and tiered by the tenant's subscription
+  // status (see "Tiered regeneration cap: 2 for paid, 1 for free/pilot").
+  // Every page's button shows the same remaining count, computed from
+  // every page's regenerate_count summed together.
+  const { data: subscription } = await supabase
+    .from('subscriptions')
+    .select('status')
+    .eq('tenant_id', context.tenantId)
+    .maybeSingle();
+  const regenerationCap = regenerationCapForSubscriptionStatus(subscription?.status);
   const storyRegenerationsUsed = (pages ?? []).reduce((sum, p) => sum + p.regenerate_count, 0);
-  const storyRegenerationsRemaining = Math.max(0, MAX_MANUAL_REGENERATIONS_PER_STORY - storyRegenerationsUsed);
+  const storyRegenerationsRemaining = Math.max(0, regenerationCap - storyRegenerationsUsed);
 
   // The story's own title/synopsis are never stored on the row itself —
   // only the per-page text is baked in at creation time (see
@@ -206,6 +214,7 @@ export default async function StoryDetailPage({
                     storyId={story.id}
                     pageId={page.id}
                     remaining={storyRegenerationsRemaining}
+                    cap={regenerationCap}
                   />
                 </div>
               )}

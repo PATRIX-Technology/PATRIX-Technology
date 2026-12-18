@@ -4,6 +4,9 @@
  */
 export const WHATSAPP_NUMBER = '971555990694';
 
+/** Official Ownly TikTok account -- linked from the site footer. */
+export const TIKTOK_URL = 'https://www.tiktok.com/@ownlystories';
+
 export function whatsappLink(message?: string): string | null {
   if (!WHATSAPP_NUMBER) return null;
   const query = message ? `?text=${encodeURIComponent(message)}` : '';

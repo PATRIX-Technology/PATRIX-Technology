@@ -49,6 +49,95 @@ export async function sendNotificationEmail(subject: string, body: string): Prom
   await sendEmail(NOTIFICATION_RECIPIENT, subject, body);
 }
 
+/**
+ * A brand new tenant just signed up -- fires once, right after
+ * create_family_tenant / create_tenant succeeds, from every signup path
+ * (password, phone OTP, Google) for both account types. See the Owner
+ * Portal's "Family Users" / "Nursery Users" tabs. Deliberately scoped to
+ * a brand new tenant, not every new user -- a staff member accepting an
+ * invite into an *existing* nursery isn't a new customer and doesn't
+ * need its own email.
+ */
+export async function notifyOwnerOfNewSignup(tenantType: 'family' | 'nursery', tenantName: string): Promise<void> {
+  const label = tenantType === 'family' ? 'Family' : 'Nursery';
+  await sendNotificationEmail(
+    `New ${label.toLowerCase()} sign-up: ${tenantName}`,
+    `${tenantName} just signed up as a ${tenantType} account.\n\nSee the Owner Portal's "${label} Users" tab.`,
+  );
+}
+
+/**
+ * A family tenant just claimed a Founding Member spot (reserved the free
+ * story + discount, migration 0049) -- distinct from
+ * notifyOwnerOfFoundingMemberStoryCreated below, which fires once they
+ * actually create the story. See the Owner Portal's "Founding Spots" tab.
+ */
+export async function notifyOwnerOfFoundingMemberClaim(tenantName: string): Promise<void> {
+  await sendNotificationEmail(
+    `Founding Member spot claimed: ${tenantName}`,
+    `${tenantName} just claimed a Founding Member spot (1 free story + the program's annual discount).\n\n` +
+      `This reserves their spot but doesn't count against the public 20-spot counter yet -- that only moves once ` +
+      `they actually create their free story. See the Owner Portal's "Founding Spots" tab.`,
+  );
+}
+
+/**
+ * The actual "spot used" event: a Founding Member's free story was just
+ * created -- this is what the public 20-spot counter counts (migration
+ * 0058), not the earlier claim. See the Owner Portal's "Founding Spots" tab.
+ */
+export async function notifyOwnerOfFoundingMemberStoryCreated(tenantName: string): Promise<void> {
+  await sendNotificationEmail(
+    `Founding Member spot used: ${tenantName}`,
+    `${tenantName} just created their free Founding Member story.\n\n` +
+      `See the Owner Portal's "Founding Spots" tab.`,
+  );
+}
+
+/**
+ * A family tenant tapped to claim a plan from their dashboard home
+ * (PlanClaimCard, migration 0057) -- pre-Stripe, so this is intent to
+ * follow up on, not a real subscription yet. See the Owner Portal's
+ * "Plans Chosen" tab.
+ */
+export async function notifyOwnerOfPlanClaim(params: {
+  tenantName: string;
+  planKey: string;
+  billingInterval: 'monthly' | 'annual';
+  discountPercent: number | null;
+}): Promise<void> {
+  const discountLine = params.discountPercent ? ` (${params.discountPercent}% off)` : '';
+  await sendNotificationEmail(
+    `Plan claimed: ${params.tenantName}`,
+    `${params.tenantName} tapped to claim ${params.planKey.replace(/_/g, ' ')} -- ${params.billingInterval}${discountLine}.\n\n` +
+      `Follow up to complete onboarding -- see the Owner Portal's "Plans Chosen" tab.`,
+  );
+}
+
+/**
+ * A new story idea suggestion was just submitted -- reinstates an
+ * automatic notification at the founder's later, explicit request ("get
+ * an email once anything is added/changed in the Owner Portal"). See
+ * docs/DECISIONS.md "Telegram notifications for story suggestions" for
+ * why an earlier automatic notification (Telegram) was deliberately
+ * removed in favour of the dashboard list alone -- this reuses the same
+ * Resend path already wired up for print orders/demo requests, not a
+ * new system, so it carries none of that removed integration's cost or
+ * setup burden.
+ */
+export async function notifyOwnerOfNewStorySuggestion(params: {
+  tenantName: string;
+  topic: string;
+  description: string;
+}): Promise<void> {
+  await sendNotificationEmail(
+    `New story suggestion: ${params.topic}`,
+    `${params.tenantName} suggested a new story idea.\n\n` +
+      `Topic: ${params.topic}\nWhy it matters: ${params.description}\n\n` +
+      `See the Owner Portal's "Story Suggestions" tab.`,
+  );
+}
+
 export interface PaidPrintOrderBatchItem {
   childName: string;
   storyTitle: string;

@@ -12,11 +12,19 @@ import { adminUpdateFoundingMemberProgramAction } from '@/lib/actions/owner-subs
  */
 export function FoundingMemberProgramControl({
   cap,
-  claimed,
+  created,
+  reserved,
   discountPercent,
 }: {
   cap: number;
-  claimed: number;
+  /** Spots actually used -- story_created_at is set (migration 0058).
+   * This, not `reserved`, is what the public counter and the cap check
+   * both count. */
+  created: number;
+  /** Total claims reserved so far, whether or not the story was created
+   * yet -- always >= created. Shown alongside it so the founder can see
+   * how many are still pending. */
+  reserved: number;
   discountPercent: number;
 }) {
   const [savedCap, setSavedCap] = useState(cap);
@@ -27,7 +35,8 @@ export function FoundingMemberProgramControl({
   const [feedback, setFeedback] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
 
   const dirty = capInput !== String(savedCap) || discountInput !== String(savedDiscount);
-  const remaining = Math.max(savedCap - claimed, 0);
+  const remaining = Math.max(savedCap - created, 0);
+  const pendingCreationCount = Math.max(reserved - created, 0);
 
   async function handleSave() {
     const nextCap = Number(capInput);
@@ -49,9 +58,11 @@ export function FoundingMemberProgramControl({
     <div className="mt-4 rounded-xl border border-[rgb(var(--color-border))] p-4">
       <p className="text-sm font-medium text-ink-800">Founding Member program (family accounts)</p>
       <p className="mt-1 text-xs text-ink-500">
-        {claimed} of {savedCap} spots claimed — {remaining} remaining. Each spot grants 1 free personalized story +{' '}
-        {savedDiscount}% off the first annual Family/Family Plus subscription. Once spots reach 0, new visitors are
-        shown the waitlist instead.
+        {created} of {savedCap} spots used (story actually created) — {remaining} remaining.{' '}
+        {pendingCreationCount > 0 &&
+          `${pendingCreationCount} more claimed but not created yet, so they don't count against the cap. `}
+        Each spot grants 1 free personalized story + {savedDiscount}% off the first annual Family/Family Plus
+        subscription. Once spots reach 0, new visitors are shown the waitlist instead.
       </p>
 
       <div className="mt-3 flex flex-wrap items-center gap-3">

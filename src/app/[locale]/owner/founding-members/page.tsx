@@ -40,7 +40,7 @@ export default async function OwnerFoundingMembersPage({ params }: { params: { l
   const [{ data: claims }, { count: newSuggestionCount }] = await Promise.all([
     supabase
       .from('founding_member_claims')
-      .select('tenant_id, whatsapp_number, verification_method, claimed_at, tenants(name, created_at)')
+      .select('tenant_id, whatsapp_number, verification_method, claimed_at, story_created_at, tenants(name, created_at)')
       .order('claimed_at', { ascending: false }),
     supabase.from('story_template_suggestions').select('id', { count: 'exact', head: true }).eq('status', 'new'),
   ]);
@@ -50,8 +50,14 @@ export default async function OwnerFoundingMembersPage({ params }: { params: { l
     whatsapp_number: string | null;
     verification_method: 'google_oauth' | 'email_whatsapp';
     claimed_at: string;
+    story_created_at: string | null;
     tenants: { name: string; created_at: string } | { name: string; created_at: string }[] | null;
   }>;
+  // The public 20-spot cap counts story_created_at, not claimed_at (see
+  // migration 0058) -- a claim only "checks" a spot once the free story
+  // is actually created, so this is the number that matches what the
+  // public counter shows, not rows.length.
+  const createdCount = rows.filter((row) => row.story_created_at).length;
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-6 md:p-10">
@@ -63,19 +69,23 @@ export default async function OwnerFoundingMembersPage({ params }: { params: { l
       <OwnerTabs locale={params.locale} newSuggestionCount={newSuggestionCount ?? 0} />
 
       <Card>
-        <CardTitle>Founding Members — claimed ({rows.length})</CardTitle>
+        <CardTitle>
+          Founding spots — {createdCount} story created ({rows.length} claimed)
+        </CardTitle>
         <p className="mt-2 text-sm text-ink-500">
-          Everyone who has actually claimed a Founding Member spot (not just signed up). Claiming is an explicit
-          action the user takes from their dashboard — see <code>claim_founding_member_spot</code> — so a plain
-          sign-up on its own never appears here. Google sign-in skips the WhatsApp-verification step; everyone
-          else verifies with a confirmed email + WhatsApp number.
+          Who created their free Founding Member story — that&apos;s what &quot;Story created&quot; checks off
+          below, and the only thing that counts against the public 20-spot cap (see <code>migration 0058</code>).
+          Claiming (see <code>claim_founding_member_spot</code>) reserves a spot but doesn&apos;t use it until the
+          story is actually created — so a tenant can show up here as claimed but still pending. Google sign-in
+          skips the WhatsApp-verification step; everyone else verifies with a confirmed email + WhatsApp number.
         </p>
 
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full min-w-[720px] text-sm">
+          <table className="w-full min-w-[840px] text-sm">
             <thead>
               <tr className="border-b border-[rgb(var(--color-border))] text-left text-xs uppercase tracking-wide text-ink-500">
                 <th className="py-2 pe-4">Tenant</th>
+                <th className="py-2 pe-4">Story created</th>
                 <th className="py-2 pe-4">Verified via</th>
                 <th className="py-2 pe-4">WhatsApp number</th>
                 <th className="py-2 pe-4">Claimed at</th>
@@ -88,6 +98,11 @@ export default async function OwnerFoundingMembersPage({ params }: { params: { l
                   <tr key={row.tenant_id}>
                     <td className="py-3 pe-4 font-medium text-ink-800">{tenant?.name ?? row.tenant_id}</td>
                     <td className="py-3 pe-4">
+                      <Badge tone={row.story_created_at ? 'success' : 'warning'}>
+                        {row.story_created_at ? `Yes — ${formatDateTime(row.story_created_at)}` : 'Pending'}
+                      </Badge>
+                    </td>
+                    <td className="py-3 pe-4">
                       <Badge tone={row.verification_method === 'google_oauth' ? 'info' : 'neutral'}>
                         {row.verification_method === 'google_oauth' ? 'Google sign-in' : 'Email + WhatsApp'}
                       </Badge>
@@ -99,7 +114,7 @@ export default async function OwnerFoundingMembersPage({ params }: { params: { l
               })}
               {rows.length === 0 && (
                 <tr>
-                  <td colSpan={4} className="py-3 text-sm text-ink-500">
+                  <td colSpan={5} className="py-3 text-sm text-ink-500">
                     No one has claimed a Founding Member spot yet.
                   </td>
                 </tr>

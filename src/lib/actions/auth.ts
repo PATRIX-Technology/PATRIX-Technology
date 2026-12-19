@@ -11,6 +11,7 @@ import { capitalizeWords } from '@/lib/domain/names';
 import { validatePassword } from '@/lib/domain/password';
 import { sanitizeSignUpErrorMessage } from '@/lib/domain/auth-errors';
 import { hasAcceptedLegalTerms, recordLegalAcceptance } from '@/lib/domain/legal';
+import { notifyOwnerOfNewSignup } from '@/lib/notifications/email';
 
 export interface ActionResult {
   error?: string;
@@ -79,14 +80,16 @@ export async function signUpAction(locale: string, formData: FormData): Promise<
   // user in immediately; if confirmation is required in this Supabase
   // project, create_tenant will simply run the next time they verify and
   // sign in, since it is idempotent on the profile row.
+  const tenantName = capitalizeWords(orgName);
   const { data: newTenantId, error: rpcError } = await supabase.rpc('create_tenant', {
-    tenant_name: capitalizeWords(orgName),
+    tenant_name: tenantName,
     tenant_slug: tenantSlugFrom(orgName),
     owner_full_name: capitalizeWords(fullName),
   });
   if (rpcError) {
     return { error: rpcError.message };
   }
+  await notifyOwnerOfNewSignup('nursery', tenantName);
 
   await recordReferralIfPresent(supabase, referralCode, newTenantId);
   const { data: userData } = await supabase.auth.getUser();
@@ -129,14 +132,16 @@ export async function completeOrganisationSignupAction(locale: string, formData:
     return { error: 'Please agree to the Terms of Service and Privacy Policy to continue.' };
   }
 
+  const tenantName = capitalizeWords(orgName);
   const { data: newTenantId, error: rpcError } = await supabase.rpc('create_tenant', {
-    tenant_name: capitalizeWords(orgName),
+    tenant_name: tenantName,
     tenant_slug: tenantSlugFrom(orgName),
     owner_full_name: capitalizeWords(fullName),
   });
   if (rpcError) {
     return { error: rpcError.message };
   }
+  await notifyOwnerOfNewSignup('nursery', tenantName);
 
   await recordReferralIfPresent(supabase, referralCode, newTenantId);
   await recordLegalAcceptance(supabase, {
@@ -310,14 +315,16 @@ export async function verifyNurserySignUpOtpAction(locale: string, formData: For
     if (!hasAcceptedLegalTerms(formData)) {
       return { error: 'Please agree to the Terms of Service and Privacy Policy to continue.' };
     }
+    const tenantName = capitalizeWords(orgName);
     const { data: newTenantId, error: rpcError } = await supabase.rpc('create_tenant', {
-      tenant_name: capitalizeWords(orgName),
+      tenant_name: tenantName,
       tenant_slug: tenantSlugFrom(orgName),
       owner_full_name: capitalizeWords(fullName),
     });
     if (rpcError) {
       return { error: rpcError.message };
     }
+    await notifyOwnerOfNewSignup('nursery', tenantName);
     await recordReferralIfPresent(supabase, referralCode, newTenantId);
     const { data: userData } = await supabase.auth.getUser();
     if (userData.user) {

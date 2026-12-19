@@ -10,6 +10,7 @@ import { capitalizeWords } from '@/lib/domain/names';
 import { validatePassword } from '@/lib/domain/password';
 import { sanitizeSignUpErrorMessage } from '@/lib/domain/auth-errors';
 import { hasAcceptedLegalTerms, recordLegalAcceptance } from '@/lib/domain/legal';
+import { notifyOwnerOfNewSignup } from '@/lib/notifications/email';
 import type { ActionResult } from './auth';
 
 const AUTH_RATE_LIMIT = { limit: 10, windowMs: 5 * 60 * 1000 };
@@ -67,6 +68,7 @@ export async function familySignUpAction(locale: string, formData: FormData): Pr
   if (rpcError) {
     return { error: rpcError.message };
   }
+  await notifyOwnerOfNewSignup('family', familyDisplayName);
 
   await recordReferralIfPresent(supabase, referralCode, newTenantId);
   const { data: userData } = await supabase.auth.getUser();
@@ -146,13 +148,15 @@ export async function verifyFamilySignUpOtpAction(locale: string, formData: Form
       return { error: 'Please agree to the Terms of Service and Privacy Policy to continue.' };
     }
     const capitalizedFullName = capitalizeWords(fullName);
+    const familyDisplayName = `${capitalizedFullName}'s Family`;
     const { data: newTenantId, error: rpcError } = await supabase.rpc('create_family_tenant', {
-      family_display_name: `${capitalizedFullName}'s Family`,
+      family_display_name: familyDisplayName,
       owner_full_name: capitalizedFullName,
     });
     if (rpcError) {
       return { error: rpcError.message };
     }
+    await notifyOwnerOfNewSignup('family', familyDisplayName);
     await recordReferralIfPresent(supabase, referralCode, newTenantId);
     const { data: userData } = await supabase.auth.getUser();
     if (userData.user) {
@@ -194,13 +198,15 @@ export async function completeFamilySignupAction(locale: string, formData: FormD
   }
 
   const capitalizedFullName = capitalizeWords(fullName);
+  const familyDisplayName = `${capitalizedFullName}'s Family`;
   const { data: newTenantId, error: rpcError } = await supabase.rpc('create_family_tenant', {
-    family_display_name: `${capitalizedFullName}'s Family`,
+    family_display_name: familyDisplayName,
     owner_full_name: capitalizedFullName,
   });
   if (rpcError) {
     return { error: rpcError.message };
   }
+  await notifyOwnerOfNewSignup('family', familyDisplayName);
 
   await recordReferralIfPresent(supabase, referralCode, newTenantId);
   await recordLegalAcceptance(supabase, {

@@ -2,6 +2,7 @@
 
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { getCurrentTenantContext } from '@/lib/domain/session';
+import { notifyOwnerOfNewStorySuggestion } from '@/lib/notifications/email';
 import type { StorySuggestionStatus } from '@/types/database';
 import type { ActionResult } from './auth';
 
@@ -52,6 +53,12 @@ export async function suggestStoryTemplateAction(formData: FormData): Promise<Ac
     description,
   });
   if (error) return { error: error.message };
+  // Reinstates an automatic notification for suggestions at the
+  // founder's later, explicit request -- see the module comment on
+  // notifyOwnerOfNewStorySuggestion for why an earlier one (Telegram)
+  // was deliberately removed, and why this isn't the same cost/setup
+  // tradeoff.
+  await notifyOwnerOfNewStorySuggestion({ tenantName: context.tenantName, topic, description });
 
   return { message: 'saved' };
 }

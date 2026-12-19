@@ -66,7 +66,7 @@ export default async function OwnerPlanClaimsPage({ params }: { params: { locale
       <OwnerTabs locale={params.locale} newSuggestionCount={newSuggestionCount ?? 0} />
 
       <Card>
-        <CardTitle>Plan claims ({rows.length})</CardTitle>
+        <CardTitle>Plans chosen ({rows.length})</CardTitle>
         <p className="mt-2 text-sm text-ink-500">
           Signed-up families who tapped to claim a plan on their dashboard home (PlanClaimCard), one tap, no
           form, since self-serve Stripe checkout for Family/Family Plus isn&apos;t live yet. Follow up to

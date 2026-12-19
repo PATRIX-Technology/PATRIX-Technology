@@ -2,6 +2,7 @@
 
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { getCurrentTenantContext } from '@/lib/domain/session';
+import { notifyOwnerOfPlanClaim } from '@/lib/notifications/email';
 import type { ActionResult } from './auth';
 
 export interface ClaimPlanResult extends ActionResult {
@@ -31,14 +32,21 @@ export async function claimPlanAction(input: ClaimPlanInput): Promise<ClaimPlanR
     return { error: 'This offer is only available on family accounts.' };
   }
 
+  const discountPercent = input.billingInterval === 'annual' ? input.discountPercent ?? null : null;
   const { error } = await supabase.from('plan_claims').insert({
     tenant_id: context.tenantId,
     plan_key: input.planKey,
     billing_interval: input.billingInterval,
     currency: input.currency,
-    discount_percent: input.billingInterval === 'annual' ? input.discountPercent ?? null : null,
+    discount_percent: discountPercent,
   });
   if (error) return { error: error.message };
+  await notifyOwnerOfPlanClaim({
+    tenantName: context.tenantName,
+    planKey: input.planKey,
+    billingInterval: input.billingInterval,
+    discountPercent,
+  });
 
   return { claimed: true };
 }

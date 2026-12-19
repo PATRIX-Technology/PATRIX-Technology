@@ -29,14 +29,22 @@ export function OwnerTabs({
   const pathname = usePathname();
   const base = `/${locale}/owner`;
 
+  // Reorganized per founder feedback: "who created story (spots checked)"
+  // and "who choosed plans" split from a combined Subscriptions tab, and
+  // Subscriptions/Users each split into their own Family vs. Nursery
+  // tab so the founder has one-tap control over each audience's actual
+  // plans/subscriptions/trials/discounts without the two blending
+  // together in one table.
   const tabs = [
     { href: base, label: 'Overview' },
-    { href: `${base}/subscriptions`, label: 'Subscriptions' },
-    { href: `${base}/founding-members`, label: 'Founding Members' },
-    { href: `${base}/plan-claims`, label: 'Plan Claims' },
-    { href: `${base}/users`, label: 'Users' },
+    { href: `${base}/founding-members`, label: 'Founding Spots' },
+    { href: `${base}/plan-claims`, label: 'Plans Chosen' },
+    { href: `${base}/subscriptions/family`, label: 'Family Subscriptions' },
+    { href: `${base}/subscriptions/nursery`, label: 'Nursery Subscriptions' },
+    { href: `${base}/users/family`, label: 'Family Users' },
+    { href: `${base}/users/nursery`, label: 'Nursery Users' },
     { href: `${base}/orders`, label: 'Orders', badge: newOrderCount },
-    { href: `${base}/suggestions`, label: 'Story Ideas', badge: newSuggestionCount },
+    { href: `${base}/suggestions`, label: 'Story Suggestions', badge: newSuggestionCount },
   ];
 
   return (

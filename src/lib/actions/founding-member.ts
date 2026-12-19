@@ -5,6 +5,7 @@ import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { getCurrentTenantContext } from '@/lib/domain/session';
 import { enforceRateLimit, RateLimitExceededError } from '@/lib/rate-limit';
 import { errorMessage } from '@/lib/errors';
+import { notifyOwnerOfFoundingMemberClaim } from '@/lib/notifications/email';
 import type { ActionResult } from './auth';
 
 /** Best-effort caller IP for rate limiting -- Vercel/most proxies set
@@ -89,6 +90,7 @@ export async function claimFoundingMemberSpotAction(whatsappNumber?: string): Pr
     whatsapp_number_in: whatsappNumber?.trim() || null,
   });
   if (error) return { error: error.message };
+  await notifyOwnerOfFoundingMemberClaim(context.tenantName);
 
   return { claimed: true };
 }

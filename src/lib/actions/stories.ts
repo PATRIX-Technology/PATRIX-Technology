@@ -18,6 +18,7 @@ import { MAX_CSV_IMPORT_ROWS } from '@/lib/domain/children';
 import { enforceRateLimit, RateLimitExceededError } from '@/lib/rate-limit';
 import { runWorkerOnce } from '@/lib/jobs/worker';
 import { errorMessage } from '@/lib/errors';
+import { notifyOwnerOfFoundingMemberStoryCreated } from '@/lib/notifications/email';
 import type { ActionResult } from './auth';
 
 /** Each regeneration costs a real Gemini image call — generous enough for
@@ -166,6 +167,7 @@ export async function createStoryAction(
       // 20-spot cap: a tenant that claimed but never created their free
       // story shouldn't count as a spot used. See get_founding_member_status().
       await supabase.rpc('mark_founding_member_story_created', { target_tenant_id: context.tenantId });
+      await notifyOwnerOfFoundingMemberStoryCreated(context.tenantName);
     }
   }
 

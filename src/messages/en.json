@@ -21,39 +21,11 @@
       "whatsappMessage": "Hi! I have a question about Ownly."
     },
     "hero": {
-      "eyebrow": "Personalised, bilingual storybooks starring your child",
-      "ctaPrimary": "Try a Story — Make Your Child the Hero",
-      "ctaSecondary": "See how it works",
-      "habits": {
-        "dark": {
-          "chip": "Fear of the dark",
-          "title": "Turn fear of the dark into a bedtime they look forward to.",
-          "body": "Ownly turns everyday struggles — like being scared of the dark — into a personalised, illustrated story where your child is the hero who overcomes it."
-        },
-        "bedtime": {
-          "chip": "Bedtime battles",
-          "title": "Turn bedtime battles into their favourite part of the day.",
-          "body": "A calm, personalised bedtime story starring your child that makes winding down something they ask for, not fight against."
-        },
-        "sharing": {
-          "chip": "Learning to share",
-          "title": "Turn learning to share into a story they're proud of.",
-          "body": "Your child becomes the hero of a story that makes sharing feel brave and kind, not forced."
-        },
-        "tidying": {
-          "chip": "Tidying up",
-          "title": "Turn tidying up into a game they want to win.",
-          "body": "A personalised story that makes picking up toys feel like a quest your child's hero self actually wants to finish."
-        }
-      },
-      "preview": {
-        "toggleLabel": "Preview language",
-        "enLabel": "EN",
-        "arLabel": "AR",
-        "bothLabel": "EN+AR",
-        "coverLabel": "Cover",
-        "pageLabel": "Sample page"
-      }
+      "eyebrow": "Personalised storybooks starring your child",
+      "title": "Turn every child into the hero of a story that teaches them something real.",
+      "body": "Ownly creates beautifully illustrated, personalised storybooks that teach your child values like healthy eating, honesty and kindness — with their own name, avatar and language.",
+      "ctaPrimary": "Sign up for free now",
+      "ctaSecondary": "See how it works"
     },
     "trustBar": "Loved by families across the UAE and beyond",
     "demoVideo": {
@@ -145,34 +117,6 @@
       "claimVerifyHint": "Signed in with Google? Just claim below. Otherwise, confirm your email and add a WhatsApp number so we can verify you.",
       "claimWhatsappLabel": "WhatsApp number (if not using Google sign-in)",
       "claimSubmit": "Claim my free story"
-    },
-    "offers": {
-      "title": "Simple family pricing",
-      "body": "Create your first personalised story free — no plan or payment needed. Pick Family or Family Plus whenever you're ready; exact plan options are waiting for you right after you sign up.",
-      "foundingMemberCta": "see the Founding Member offer"
-    },
-    "planPicker": {
-      "title": "Choose your plan",
-      "body": "Pick the exact plan, billing period, and currency you want. Self-serve checkout isn't live yet — tell us and we'll reach out to get you set up.",
-      "choosePlanLabel": "Choose a plan",
-      "selectedBadge": "Selected",
-      "claimAnnualTitle": "Claim {percent}% off annual",
-      "requestMonthlyTitle": "Request this monthly plan",
-      "formBody": "{plan} — {price}. Leave your details and we'll reach out to get you set up.",
-      "nameLabel": "Your name",
-      "emailLabel": "Email address",
-      "whatsappLabel": "WhatsApp number (optional)",
-      "submitAnnual": "Claim {percent}% off — {price}",
-      "submitMonthly": "Request this plan — {price}",
-      "successAnnualTitle": "You've claimed {percent}% off",
-      "successMonthlyTitle": "Request received",
-      "successBody": "{plan} at {price} — we'll reach out shortly to get you set up.",
-      "trustNote": "No payment required today — self-serve checkout and Stripe billing go live at official launch.",
-      "whatsappPrefix": "Hi Ownly! I'd like to subscribe:",
-      "whatsappPlanLine": "Plan: {plan} — {interval}, {price}",
-      "whatsappReachOutNote": "Please reach out to complete onboarding.",
-      "whatsappCta": "Message us on WhatsApp now for faster follow-up",
-      "whatsappAltCta": "Prefer WhatsApp? Message us directly instead"
     }
   },
   "auth": {

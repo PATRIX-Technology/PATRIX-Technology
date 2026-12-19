@@ -7,8 +7,7 @@ import { Logo } from '@/components/brand/Logo';
 import { LocaleSwitcher } from '@/components/ui/LocaleSwitcher';
 import { StoryCarousel } from '@/components/marketing/StoryCarousel';
 import { DemoRequestForm } from '@/components/marketing/DemoRequestForm';
-import { HabitHookHero, type HabitOption } from '@/components/marketing/HabitHookHero';
-import { HomeOffersSection } from '@/components/marketing/HomeOffersSection';
+import { FoundingMemberCounter } from '@/components/marketing/FoundingMemberCounter';
 import { loadSampleStoryManifest } from '@/lib/domain/sample-stories';
 import { whatsappLink, TIKTOK_URL } from '@/lib/config/contact';
 import { TopContactBar } from '@/components/marketing/TopContactBar';
@@ -64,15 +63,6 @@ export default function MarketingHome({ params }: { params: { locale: string } }
   const heroImage = locale === 'ar' ? '/images/marketing/hero-ar.jpg' : '/images/marketing/hero-en.jpg';
   const demoPoster = locale === 'ar' ? '/images/marketing/demo-poster-ar.jpg' : '/images/marketing/demo-poster-en.jpg';
   const sampleManifest = loadSampleStoryManifest();
-  const sampleLocale = locale === 'ar' ? ('ar' as const) : ('en' as const);
-
-  // The hero's clickable habit chips swap headline/subcopy only -- see
-  // HabitHookHero's own note on why there's no per-habit illustration yet.
-  const habitKeys = ['dark', 'bedtime', 'sharing', 'tidying'] as const;
-  const heroHabits: HabitOption[] = habitKeys.map((key) => {
-    const habit = t.raw(`hero.habits.${key}`) as { chip: string; title: string; body: string };
-    return { key, chip: habit.chip, title: habit.title, body: habit.body };
-  });
 
   const whatsappHref = whatsappLink(t('topBar.whatsappMessage'));
 
@@ -101,13 +91,6 @@ export default function MarketingHome({ params }: { params: { locale: string } }
           <Link href={`/${locale}/contact`} className="focus-ring rounded hover:text-ink-800">
             {nav('contact')}
           </Link>
-          {/* Deliberately a plain text link, not a button -- pricing cards
-              now live below the fold (HomeOffersSection), so the header
-              just offers a quiet way to jump there instead of competing
-              with the primary CTA. */}
-          <a href="#pricing" className="focus-ring rounded hover:text-ink-800">
-            {nav('pricing')}
-          </a>
         </nav>
         <div className="flex items-center gap-1.5 sm:gap-3">
           <Link href={`/${locale}/sign-in`}>
@@ -137,24 +120,55 @@ export default function MarketingHome({ params }: { params: { locale: string } }
               'linear-gradient(150deg, #1c1e42 0%, #14152b 55%, #100f22 100%)',
           }}
         >
-          <HabitHookHero
-            eyebrow={t('hero.eyebrow')}
-            habits={heroHabits}
-            defaultHabitKey="dark"
-            ctaPrimaryLabel={t('hero.ctaPrimary')}
-            ctaPrimaryHref={`/${locale}/family/sign-up`}
-            ctaSecondaryLabel={t('hero.ctaSecondary')}
-            ctaSecondaryHref="#use-cases"
-            previewEn={sampleManifest?.en}
-            previewAr={sampleManifest?.ar}
-            previewDefaultMode={sampleLocale}
-          />
+          <div className="relative grid items-center gap-10 md:grid-cols-2 md:gap-14">
+            <div className="flex min-w-0 flex-col items-start gap-5 text-start">
+              <span className="animate-fadeIn inline-flex items-center gap-2 rounded-full border border-saffron-500/35 bg-saffron-900/25 px-3.5 py-1.5 text-xs font-semibold text-saffron-300">
+                ✦ {t('hero.eyebrow')}
+              </span>
+              <h1 className="animate-fadeInDelay1 max-w-xl font-display text-3xl leading-tight text-ink-900 md:text-[2.75rem]">
+                {t('hero.title')}
+              </h1>
+              <p className="animate-fadeInDelay1 max-w-lg text-base text-ink-600 md:text-lg">
+                {t('hero.body')}
+              </p>
+              <div className="animate-fadeInDelay2 flex flex-wrap items-center gap-4 pt-2">
+                <Link href={`/${locale}/family/sign-up`}>
+                  <Button size="lg">{t('hero.ctaPrimary')}</Button>
+                </Link>
+                <a href="#use-cases">
+                  <Button size="lg" variant="onBrandGhost">
+                    {t('hero.ctaSecondary')}
+                  </Button>
+                </a>
+              </div>
+            </div>
+
+            <div className="animate-fadeInDelay2 relative mx-auto w-full max-w-xs">
+              <div className="animate-floatSlow relative aspect-[9/16] overflow-hidden rounded-[2rem] border border-ink-100 shadow-card">
+                {/* The source illustration has a baked-in caption band + small
+                    logo mark along its bottom ~15-20% -- object-top + origin-top
+                    + a matching zoom crops that strip out so only the artwork
+                    shows, instead of overlapping our own on-page copy. */}
+                <Image
+                  src={heroImage}
+                  alt=""
+                  fill
+                  sizes="(max-width: 768px) 70vw, 320px"
+                  className="origin-top scale-125 object-cover object-top"
+                  priority
+                />
+              </div>
+              <span className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-full bg-saffron-500 text-lg text-ink-900 shadow-card ring-2 ring-white/25">
+                ✦
+              </span>
+            </div>
+          </div>
         </div>
         <p className="mt-8 text-center text-sm text-ink-500">{t('trustBar')}</p>
       </section>
 
-      <section className="mx-auto max-w-4xl px-6 pb-16">
-        <HomeOffersSection locale={locale} />
+      <section className="mx-auto max-w-2xl px-6 pb-16">
+        <FoundingMemberCounter locale={locale} />
       </section>
 
       <section className="mx-auto max-w-4xl px-6 pb-16">

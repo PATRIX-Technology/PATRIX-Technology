@@ -41,7 +41,7 @@ export async function FoundingMemberCounter({ locale }: { locale: string }) {
 
   return (
     <Card>
-      <Badge tone="warning">{t('badge')}</Badge>
+      <Badge tone="warning">{t('badge', { remaining: status.remaining, cap: status.cap })}</Badge>
       <h2 className="mt-4 font-display text-2xl leading-tight text-ink-900 md:text-3xl">{t('headline')}</h2>
       <p className="mt-3 max-w-2xl text-ink-600">{t('subheadline')}</p>
 

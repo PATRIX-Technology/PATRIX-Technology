@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
@@ -6,6 +7,7 @@ import { getSignedAssetUrls } from '@/lib/domain/storage';
 import { regenerationCapForSubscriptionStatus } from '@/lib/domain/stories';
 import { Card, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
 import { ApprovalActions } from '@/components/stories/ApprovalActions';
 import { RegeneratePageButton } from '@/components/stories/RegeneratePageButton';
 import { DownloadButton } from '@/components/stories/DownloadButton';
@@ -155,6 +157,20 @@ export default async function StoryDetailPage({
               {t('downloadPdf')}
             </DownloadButton>
             <PrintOrderDialog storyId={story.id} tenantType={context.tenantType} />
+            {/* Upsell nudge right at the moment of highest intent -- they
+                just finished and are downloading their (likely free-trial)
+                story. Family only: nursery billing is a separate B2B sales
+                motion, untouched here. Hidden for an already-active paying
+                subscriber, for whom "subscribe" makes no sense. Links to
+                dashboard home, where PlanClaimCard (or BillingSection, once
+                FEATURE_BILLING is live) actually lives. */}
+            {context.tenantType === 'family' && subscription?.status !== 'active' && (
+              <Link href={`/${params.locale}/dashboard`}>
+                <Button variant="secondary" size="md">
+                  {t('subscribeCta')}
+                </Button>
+              </Link>
+            )}
           </div>
         )}
       </div>

@@ -43,10 +43,11 @@ function formatCurrency(cents: number, currency: Currency): string {
 
 /**
  * Shown on a family tenant's dashboard home ONLY once pricing should
- * actually be visible to them -- after they've claimed their Founding
- * Member free story, or (once the 20-spot cap is full) immediately,
- * since there's no free story left to claim first. See the gating logic
- * in src/app/[locale]/(dashboard)/dashboard/page.tsx.
+ * actually be visible to them -- after they've actually created their
+ * Founding Member free story (not merely claimed the spot), or (once the
+ * 20-spot cap of created stories is full and they never claimed one)
+ * immediately, since there's no free story left to offer them. See the
+ * gating logic in src/app/[locale]/(dashboard)/dashboard/page.tsx.
  *
  * "One tap" claim: no name/email form like the old public PlanPicker had
  * -- tenant_id comes from the signed-in session, so picking a plan and

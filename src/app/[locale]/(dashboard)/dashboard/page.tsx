@@ -105,10 +105,12 @@ export default async function DashboardOverviewPage({ params }: { params: { loca
  * every time they land on their dashboard, not just once at signup.
  *
  * For a family tenant, pricing is deliberately gated: it only appears
- * once they've claimed their Founding Member free story, or (once the
- * 20-spot cap is full) immediately, since there's no free story left to
- * claim first -- see PlanClaimCard's own note. Nursery tenants are
- * unaffected and keep their existing unconditional "Choose a plan" card.
+ * once they've actually created their Founding Member free story (not
+ * merely claimed the spot -- see migration 0058), or (once the 20-spot
+ * cap of CREATED stories is full and they never claimed one) immediately,
+ * since there's no free story left to offer them -- see PlanClaimCard's
+ * own note. Nursery tenants are unaffected and keep their existing
+ * unconditional "Choose a plan" card.
  */
 async function SamplesAndPlans({
   tenantId,
@@ -135,7 +137,11 @@ async function SamplesAndPlans({
       supabase.from('plans').select('*').eq('is_active', true).eq('audience', audience).order('price_monthly_cents'),
       supabase.from('subscriptions').select('*').eq('tenant_id', tenantId).maybeSingle(),
       audience === 'family'
-        ? supabase.from('founding_member_claims').select('tenant_id').eq('tenant_id', tenantId).maybeSingle()
+        ? supabase
+            .from('founding_member_claims')
+            .select('tenant_id, story_created_at')
+            .eq('tenant_id', tenantId)
+            .maybeSingle()
         : Promise.resolve({ data: null }),
       supabase.auth.getUser(),
       audience === 'family'
@@ -164,13 +170,29 @@ async function SamplesAndPlans({
       ? foundingMemberStatus
       : null;
   const foundingMemberAlreadyClaimed = Boolean(foundingMemberClaim);
-  // Claiming the free story is the gate: show the claim card only while
-  // there's actually a free story left to claim and this tenant hasn't
-  // already taken one.
-  const showFoundingMemberCard = Boolean(foundingMemberOk?.isOpen) && !foundingMemberAlreadyClaimed;
-  // Pricing appears once they're past that gate -- either they claimed,
-  // or the program is full and there was never a free story to claim.
-  const showPlanClaimCard = foundingMemberOk !== null && (foundingMemberAlreadyClaimed || !foundingMemberOk.isOpen);
+  // "Claimed" (reserved a spot) and "created" (actually used the free
+  // story) are different things -- see migration 0058. The public 20-spot
+  // cap tracks created stories, not claims, so a tenant who claimed but
+  // hasn't created theirs yet still sees the Founding Member card (now in
+  // its "already claimed" state, nudging them to add a child), never
+  // pricing -- pricing is for once they've actually used their free story,
+  // or never had one to claim in the first place.
+  const foundingMemberStoryCreated = Boolean(foundingMemberClaim?.story_created_at);
+  // Shown (in its claim-now or already-claimed state) as long as there's
+  // still an unused free story in play for this tenant: either they
+  // haven't claimed yet and spots are open, or they claimed and just
+  // haven't created their story yet.
+  const showFoundingMemberCard =
+    foundingMemberOk !== null &&
+    !foundingMemberStoryCreated &&
+    (foundingMemberAlreadyClaimed || foundingMemberOk.isOpen);
+  // Pricing appears once their free story is actually used, or (if they
+  // never claimed one at all) once the 20-spot cap is full -- a late
+  // registrant with no free story ever available to them goes straight
+  // to pricing instead of waiting on a card they can't use.
+  const showPlanClaimCard =
+    foundingMemberOk !== null &&
+    (foundingMemberStoryCreated || (!foundingMemberOk.isOpen && !foundingMemberAlreadyClaimed));
   const planClaimDiscountPercent = foundingMemberOk?.discountPercent ?? 0;
 
   let familyPlanRows: Array<{
@@ -197,7 +219,7 @@ async function SamplesAndPlans({
         <FoundingMemberClaimCard
           remaining={foundingMemberOk.remaining}
           discountPercent={foundingMemberOk.discountPercent}
-          alreadyClaimed={false}
+          alreadyClaimed={foundingMemberAlreadyClaimed}
           isGoogleUser={isGoogleUser}
         />
       )}

@@ -161,6 +161,11 @@ export async function createStoryAction(
       .maybeSingle();
     if (!freeTrialAlreadyUsed) {
       await supabase.from('stories').update({ is_free_trial: true }).eq('id', story.id);
+      // Marks founding_member_claims.story_created_at (migration 0058) --
+      // this, not the claim itself, is what counts against the public
+      // 20-spot cap: a tenant that claimed but never created their free
+      // story shouldn't count as a spot used. See get_founding_member_status().
+      await supabase.rpc('mark_founding_member_story_created', { target_tenant_id: context.tenantId });
     }
   }
 

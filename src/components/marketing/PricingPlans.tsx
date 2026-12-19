@@ -67,23 +67,25 @@ export function PricingPlans({ plans, discountPercent }: { plans: PlanRow[]; dis
               type="button"
               onClick={() => setBillingInterval(interval)}
               aria-pressed={billingInterval === interval}
-              className={`focus-ring flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-semibold transition-colors ${
+              className={`focus-ring rounded-lg px-3 py-1 text-xs font-semibold transition-colors ${
                 billingInterval === interval ? 'bg-lagoon-600 text-white' : 'text-ink-500 hover:text-ink-800'
               }`}
             >
               {interval === 'annual' ? t('billingAnnual') : t('billingMonthly')}
-              {interval === 'annual' && hasDiscount && (
-                <span
-                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold normal-case ${
-                    billingInterval === 'annual' ? 'bg-white/20 text-white' : 'bg-saffron-500/20 text-saffron-600'
-                  }`}
-                >
-                  {t('annualSavingsBadge', { percent: discountPercent })}
-                </span>
-              )}
             </button>
           ))}
         </div>
+
+        {hasDiscount && (
+          // Deliberately its OWN element, outside both toggle pills, in a
+          // fixed saffron that's never used for plain toggle text -- it
+          // used to live nested inside the "Annual" button and read as
+          // part of that label. See docs: "40% off" needs a clearly
+          // distinct color outside the Annual toggle pill.
+          <span className="rounded-full bg-saffron-400 px-2 py-0.5 text-[11px] font-semibold text-ink-900">
+            {t('annualSavingsBadge', { percent: discountPercent })}
+          </span>
+        )}
 
         <div
           role="group"

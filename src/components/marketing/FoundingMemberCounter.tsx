@@ -44,6 +44,14 @@ export async function FoundingMemberCounter({ locale }: { locale: string }) {
       <Badge tone="warning">{t('badge', { remaining: status.remaining, cap: status.cap })}</Badge>
       <h2 className="mt-4 font-display text-2xl leading-tight text-ink-900 md:text-3xl">{t('headline')}</h2>
       <p className="mt-3 max-w-2xl text-ink-600">{t('subheadline')}</p>
+      <ul className="mt-3 max-w-2xl space-y-1.5 text-sm text-ink-600">
+        {[t('heroBullet1'), t('heroBullet2'), t('heroBullet3')].map((bullet) => (
+          <li key={bullet} className="flex items-start gap-2">
+            <span className="mt-1.5 h-1.5 w-1.5 flex-none rounded-full bg-lagoon-600" />
+            <span>{bullet}</span>
+          </li>
+        ))}
+      </ul>
 
       {/* Live spots indicator -- a plain-flow fill bar fills from the
           inline-start edge in both directions automatically, so no

@@ -73,8 +73,11 @@
     },
     "foundingMember": {
       "badge": "Founding Members • {remaining} of {cap} Spots Left",
-      "headline": "Your Child. The Hero. Free Today.",
-      "subheadline": "Custom EN/AR habit stories—avatar or photo—plus 40% off annual at launch.",
+      "headline": "Your Child. The Hero.",
+      "subheadline": "Turn everyday struggles—like fear of the dark—into stories they actually want to read.",
+      "heroBullet1": "Personalized with their name, photo or avatar, and cultural roots",
+      "heroBullet2": "Written in Arabic, English, or both together",
+      "heroBullet3": "Your child stars as the hero overcoming tough habits",
       "spotsOpen": "{remaining} / {cap} free spots left",
       "spotsFull": "All {cap} free spots claimed — join the waitlist for 40% off at launch",
       "stage1Title": "First 20 founding families",

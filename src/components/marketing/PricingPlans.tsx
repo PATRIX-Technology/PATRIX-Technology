@@ -73,15 +73,11 @@ export function PricingPlans({ plans, discountPercent }: { plans: PlanRow[]; dis
             >
               {interval === 'annual' ? t('billingAnnual') : t('billingMonthly')}
               {interval === 'annual' && hasDiscount && (
-                // Deliberately a fixed saffron chip in BOTH toggle states (not
-                // conditional on `billingInterval === 'annual'` like the rest
-                // of this button's styling) -- when that state applied
-                // `bg-white/20 text-white`, this badge rendered the same
-                // white as the "Annual" label right next to it and the two
-                // read as one run of text. A solid, non-conditional color
-                // keeps "Save {percent}%" visually distinct from "Annual" no
-                // matter which toggle state is active.
-                <span className="rounded-full bg-saffron-400 px-1.5 py-0.5 text-[10px] font-semibold normal-case text-ink-900">
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold normal-case ${
+                    billingInterval === 'annual' ? 'bg-white/20 text-white' : 'bg-saffron-500/20 text-saffron-600'
+                  }`}
+                >
                   {t('annualSavingsBadge', { percent: discountPercent })}
                 </span>
               )}

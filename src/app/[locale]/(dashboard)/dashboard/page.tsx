@@ -128,6 +128,8 @@ async function SamplesAndPlans({
   // landing/home page carousel".
   const sampleLocale = locale === 'ar' ? ('ar' as const) : ('en' as const);
   const samplePages = manifest?.[sampleLocale];
+  const demoPoster =
+    sampleLocale === 'ar' ? '/images/marketing/demo-poster-ar.jpg' : '/images/marketing/demo-poster-en.jpg';
 
   const foundingMemberAlreadyClaimed = Boolean(foundingMemberClaim);
   const showFoundingMemberCard =
@@ -174,6 +176,7 @@ async function SamplesAndPlans({
               <video
                 className="aspect-[9/16] w-full rounded-[1.75rem] bg-[rgb(var(--color-bg))] object-cover"
                 src={sampleLocale === 'ar' ? '/videos/demo-ar.mp4' : '/videos/demo-en.mp4'}
+                poster={demoPoster}
                 controls
                 playsInline
                 preload="metadata"

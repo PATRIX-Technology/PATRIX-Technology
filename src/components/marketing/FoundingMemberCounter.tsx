@@ -1,43 +1,28 @@
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { getFoundingMemberStatusAction } from '@/lib/actions/founding-member';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { whatsappLink } from '@/lib/config/contact';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { FoundingMemberWaitlistForm } from './FoundingMemberWaitlistForm';
-import { PricingPlans } from './PricingPlans';
 
 /**
  * Public-facing Founding Member section: the real two-stage offer (free
  * story + 40% off for the first 20 spots, 40% off only once they're
- * claimed), a live spots counter, side-by-side annual pricing with the
- * discount applied, a WhatsApp CTA, and the zero-AI-cost waitlist once
- * spots run out. Pricing is read live from `plans` + the program's own
- * discount_percent (never hardcoded) so this never drifts from what
- * checkout actually charges -- see src/app/api/billing/checkout/route.ts.
- * The actual claim happens after sign-up, on the family dashboard home
- * (FoundingMemberClaimCard) -- claiming requires a signed-in session
- * either way, since it's tied to a specific tenant.
+ * claimed), a live spots counter, a WhatsApp CTA, and the zero-AI-cost
+ * waitlist once spots run out. Deliberately shows no dollar pricing --
+ * just the live counter/stage framing -- so a cold visitor tries the
+ * product before seeing numbers; exact plan pricing only appears after
+ * sign-up on the family dashboard home, once they've claimed their free
+ * story (or immediately if the 20-spot cap is already full), via
+ * PlanClaimCard. See docs discussion: "pricing only after registering
+ * and creating the free pilot story".
  */
 export async function FoundingMemberCounter({ locale }: { locale: string }) {
   const t = await getTranslations('marketing.foundingMember');
   const status = await getFoundingMemberStatusAction();
   if ('error' in status) return null;
-
-  const supabase = await createSupabaseServerClient();
-  // Only the USD rows -- PricingPlans converts to AED itself, directly
-  // from the displayed USD figure, rather than reading a separately
-  // maintained `_aed` plans row (see its AED_PER_USD comment for why that
-  // used to drift by a whole AED on Family Plus Annual).
-  const { data: plans } = await supabase
-    .from('plans')
-    .select('key, name, price_annual_cents, price_monthly_cents, stories_per_month')
-    .eq('audience', 'family')
-    .eq('currency', 'USD')
-    .eq('is_active', true)
-    .order('price_annual_cents', { ascending: true });
 
   return (
     <Card>
@@ -89,10 +74,6 @@ export async function FoundingMemberCounter({ locale }: { locale: string }) {
           <p className="mt-1 text-sm text-ink-600">{t('stage2Body')}</p>
         </div>
       </div>
-
-      {/* Side-by-side annual pricing, discount applied live, with a
-          USD/AED toggle -- see PricingPlans for the client-side switcher. */}
-      <PricingPlans plans={plans ?? []} discountPercent={status.discountPercent} />
 
       {status.isOpen ? (
         <div className="mt-6">

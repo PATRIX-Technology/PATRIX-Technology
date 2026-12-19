@@ -1,0 +1,44 @@
+'use server';
+
+import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { getCurrentTenantContext } from '@/lib/domain/session';
+import type { ActionResult } from './auth';
+
+export interface ClaimPlanResult extends ActionResult {
+  claimed?: boolean;
+}
+
+export interface ClaimPlanInput {
+  planKey: string;
+  billingInterval: 'monthly' | 'annual';
+  currency: 'USD' | 'AED';
+  /** Only meaningful (and only recorded) for an annual claim -- the live
+   * founding_member_program discount applied at the moment of claiming. */
+  discountPercent?: number;
+}
+
+/**
+ * One-tap plan claim from the dashboard's PlanClaimCard -- no name/email
+ * form, since tenant_id comes straight from the signed-in session (see
+ * migration 0057_plan_claims). Family-only, same audience as the
+ * Founding Member program itself.
+ */
+export async function claimPlanAction(input: ClaimPlanInput): Promise<ClaimPlanResult> {
+  const supabase = await createSupabaseServerClient();
+  const context = await getCurrentTenantContext(supabase);
+  if (!context) return { error: 'You need to be signed in to claim a plan.' };
+  if (context.tenantType !== 'family') {
+    return { error: 'This offer is only available on family accounts.' };
+  }
+
+  const { error } = await supabase.from('plan_claims').insert({
+    tenant_id: context.tenantId,
+    plan_key: input.planKey,
+    billing_interval: input.billingInterval,
+    currency: input.currency,
+    discount_percent: input.billingInterval === 'annual' ? input.discountPercent ?? null : null,
+  });
+  if (error) return { error: error.message };
+
+  return { claimed: true };
+}

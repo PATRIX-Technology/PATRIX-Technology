@@ -1,0 +1,267 @@
+'use client';
+
+import { useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { claimPlanAction } from '@/lib/actions/plan-claim';
+import { whatsappLink } from '@/lib/config/contact';
+import { CardTitle } from '@/components/ui/Card';
+import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
+
+type Currency = 'USD' | 'AED';
+type BillingInterval = 'annual' | 'monthly';
+
+type PlanRow = {
+  key: string;
+  name: string;
+  price_annual_cents: number;
+  price_monthly_cents: number;
+  stories_per_month: number;
+};
+
+export interface AlreadyClaimedPlan {
+  plan_key: string;
+  billing_interval: BillingInterval;
+  currency: Currency;
+  discount_percent: number | null;
+}
+
+// Deliberately duplicated from PricingPlans.tsx rather than imported --
+// same reasoning as PlanPicker.tsx: PricingPlans backs the Founding
+// Member section and keeps its own pure peg/format helpers.
+const AED_PER_USD = 3.6725;
+
+function toDisplayCents(usdCents: number, currency: Currency): number {
+  if (currency === 'USD') return usdCents;
+  return Math.round((usdCents / 100) * AED_PER_USD) * 100;
+}
+
+function formatCurrency(cents: number, currency: Currency): string {
+  const amount = Math.round(cents / 100);
+  return currency === 'AED' ? `AED ${amount}` : `$${amount}`;
+}
+
+/**
+ * Shown on a family tenant's dashboard home ONLY once pricing should
+ * actually be visible to them -- after they've claimed their Founding
+ * Member free story, or (once the 20-spot cap is full) immediately,
+ * since there's no free story left to claim first. See the gating logic
+ * in src/app/[locale]/(dashboard)/dashboard/page.tsx.
+ *
+ * "One tap" claim: no name/email form like the old public PlanPicker had
+ * -- tenant_id comes from the signed-in session, so picking a plan and
+ * tapping the claim button is the whole flow. The claim is saved to
+ * plan_claims (visible to the founder in the Owner Portal "Plan Claims"
+ * tab) and the tenant is also offered a WhatsApp fast-path to message
+ * the founder directly for onboarding help.
+ */
+export function PlanClaimCard({
+  plans,
+  discountPercent,
+  alreadyClaimed,
+  tenantName,
+}: {
+  plans: PlanRow[];
+  discountPercent: number;
+  alreadyClaimed: AlreadyClaimedPlan | null;
+  tenantName?: string;
+}) {
+  const t = useTranslations('dashboard.planClaim');
+  const shared = useTranslations('marketing.foundingMember');
+  const [currency, setCurrency] = useState<Currency>(alreadyClaimed?.currency ?? 'USD');
+  const [billingInterval, setBillingInterval] = useState<BillingInterval>(
+    alreadyClaimed?.billing_interval ?? 'annual',
+  );
+  const [selectedPlanKey, setSelectedPlanKey] = useState<string | undefined>(
+    alreadyClaimed?.plan_key ?? plans[0]?.key,
+  );
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [claimed, setClaimed] = useState(Boolean(alreadyClaimed));
+
+  if (!plans || plans.length === 0) return null;
+  // plans.length > 0 is already guaranteed above; noUncheckedIndexedAccess
+  // still types plans[0] as possibly undefined, so assert it here.
+  const selectedPlan = plans.find((plan) => plan.key === selectedPlanKey) ?? plans[0]!;
+  const hasDiscount = billingInterval === 'annual' && discountPercent > 0;
+
+  function priceFor(plan: PlanRow): { display: string; perYearOrMonth: string } {
+    if (billingInterval === 'monthly') {
+      return {
+        display: formatCurrency(toDisplayCents(plan.price_monthly_cents, currency), currency),
+        perYearOrMonth: shared('priceSuffixMonthly'),
+      };
+    }
+    const discountedUsdCents = hasDiscount
+      ? Math.round((plan.price_annual_cents * (100 - discountPercent)) / 100)
+      : plan.price_annual_cents;
+    return {
+      display: formatCurrency(toDisplayCents(discountedUsdCents, currency), currency),
+      perYearOrMonth: shared('priceSuffix'),
+    };
+  }
+
+  const selectedPrice = priceFor(selectedPlan);
+  const intervalLabel = billingInterval === 'annual' ? shared('billingAnnual') : shared('billingMonthly');
+
+  async function handleClaim() {
+    setPending(true);
+    setError(null);
+    const result = await claimPlanAction({
+      planKey: selectedPlan.key,
+      billingInterval,
+      currency,
+      discountPercent: hasDiscount ? discountPercent : undefined,
+    });
+    setPending(false);
+    if (result.error) {
+      setError(result.error);
+      return;
+    }
+    setClaimed(true);
+  }
+
+  // Built client-side because it needs the live selected plan baked in --
+  // the claim already lands in plan_claims either way; this is the
+  // additional, optional fast-path a tenant can tap themselves, same
+  // pattern as PlanPicker/SuggestTemplateDialog's WhatsApp buttons.
+  const waLines = [
+    t('whatsappPrefix'),
+    '',
+    t('whatsappPlanLine', { plan: selectedPlan.name, interval: intervalLabel, price: selectedPrice.display }),
+  ];
+  if (tenantName) waLines.push(`${t('whatsappAccountLabel')}: ${tenantName}`);
+  waLines.push('', t('whatsappReachOutNote'));
+  const whatsappHref = whatsappLink(waLines.join('\n'));
+
+  if (claimed) {
+    return (
+      <div className="rounded-xl2 border border-lagoon-700/50 bg-lagoon-900/15 p-6">
+        <p className="font-display text-lg text-ink-900">
+          {t('claimedTitle', { plan: selectedPlan.name, interval: intervalLabel })}
+        </p>
+        <p className="mt-2 text-sm text-ink-600">{t('claimedBody')}</p>
+        {whatsappHref && (
+          <a
+            href={whatsappHref}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-3 inline-block text-sm font-medium text-lagoon-600"
+          >
+            {t('whatsappCta')}
+          </a>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="rounded-xl2 border border-[rgb(var(--color-border))] bg-[rgb(var(--color-surface-raised))] p-6">
+      <p className="font-display text-lg text-ink-900">{t('title')}</p>
+      <p className="mt-1 text-sm text-ink-600">{t('body')}</p>
+
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <div
+          role="group"
+          aria-label={shared('billingToggleLabel')}
+          className="inline-flex rounded-xl border border-[rgb(var(--color-border))] bg-[rgb(var(--color-surface))] p-1"
+        >
+          {(['annual', 'monthly'] as const).map((interval) => (
+            <button
+              key={interval}
+              type="button"
+              onClick={() => setBillingInterval(interval)}
+              aria-pressed={billingInterval === interval}
+              className={`focus-ring rounded-lg px-3 py-1 text-xs font-semibold transition-colors ${
+                billingInterval === interval ? 'bg-lagoon-600 text-white' : 'text-ink-500 hover:text-ink-800'
+              }`}
+            >
+              {interval === 'annual' ? shared('billingAnnual') : shared('billingMonthly')}
+            </button>
+          ))}
+        </div>
+
+        {billingInterval === 'annual' && discountPercent > 0 && (
+          // Fixed saffron chip, outside both toggle pills -- same fix
+          // applied to PricingPlans's own toggle (see its comment).
+          <span className="rounded-full bg-saffron-400 px-2 py-0.5 text-[11px] font-semibold text-ink-900">
+            {shared('annualSavingsBadge', { percent: discountPercent })}
+          </span>
+        )}
+
+        <div
+          role="group"
+          aria-label={shared('currencyToggleLabel')}
+          className="inline-flex rounded-xl border border-[rgb(var(--color-border))] bg-[rgb(var(--color-surface))] p-1"
+        >
+          {(['USD', 'AED'] as const).map((c) => (
+            <button
+              key={c}
+              type="button"
+              onClick={() => setCurrency(c)}
+              aria-pressed={currency === c}
+              className={`focus-ring rounded-lg px-3 py-1 text-xs font-semibold uppercase tracking-wide transition-colors ${
+                currency === c ? 'bg-lagoon-600 text-white' : 'text-ink-500 hover:text-ink-800'
+              }`}
+            >
+              {c}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div role="radiogroup" aria-label={t('choosePlanLabel')} className="mt-4 grid gap-3 sm:grid-cols-2">
+        {plans.map((plan) => {
+          const price = priceFor(plan);
+          const isSelected = plan.key === selectedPlan.key;
+          return (
+            <button
+              key={plan.key}
+              type="button"
+              role="radio"
+              aria-checked={isSelected}
+              onClick={() => setSelectedPlanKey(plan.key)}
+              className={`focus-ring rounded-xl2 border p-4 text-start transition-colors ${
+                isSelected
+                  ? 'border-lagoon-500 bg-lagoon-900/15 ring-1 ring-lagoon-500'
+                  : 'border-[rgb(var(--color-border))] hover:border-lagoon-700'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <CardTitle className="text-base">{plan.name}</CardTitle>
+                {isSelected && <Badge tone="success">{t('selectedBadge')}</Badge>}
+              </div>
+              <div className="mt-2 flex items-baseline gap-1">
+                <span className="font-display text-2xl text-lagoon-400">{price.display}</span>
+                <span className="text-sm text-ink-500">{price.perYearOrMonth}</span>
+              </div>
+              <p className="mt-1 text-xs text-ink-500">
+                {shared('storiesPerMonth', { count: plan.stories_per_month })}
+              </p>
+            </button>
+          );
+        })}
+      </div>
+
+      {error && (
+        <p role="alert" className="mt-3 text-sm text-coral-600">
+          {error}
+        </p>
+      )}
+
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <Button onClick={handleClaim} isLoading={pending} disabled={pending}>
+          {hasDiscount
+            ? t('claimAnnualCta', { percent: discountPercent, price: selectedPrice.display })
+            : t('choosePlanCta', { price: selectedPrice.display })}
+        </Button>
+        {whatsappHref && (
+          <a href={whatsappHref} target="_blank" rel="noreferrer" className="text-sm font-medium text-lagoon-600">
+            {t('whatsappAltCta')}
+          </a>
+        )}
+      </div>
+      <p className="mt-3 text-xs text-ink-500">{t('trustNote')}</p>
+    </div>
+  );
+}

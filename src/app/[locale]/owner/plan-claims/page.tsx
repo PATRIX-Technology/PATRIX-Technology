@@ -1,0 +1,121 @@
+import { redirect } from 'next/navigation';
+import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { getMfaStatus } from '@/lib/domain/mfa';
+import { Card, CardTitle } from '@/components/ui/Card';
+import { Badge } from '@/components/ui/Badge';
+import { OwnerTabs } from '@/components/dashboard/OwnerTabs';
+
+function formatDateTime(value: string) {
+  return new Date(value).toLocaleString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+export default async function OwnerPlanClaimsPage({ params }: { params: { locale: string } }) {
+  const supabase = await createSupabaseServerClient();
+
+  const { data: userData } = await supabase.auth.getUser();
+  const { data: profile } = userData.user
+    ? await supabase.from('profiles').select('is_platform_owner').eq('id', userData.user.id).maybeSingle()
+    : { data: null };
+
+  if (!userData.user || !profile?.is_platform_owner) {
+    redirect(`/${params.locale}/dashboard`);
+  }
+
+  // Mandatory MFA gate — see docs/DECISIONS.md "Owner MFA is mandatory".
+  // No owner-dashboard data is fetched or rendered below this check.
+  const mfaGate = await getMfaStatus(supabase);
+  if (mfaGate.status === 'needs_enrollment') {
+    redirect(`/${params.locale}/owner/mfa-enroll`);
+  }
+  if (mfaGate.status === 'needs_challenge') {
+    redirect(`/${params.locale}/owner/mfa-challenge`);
+  }
+
+  const [{ data: claims }, { count: newSuggestionCount }] = await Promise.all([
+    supabase
+      .from('plan_claims')
+      .select('id, plan_key, billing_interval, currency, discount_percent, claimed_at, tenants(name)')
+      .order('claimed_at', { ascending: false })
+      .limit(200),
+    supabase.from('story_template_suggestions').select('id', { count: 'exact', head: true }).eq('status', 'new'),
+  ]);
+
+  const rows = (claims ?? []) as unknown as Array<{
+    id: string;
+    plan_key: string;
+    billing_interval: 'annual' | 'monthly';
+    currency: string;
+    discount_percent: number | null;
+    claimed_at: string;
+    tenants: { name: string } | { name: string }[] | null;
+  }>;
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-6 p-6 md:p-10">
+      <div className="flex items-center justify-between">
+        <h1 className="font-display text-2xl text-ink-900">Platform owner dashboard</h1>
+        <Badge tone="success">Two-factor verified this session</Badge>
+      </div>
+
+      <OwnerTabs locale={params.locale} newSuggestionCount={newSuggestionCount ?? 0} />
+
+      <Card>
+        <CardTitle>Plan claims ({rows.length})</CardTitle>
+        <p className="mt-2 text-sm text-ink-500">
+          Signed-up families who tapped to claim a plan on their dashboard home (PlanClaimCard), one tap, no
+          form, since self-serve Stripe checkout for Family/Family Plus isn&apos;t live yet. Follow up to
+          complete onboarding — many will also message you directly on WhatsApp with the same details.
+        </p>
+
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full min-w-[720px] text-sm">
+            <thead>
+              <tr className="border-b border-[rgb(var(--color-border))] text-left text-xs uppercase tracking-wide text-ink-500">
+                <th className="py-2 pe-4">Account</th>
+                <th className="py-2 pe-4">Plan</th>
+                <th className="py-2 pe-4">Billing</th>
+                <th className="py-2 pe-4">Currency</th>
+                <th className="py-2 pe-4">Discount</th>
+                <th className="py-2 pe-4">Claimed at</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[rgb(var(--color-border))]">
+              {rows.map((row) => {
+                const tenant = Array.isArray(row.tenants) ? row.tenants[0] : row.tenants;
+                return (
+                  <tr key={row.id}>
+                    <td className="py-3 pe-4 font-medium text-ink-800">{tenant?.name ?? '—'}</td>
+                    <td className="py-3 pe-4 capitalize text-ink-700">{row.plan_key.replace(/_/g, ' ')}</td>
+                    <td className="py-3 pe-4">
+                      <Badge tone={row.billing_interval === 'annual' ? 'success' : 'neutral'}>
+                        {row.billing_interval === 'annual' ? 'Annual' : 'Monthly'}
+                      </Badge>
+                    </td>
+                    <td className="py-3 pe-4 text-ink-600">{row.currency}</td>
+                    <td className="py-3 pe-4 text-ink-600">
+                      {row.discount_percent ? `${row.discount_percent}% off` : '—'}
+                    </td>
+                    <td className="py-3 pe-4 text-ink-600">{formatDateTime(row.claimed_at)}</td>
+                  </tr>
+                );
+              })}
+              {rows.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="py-3 text-sm text-ink-500">
+                    No plan claims yet.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+    </div>
+  );
+}

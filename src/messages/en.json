@@ -274,6 +274,23 @@
       "couponLabel": "Coupon code (optional)",
       "currencyLabel": "Currency"
     },
+    "planClaim": {
+      "title": "Choose your plan",
+      "body": "Pick your plan, billing period, and currency, then tap to claim it — self-serve checkout isn't live yet, so we'll reach out to complete onboarding.",
+      "choosePlanLabel": "Choose a plan",
+      "selectedBadge": "Selected",
+      "claimAnnualCta": "Claim {percent}% off — {price}",
+      "choosePlanCta": "Choose this plan — {price}",
+      "claimedTitle": "You're set — {plan} ({interval})",
+      "claimedBody": "We've saved your choice and will reach out shortly to complete onboarding.",
+      "whatsappPrefix": "Hi Ownly! I'd like to claim:",
+      "whatsappPlanLine": "Plan: {plan} — {interval}, {price}",
+      "whatsappAccountLabel": "Account",
+      "whatsappReachOutNote": "Please reach out to complete onboarding.",
+      "whatsappCta": "Message us on WhatsApp now for faster onboarding",
+      "whatsappAltCta": "Prefer WhatsApp? Message us directly instead",
+      "trustNote": "No payment required today — self-serve checkout and Stripe billing go live at official launch."
+    },
     "orders": {
       "pageTitle": "Orders",
       "title": "{count, plural, one {# order} other {# orders}}",

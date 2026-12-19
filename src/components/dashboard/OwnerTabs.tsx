@@ -33,6 +33,7 @@ export function OwnerTabs({
     { href: base, label: 'Overview' },
     { href: `${base}/subscriptions`, label: 'Subscriptions' },
     { href: `${base}/founding-members`, label: 'Founding Members' },
+    { href: `${base}/plan-claims`, label: 'Plan Claims' },
     { href: `${base}/users`, label: 'Users' },
     { href: `${base}/orders`, label: 'Orders', badge: newOrderCount },
     { href: `${base}/suggestions`, label: 'Story Ideas', badge: newSuggestionCount },

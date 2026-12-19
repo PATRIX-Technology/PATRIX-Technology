@@ -9,6 +9,7 @@ import { StoryCarousel } from '@/components/marketing/StoryCarousel';
 import { DemoRequestForm } from '@/components/marketing/DemoRequestForm';
 import { BillingSection } from '@/components/dashboard/BillingSection';
 import { FoundingMemberClaimCard } from '@/components/dashboard/FoundingMemberClaimCard';
+import { PlanClaimCard, type AlreadyClaimedPlan } from '@/components/dashboard/PlanClaimCard';
 import { getFoundingMemberStatusAction } from '@/lib/actions/founding-member';
 import { flags } from '@/lib/flags';
 import type { TenantType } from '@/types/database';
@@ -30,7 +31,12 @@ export default async function DashboardOverviewPage({ params }: { params: { loca
         <Link href={`/${params.locale}/dashboard/children`}>
           <Button size="lg">{t('addChildCta')}</Button>
         </Link>
-        <SamplesAndPlans tenantId={context.tenantId} audience="family" locale={params.locale} />
+        <SamplesAndPlans
+          tenantId={context.tenantId}
+          tenantName={context.tenantName}
+          audience="family"
+          locale={params.locale}
+        />
       </div>
     );
   }
@@ -68,7 +74,12 @@ export default async function DashboardOverviewPage({ params }: { params: { loca
       <Link href={`/${params.locale}/dashboard/children`}>
         <Button size="lg">{t('addChildCta')}</Button>
       </Link>
-      <SamplesAndPlans tenantId={context.tenantId} audience="nursery" locale={params.locale} />
+      <SamplesAndPlans
+        tenantId={context.tenantId}
+        tenantName={context.tenantName}
+        audience="nursery"
+        locale={params.locale}
+      />
       <div className="grid gap-4 sm:grid-cols-3">
         {stats.map((stat) => (
           <Link key={stat.label} href={stat.href} className="focus-ring block rounded-xl2">
@@ -92,13 +103,21 @@ export default async function DashboardOverviewPage({ params }: { params: { loca
  * nursery it sits above that account's own operational stats, for the
  * same reason: pilot/trial nurseries see the product and its pricing
  * every time they land on their dashboard, not just once at signup.
+ *
+ * For a family tenant, pricing is deliberately gated: it only appears
+ * once they've claimed their Founding Member free story, or (once the
+ * 20-spot cap is full) immediately, since there's no free story left to
+ * claim first -- see PlanClaimCard's own note. Nursery tenants are
+ * unaffected and keep their existing unconditional "Choose a plan" card.
  */
 async function SamplesAndPlans({
   tenantId,
+  tenantName,
   audience,
   locale,
 }: {
   tenantId: string;
+  tenantName: string;
   audience: TenantType;
   locale: string;
 }) {
@@ -111,7 +130,7 @@ async function SamplesAndPlans({
   const tDemoVideo = await getTranslations('marketing.demoVideo');
   const manifest = loadSampleStoryManifest();
 
-  const [{ data: plans }, { data: subscription }, { data: foundingMemberClaim }, { data: userData }] =
+  const [{ data: plans }, { data: subscription }, { data: foundingMemberClaim }, { data: userData }, { data: latestPlanClaim }] =
     await Promise.all([
       supabase.from('plans').select('*').eq('is_active', true).eq('audience', audience).order('price_monthly_cents'),
       supabase.from('subscriptions').select('*').eq('tenant_id', tenantId).maybeSingle(),
@@ -119,6 +138,15 @@ async function SamplesAndPlans({
         ? supabase.from('founding_member_claims').select('tenant_id').eq('tenant_id', tenantId).maybeSingle()
         : Promise.resolve({ data: null }),
       supabase.auth.getUser(),
+      audience === 'family'
+        ? supabase
+            .from('plan_claims')
+            .select('plan_key, billing_interval, currency, discount_percent')
+            .eq('tenant_id', tenantId)
+            .order('claimed_at', { ascending: false })
+            .limit(1)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
     ]);
   const foundingMemberStatus = audience === 'family' ? await getFoundingMemberStatusAction() : null;
   const isGoogleUser = Boolean(userData.user?.identities?.some((identity) => identity.provider === 'google'));
@@ -131,20 +159,45 @@ async function SamplesAndPlans({
   const demoPoster =
     sampleLocale === 'ar' ? '/images/marketing/demo-poster-ar.jpg' : '/images/marketing/demo-poster-en.jpg';
 
+  const foundingMemberOk =
+    audience === 'family' && foundingMemberStatus && !('error' in foundingMemberStatus)
+      ? foundingMemberStatus
+      : null;
   const foundingMemberAlreadyClaimed = Boolean(foundingMemberClaim);
-  const showFoundingMemberCard =
-    audience === 'family' &&
-    foundingMemberStatus &&
-    !('error' in foundingMemberStatus) &&
-    (foundingMemberAlreadyClaimed || foundingMemberStatus.isOpen);
+  // Claiming the free story is the gate: show the claim card only while
+  // there's actually a free story left to claim and this tenant hasn't
+  // already taken one.
+  const showFoundingMemberCard = Boolean(foundingMemberOk?.isOpen) && !foundingMemberAlreadyClaimed;
+  // Pricing appears once they're past that gate -- either they claimed,
+  // or the program is full and there was never a free story to claim.
+  const showPlanClaimCard = foundingMemberOk !== null && (foundingMemberAlreadyClaimed || !foundingMemberOk.isOpen);
+  const planClaimDiscountPercent = foundingMemberOk?.discountPercent ?? 0;
+
+  let familyPlanRows: Array<{
+    key: string;
+    name: string;
+    price_annual_cents: number;
+    price_monthly_cents: number;
+    stories_per_month: number;
+  }> = [];
+  if (showPlanClaimCard && !flags.billing) {
+    const { data } = await supabase
+      .from('plans')
+      .select('key, name, price_annual_cents, price_monthly_cents, stories_per_month')
+      .eq('audience', 'family')
+      .eq('currency', 'USD')
+      .eq('is_active', true)
+      .order('price_annual_cents', { ascending: true });
+    familyPlanRows = data ?? [];
+  }
 
   return (
     <>
-      {showFoundingMemberCard && foundingMemberStatus && !('error' in foundingMemberStatus) && (
+      {showFoundingMemberCard && foundingMemberOk && (
         <FoundingMemberClaimCard
-          remaining={foundingMemberStatus.remaining}
-          discountPercent={foundingMemberStatus.discountPercent}
-          alreadyClaimed={foundingMemberAlreadyClaimed}
+          remaining={foundingMemberOk.remaining}
+          discountPercent={foundingMemberOk.discountPercent}
+          alreadyClaimed={false}
           isGoogleUser={isGoogleUser}
         />
       )}
@@ -192,16 +245,41 @@ async function SamplesAndPlans({
           <DemoRequestForm locale={locale} />
         </div>
       </Card>
-      <Card>
-        <CardTitle>Choose a plan</CardTitle>
-        {flags.billing ? (
-          <div className="mt-4">
-            <BillingSection plans={plans ?? []} subscription={subscription ?? null} />
-          </div>
+      {audience === 'family' ? (
+        flags.billing ? (
+          <Card>
+            <CardTitle>Choose a plan</CardTitle>
+            <div className="mt-4">
+              <BillingSection plans={plans ?? []} subscription={subscription ?? null} />
+            </div>
+          </Card>
         ) : (
-          <p className="mt-2 text-sm text-ink-500">Subscriptions aren&apos;t available yet — check back soon.</p>
-        )}
-      </Card>
+          showPlanClaimCard && (
+            <Card>
+              <CardTitle>Choose a plan</CardTitle>
+              <div className="mt-4">
+                <PlanClaimCard
+                  plans={familyPlanRows}
+                  discountPercent={planClaimDiscountPercent}
+                  alreadyClaimed={latestPlanClaim as AlreadyClaimedPlan | null}
+                  tenantName={tenantName}
+                />
+              </div>
+            </Card>
+          )
+        )
+      ) : (
+        <Card>
+          <CardTitle>Choose a plan</CardTitle>
+          {flags.billing ? (
+            <div className="mt-4">
+              <BillingSection plans={plans ?? []} subscription={subscription ?? null} />
+            </div>
+          ) : (
+            <p className="mt-2 text-sm text-ink-500">Subscriptions aren&apos;t available yet — check back soon.</p>
+          )}
+        </Card>
+      )}
     </>
   );
 }

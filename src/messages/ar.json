@@ -274,6 +274,23 @@
       "couponLabel": "رمز الخصم (اختياري)",
       "currencyLabel": "العملة"
     },
+    "planClaim": {
+      "title": "اختر باقتك",
+      "body": "اختر باقتك وفترة الفوترة والعملة، ثم اضغط لتثبيتها — الدفع الذاتي غير متاح بعد، وسنتواصل معك لإتمام الاشتراك.",
+      "choosePlanLabel": "اختر باقة",
+      "selectedBadge": "مُختارة",
+      "claimAnnualCta": "احصل على خصم {percent}% — {price}",
+      "choosePlanCta": "اختر هذه الباقة — {price}",
+      "claimedTitle": "تم تثبيت اختيارك — {plan} ({interval})",
+      "claimedBody": "حفظنا اختيارك وسنتواصل معك قريباً لإتمام الاشتراك.",
+      "whatsappPrefix": "مرحباً Ownly! أرغب في تثبيت:",
+      "whatsappPlanLine": "الباقة: {plan} — {interval}، {price}",
+      "whatsappAccountLabel": "الحساب",
+      "whatsappReachOutNote": "يرجى التواصل معي لإتمام الاشتراك.",
+      "whatsappCta": "راسلنا الآن على واتساب لإتمام أسرع",
+      "whatsappAltCta": "تفضّل واتساب؟ راسلنا مباشرة بدلاً من ذلك",
+      "trustNote": "لا يُطلب أي دفع اليوم — الدفع الذاتي عبر Stripe يبدأ عند الإطلاق الرسمي."
+    },
     "orders": {
       "pageTitle": "الطلبات",
       "title": "{count, plural, zero {لا طلبات} one {طلب واحد} two {طلبان} few {# طلبات} many {# طلبا} other {# طلب}}",

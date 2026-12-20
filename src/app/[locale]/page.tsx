@@ -9,7 +9,7 @@ import { StoryCarousel } from '@/components/marketing/StoryCarousel';
 import { DemoRequestForm } from '@/components/marketing/DemoRequestForm';
 import { FoundingMemberCounter } from '@/components/marketing/FoundingMemberCounter';
 import { loadSampleStoryManifest } from '@/lib/domain/sample-stories';
-import { whatsappLink, TIKTOK_URL } from '@/lib/config/contact';
+import { whatsappLink, TIKTOK_URL, INSTAGRAM_URL } from '@/lib/config/contact';
 import { TopContactBar } from '@/components/marketing/TopContactBar';
 import type { Locale } from '@/i18n/config';
 
@@ -355,6 +355,17 @@ export default function MarketingHome({ params }: { params: { locale: string } }
             >
               <svg viewBox="0 0 448 512" width="18" height="18" fill="currentColor" aria-hidden="true">
                 <path d="M448,209.91a210.06,210.06,0,0,1-122.77-39.25V349.38A162.55,162.55,0,1,1,185,188.31V278.2a74.62,74.62,0,1,0,52.23,71.18V0l88,0a121.18,121.18,0,0,0,1.86,22.17h0A122.18,122.18,0,0,0,381,102.39a121.43,121.43,0,0,0,67,20.14Z" />
+              </svg>
+            </a>
+            <a
+              href={INSTAGRAM_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={nav('instagramAriaLabel')}
+              className="focus-ring rounded hover:text-ink-700"
+            >
+              <svg viewBox="0 0 448 512" width="18" height="18" fill="currentColor" aria-hidden="true">
+                <path d="M224.1,141c-63.6,0-114.9,51.3-114.9,114.9s51.3,114.9,114.9,114.9S339,319.5,339,255.9S287.7,141,224.1,141Zm0,189.6c-41.1,0-74.7-33.5-74.7-74.7s33.5-74.7,74.7-74.7,74.7,33.5,74.7,74.7S265.2,330.6,224.1,330.6ZM346.8,109.8a26.8,26.8,0,1,0,26.8,26.8A26.8,26.8,0,0,0,346.8,109.8ZM398.8,80c-28.5-28.5-67.9-44.7-109.9-44.7H159.4C72.3,35.3,0,107.6,0,194.7v129.5c0,42,16.1,81.4,44.7,109.9,28.5,28.5,67.9,44.7,109.9,44.7h129.5c42,0,81.4-16.1,109.9-44.7,28.5-28.5,44.7-67.9,44.7-109.9V194.7C438.6,152.7,422.5,113.3,398.8,80ZM398.8,324.2c0,30.5-12,58.1-33,79.1s-48.6,33-79.1,33H159.4c-30.5,0-58.1-12-79.1-33s-33-48.6-33-79.1V194.7c0-30.5,12-58.1,33-79.1s48.6-33,79.1-33h159.4c30.5,0,58.1,12,79.1,33s33,48.6,33,79.1Z" />
               </svg>
             </a>
           </div>

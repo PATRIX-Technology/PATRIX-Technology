@@ -12,7 +12,8 @@
     "signIn": "تسجيل الدخول",
     "signUp": "إنشاء حساب",
     "legal": "الشروط القانونية",
-    "tiktokAriaLabel": "أونلي على تيك توك"
+    "tiktokAriaLabel": "أونلي على تيك توك",
+    "instagramAriaLabel": "أونلي على إنستغرام"
   },
   "marketing": {
     "topBar": {

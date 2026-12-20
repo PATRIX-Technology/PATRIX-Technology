@@ -12,7 +12,8 @@
     "signIn": "Sign in",
     "signUp": "Sign up",
     "legal": "Legal",
-    "tiktokAriaLabel": "Ownly on TikTok"
+    "tiktokAriaLabel": "Ownly on TikTok",
+    "instagramAriaLabel": "Ownly on Instagram"
   },
   "marketing": {
     "topBar": {

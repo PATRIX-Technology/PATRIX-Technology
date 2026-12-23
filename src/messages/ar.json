@@ -352,6 +352,8 @@
       "lastName": "اسم العائلة (EN، اختياري)",
       "arabicFirstName": "الاسم الأول (AR، اختياري)",
       "arabicFirstNameHint": "يستخدم بدلا من الاسم الأول أعلاه عند إنشاء قصة باللغة العربية.",
+      "arabicFirstNameRequired": "الاسم الأول (AR)",
+      "arabicFirstNameRequiredHint": "مطلوب — قصص هذا الطفل تتضمن اللغة العربية، لذا نحتاج اسمه بالعربية أيضا.",
       "arabicLastName": "اسم العائلة (AR، اختياري)",
       "pronoun": "الضمير",
       "pronounOptions": {

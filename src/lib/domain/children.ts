@@ -57,37 +57,59 @@ function optionalNameField(label: string) {
     .or(z.literal(''));
 }
 
-export const ChildFormSchema = z.object({
-  firstName: z
-    .string()
-    .trim()
-    .min(1, 'First name is required')
-    .max(60, 'First name must be 60 characters or fewer')
-    .refine((value) => !/\d/.test(value), 'First name should not contain numbers'),
-  /** Optional English family name — record-keeping only, never used in
-   * story generation. */
-  lastName: optionalNameField('Family name'),
-  /** Optional Arabic spelling, used instead of firstName when generating
-   * an Arabic-locale story — see docs/DECISIONS.md "Bilingual name
-   * fields for children". */
-  arabicFirstName: optionalNameField('Arabic first name'),
-  /** Optional Arabic spelling of the family name — record-keeping only. */
-  arabicLastName: optionalNameField('Arabic family name'),
-  pronoun: z.enum(['she', 'he']),
-  /** Mandatory — drives the {family_dress} illustration token only (see
-   * src/lib/domain/nationality.ts), never a legal/compliance field. See
-   * docs/DECISIONS.md "Nationality drives culturally-appropriate
-   * illustration, not separate templates". */
-  nationality: z.enum(NATIONALITY_OPTIONS.map((o) => o.value) as [string, ...string[]]),
-  className: z.string().trim().max(80).optional().or(z.literal('')),
-  preferredLanguage: z.enum(['en', 'ar']),
-  /** Whether this child's stories should default to being generated in
-   * both English and Arabic at once — see docs/DECISIONS.md "Bilingual
-   * -in-one-book generation". A stored preference, overridable per story
-   * once that feature's own toggle exists. */
-  bilingualStories: z.boolean().default(false),
-  avatarConfig: AvatarConfigSchema.default(DEFAULT_AVATAR_CONFIG),
-});
+export const ChildFormSchema = z
+  .object({
+    firstName: z
+      .string()
+      .trim()
+      .min(1, 'First name is required')
+      .max(60, 'First name must be 60 characters or fewer')
+      .refine((value) => !/\d/.test(value), 'First name should not contain numbers'),
+    /** Optional English family name — record-keeping only, never used in
+     * story generation. */
+    lastName: optionalNameField('Family name'),
+    /** Arabic spelling, used instead of firstName when generating an
+     * Arabic-locale story — see docs/DECISIONS.md "Bilingual name fields
+     * for children". Optional at the field level; made conditionally
+     * required below (by preferredLanguage/bilingualStories) in
+     * superRefine, since whether it's needed depends on other fields. */
+    arabicFirstName: optionalNameField('Arabic first name'),
+    /** Optional Arabic spelling of the family name — record-keeping only. */
+    arabicLastName: optionalNameField('Arabic family name'),
+    pronoun: z.enum(['she', 'he']),
+    /** Mandatory — drives the {family_dress} illustration token only (see
+     * src/lib/domain/nationality.ts), never a legal/compliance field. See
+     * docs/DECISIONS.md "Nationality drives culturally-appropriate
+     * illustration, not separate templates". */
+    nationality: z.enum(NATIONALITY_OPTIONS.map((o) => o.value) as [string, ...string[]]),
+    className: z.string().trim().max(80).optional().or(z.literal('')),
+    preferredLanguage: z.enum(['en', 'ar']),
+    /** Whether this child's stories should default to being generated in
+     * both English and Arabic at once — see docs/DECISIONS.md "Bilingual
+     * -in-one-book generation". A stored preference, overridable per story
+     * once that feature's own toggle exists. */
+    bilingualStories: z.boolean().default(false),
+    avatarConfig: AvatarConfigSchema.default(DEFAULT_AVATAR_CONFIG),
+  })
+  .superRefine((data, ctx) => {
+    /** Arabic first name becomes mandatory whenever a story could be
+     * generated in Arabic for this child — preferredLanguage "ar", or
+     * bilingualStories on (which generates an Arabic side regardless of
+     * preferredLanguage). English firstName stays unconditionally
+     * required (see docs/DECISIONS.md "Arabic first name required when
+     * Arabic is in play") so every child still has a non-null English
+     * identifier for the children list, PDFs, print orders, and
+     * order/billing pages — this only adds the Arabic name on top, it
+     * never relaxes English. */
+    const needsArabicName = data.preferredLanguage === 'ar' || data.bilingualStories;
+    if (needsArabicName && !data.arabicFirstName) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['arabicFirstName'],
+        message: 'Arabic first name is required when Arabic is selected (preferred language or bilingual stories).',
+      });
+    }
+  });
 export type ChildFormInput = z.infer<typeof ChildFormSchema>;
 
 /**

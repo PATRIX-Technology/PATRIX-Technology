@@ -58,7 +58,7 @@ describe('parseChildrenCsv', () => {
 
   it('normalizes loose pronoun, nationality, and language spellings', () => {
     const { results } = parseChildrenCsv(
-      'first_name,pronoun,nationality,class_name,preferred_language\nZayd,Male,UAE,Starfish,Arabic',
+      'first_name,arabic_first_name,pronoun,nationality,class_name,preferred_language\nZayd,زيد,Male,UAE,Starfish,Arabic',
     );
     expect(results[0]!.data).toMatchObject({ pronoun: 'he', nationality: 'emirati', preferredLanguage: 'ar' });
   });
@@ -134,11 +134,47 @@ describe('parseChildrenCsv', () => {
 
   it('reads the optional bilingual column with loose yes/true/both spellings', () => {
     const { results } = parseChildrenCsv(
-      'first_name,pronoun,nationality,class_name,preferred_language,bilingual\nMaya,she,emirati,Sunflower,en,yes\nZayd,he,emirati,Starfish,en,Both\nRami,he,emirati,Starfish,en,no',
+      'first_name,arabic_first_name,pronoun,nationality,class_name,preferred_language,bilingual\nMaya,مايا,she,emirati,Sunflower,en,yes\nZayd,زيد,he,emirati,Starfish,en,Both\nRami,,he,emirati,Starfish,en,no',
     );
     expect(results[0]!.data).toMatchObject({ bilingualStories: true });
     expect(results[1]!.data).toMatchObject({ bilingualStories: true });
     expect(results[2]!.data).toMatchObject({ bilingualStories: false });
+  });
+
+  describe('Arabic first name is required when Arabic is in play', () => {
+    it('flags a row as an error when preferred_language is "ar" and arabic_first_name is blank', () => {
+      const { results } = parseChildrenCsv(
+        'first_name,pronoun,nationality,class_name,preferred_language\nZayd,he,emirati,Starfish,ar',
+      );
+      expect(results[0]!.data).toBeUndefined();
+      expect(results[0]!.errors).toBeDefined();
+      expect(results[0]!.errors![0]).toMatch(/arabic first name/i);
+    });
+
+    it('flags a row as an error when bilingual is "yes" and arabic_first_name is blank, even if preferred_language is "en"', () => {
+      const { results } = parseChildrenCsv(
+        'first_name,pronoun,nationality,class_name,preferred_language,bilingual\nZayd,he,emirati,Starfish,en,yes',
+      );
+      expect(results[0]!.data).toBeUndefined();
+      expect(results[0]!.errors).toBeDefined();
+      expect(results[0]!.errors![0]).toMatch(/arabic first name/i);
+    });
+
+    it('does not require arabic_first_name when preferred_language is "en" and bilingual is "no"/absent', () => {
+      const { results } = parseChildrenCsv(
+        'first_name,pronoun,nationality,class_name,preferred_language\nMaya,she,emirati,Sunflower,en',
+      );
+      expect(results[0]!.errors).toBeUndefined();
+      expect(results[0]!.data).toMatchObject({ firstName: 'Maya' });
+    });
+
+    it('accepts a row when preferred_language is "ar" and arabic_first_name is provided', () => {
+      const { results } = parseChildrenCsv(
+        'first_name,arabic_first_name,pronoun,nationality,class_name,preferred_language\nZayd,زيد,he,emirati,Starfish,ar',
+      );
+      expect(results[0]!.errors).toBeUndefined();
+      expect(results[0]!.data).toMatchObject({ firstName: 'Zayd', arabicFirstName: 'زيد', preferredLanguage: 'ar' });
+    });
   });
 
   it('reads optional last_name/arabic_first_name/arabic_last_name columns when present', () => {

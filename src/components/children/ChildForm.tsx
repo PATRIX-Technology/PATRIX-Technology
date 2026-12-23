@@ -47,6 +47,15 @@ export function ChildForm({
   const tForm = useTranslations('children.form');
   const locale = useLocale();
   const [avatar, setAvatar] = useState<AvatarConfig>(defaultValues?.avatarConfig ?? DEFAULT_AVATAR_CONFIG);
+  const [preferredLanguage, setPreferredLanguage] = useState<AppLocale>(defaultValues?.preferredLanguage ?? 'en');
+  const [bilingualStories, setBilingualStories] = useState(defaultValues?.bilingualStories ?? false);
+  /** Arabic first name is mandatory whenever a story could be generated in
+   * Arabic for this child — preferredLanguage "ar", or bilingualStories on
+   * (which generates an Arabic side regardless of preferredLanguage). Kept
+   * in sync with the same rule enforced server-side in
+   * ChildFormSchema.superRefine (src/lib/domain/children.ts) — see
+   * docs/DECISIONS.md "Arabic first name required when Arabic is in play". */
+  const arabicNameRequired = preferredLanguage === 'ar' || bilingualStories;
   const [state, formAction] = useFormState<ActionResult, FormData>(
     useSafeFormReducer(async (_prev, formData) => {
       const result = await action(formData);
@@ -73,8 +82,9 @@ export function ChildForm({
       />
       <TextField
         name="arabicFirstName"
-        label={tForm('arabicFirstName')}
-        hint={tForm('arabicFirstNameHint')}
+        label={arabicNameRequired ? tForm('arabicFirstNameRequired') : tForm('arabicFirstName')}
+        hint={arabicNameRequired ? tForm('arabicFirstNameRequiredHint') : tForm('arabicFirstNameHint')}
+        required={arabicNameRequired}
         dir="rtl"
         maxLength={60}
         defaultValue={defaultValues?.arabicFirstName ?? ''}
@@ -141,7 +151,8 @@ export function ChildForm({
         <select
           id="preferredLanguage"
           name="preferredLanguage"
-          defaultValue={defaultValues?.preferredLanguage ?? 'en'}
+          value={preferredLanguage}
+          onChange={(e) => setPreferredLanguage(e.target.value as AppLocale)}
           className="focus-ring w-full rounded-lg border border-[rgb(var(--color-border))] bg-[rgb(var(--color-surface))] px-3 py-2"
         >
           <option value="en">English</option>
@@ -152,7 +163,8 @@ export function ChildForm({
         <input
           type="checkbox"
           name="bilingualStories"
-          defaultChecked={defaultValues?.bilingualStories ?? false}
+          checked={bilingualStories}
+          onChange={(e) => setBilingualStories(e.target.checked)}
           className="focus-ring mt-0.5 h-4 w-4 rounded border-[rgb(var(--color-border))]"
         />
         <span>

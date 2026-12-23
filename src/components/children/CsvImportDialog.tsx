@@ -69,8 +69,12 @@ export function CsvImportDialog({ locale }: { locale: string }) {
                     <td className="pr-2 py-0.5">
                       <code>arabic_first_name</code>
                     </td>
-                    <td className="pr-2 py-0.5">No</td>
-                    <td className="py-0.5">Arabic spelling, used for Arabic stories</td>
+                    <td className="pr-2 py-0.5">If Arabic</td>
+                    <td className="py-0.5">
+                      Arabic spelling, used for Arabic stories — required when{' '}
+                      <code>preferred_language</code> is &quot;ar&quot; or <code>bilingual</code> is
+                      &quot;yes&quot;
+                    </td>
                   </tr>
                   <tr>
                     <td className="pr-2 py-0.5">
@@ -128,7 +132,10 @@ export function CsvImportDialog({ locale }: { locale: string }) {
                 &quot;she&quot; or &quot;he&quot;), a blank or unrecognized{' '}
                 <code>nationality</code> cell is also a row error (use &quot;other&quot; if not
                 listed), a blank <code>preferred_language</code> defaults to &quot;en&quot;, and a
-                blank or unrecognized <code>bilingual</code> defaults to &quot;no&quot;.
+                blank or unrecognized <code>bilingual</code> defaults to &quot;no&quot;. A blank{' '}
+                <code>arabic_first_name</code> is a row error only when <code>preferred_language</code>{' '}
+                is &quot;ar&quot; or <code>bilingual</code> is &quot;yes&quot; — otherwise it can stay
+                blank.
               </p>
               <p className="mt-2">
                 Avatar and photo consent aren&apos;t set by the import — every child gets a

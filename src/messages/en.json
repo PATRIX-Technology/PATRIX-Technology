@@ -352,6 +352,8 @@
       "lastName": "Family name (EN, optional)",
       "arabicFirstName": "First name (AR, optional)",
       "arabicFirstNameHint": "Used instead of the first name above when a story is generated in Arabic.",
+      "arabicFirstNameRequired": "First name (AR)",
+      "arabicFirstNameRequiredHint": "Required — this child's stories include Arabic, so we need their Arabic name too.",
       "arabicLastName": "Family name (AR, optional)",
       "pronoun": "Pronoun",
       "pronounOptions": {

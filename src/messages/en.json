@@ -152,6 +152,7 @@
       "fullName": "Your full name",
       "email": "Email address",
       "password": "Password",
+      "partnerCode": "Partner / Referral Code (optional)",
       "submit": "Create my family account"
     },
     "accountType": {
@@ -223,6 +224,13 @@
       "storiesGenerated": "Stories created",
       "pendingApproval": "Awaiting your approval",
       "consentPending": "Consent pending"
+    },
+    "partnerCodePrompt": {
+      "title": "Have a partner or referral code?",
+      "body": "If someone referred you, enter their code here — it's optional and only takes a second.",
+      "placeholder": "Enter code",
+      "submit": "Save",
+      "dismiss": "Dismiss"
     },
     "settings": {
       "title": "Settings",

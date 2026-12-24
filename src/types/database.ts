@@ -88,6 +88,8 @@ export interface Profile {
   full_name: string;
   is_platform_owner: boolean;
   mfa_enrolled: boolean;
+  partner_code: string | null;
+  partner_code_applied_at: string | null;
   created_at: string;
   updated_at: string;
 }

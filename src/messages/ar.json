@@ -152,6 +152,7 @@
       "fullName": "اسمك الكامل",
       "email": "البريد الإلكتروني",
       "password": "كلمة المرور",
+      "partnerCode": "رمز الشريك / الإحالة (اختياري)",
       "submit": "إنشاء حساب العائلة"
     },
     "accountType": {
@@ -223,6 +224,13 @@
       "storiesGenerated": "القصص المنشأة",
       "pendingApproval": "في انتظار موافقتك",
       "consentPending": "موافقة معلقة"
+    },
+    "partnerCodePrompt": {
+      "title": "هل لديك رمز شريك أو إحالة؟",
+      "body": "إذا أحالك أحد، أدخل رمزه هنا — هذا اختياري ويستغرق ثانية فقط.",
+      "placeholder": "أدخل الرمز",
+      "submit": "حفظ",
+      "dismiss": "إغلاق"
     },
     "settings": {
       "title": "الإعدادات",

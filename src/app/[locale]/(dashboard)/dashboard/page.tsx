@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { StoryCarousel } from '@/components/marketing/StoryCarousel';
 import { DemoRequestForm } from '@/components/marketing/DemoRequestForm';
 import { BillingSection } from '@/components/dashboard/BillingSection';
+import { PartnerCodePrompt } from '@/components/dashboard/PartnerCodePrompt';
 import { FoundingMemberClaimCard } from '@/components/dashboard/FoundingMemberClaimCard';
 import { PlanClaimCard, type AlreadyClaimedPlan } from '@/components/dashboard/PlanClaimCard';
 import { getFoundingMemberStatusAction } from '@/lib/actions/founding-member';
@@ -28,6 +29,7 @@ export default async function DashboardOverviewPage({ params }: { params: { loca
         <h1 className="font-display text-2xl text-ink-900">
           {t('welcome')}, {firstName}
         </h1>
+        {!context.partnerCode && <PartnerCodePrompt locale={params.locale} />}
         <Link href={`/${params.locale}/dashboard/children`}>
           <Button size="lg">{t('addChildCta')}</Button>
         </Link>
@@ -71,6 +73,7 @@ export default async function DashboardOverviewPage({ params }: { params: { loca
       <h1 className="font-display text-2xl text-ink-900">
         {t('welcome')}, {firstName}
       </h1>
+      {!context.partnerCode && <PartnerCodePrompt locale={params.locale} />}
       <Link href={`/${params.locale}/dashboard/children`}>
         <Button size="lg">{t('addChildCta')}</Button>
       </Link>

@@ -41,6 +41,7 @@ export function FamilySignUpForm({ locale, referralCode }: { locale: string; ref
         pattern={PASSWORD_PATTERN}
         title={tAuth('passwordHint', { min: PASSWORD_MIN_LENGTH })}
       />
+      <TextField name="partnerCode" label={t('partnerCode')} />
       <LegalAgreementCheckbox locale={locale} />
       {state?.error && (
         <p role="alert" className="text-sm text-coral-600">

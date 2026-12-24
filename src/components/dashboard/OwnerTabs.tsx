@@ -43,6 +43,7 @@ export function OwnerTabs({
     { href: `${base}/subscriptions/nursery`, label: 'Nursery Subscriptions' },
     { href: `${base}/users/family`, label: 'Family Users' },
     { href: `${base}/users/nursery`, label: 'Nursery Users' },
+    { href: `${base}/partner-codes`, label: 'Partner Codes' },
     { href: `${base}/orders`, label: 'Orders', badge: newOrderCount },
     { href: `${base}/suggestions`, label: 'Story Suggestions', badge: newSuggestionCount },
   ];

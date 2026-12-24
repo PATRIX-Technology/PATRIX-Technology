@@ -6,6 +6,7 @@ import { getClientIp } from '@/lib/request-ip';
 import { getCurrentTenantContext } from '@/lib/domain/session';
 import { normalizePhoneNumber } from '@/lib/domain/phone';
 import { recordReferralIfPresent } from '@/lib/domain/referrals';
+import { applyPartnerCodeIfPresent } from '@/lib/domain/partner-code';
 import { capitalizeWords } from '@/lib/domain/names';
 import { validatePassword } from '@/lib/domain/password';
 import { sanitizeSignUpErrorMessage } from '@/lib/domain/auth-errors';
@@ -41,6 +42,7 @@ export async function familySignUpAction(locale: string, formData: FormData): Pr
   const password = String(formData.get('password') ?? '');
   const fullName = String(formData.get('fullName') ?? '').trim();
   const referralCode = String(formData.get('referralCode') ?? '').trim();
+  const partnerCode = String(formData.get('partnerCode') ?? '').trim();
 
   if (!email || !password || !fullName) {
     return { error: 'All fields are required.' };
@@ -73,6 +75,7 @@ export async function familySignUpAction(locale: string, formData: FormData): Pr
   await recordReferralIfPresent(supabase, referralCode, newTenantId);
   const { data: userData } = await supabase.auth.getUser();
   if (userData.user) {
+    await applyPartnerCodeIfPresent(supabase, partnerCode);
     await recordLegalAcceptance(supabase, {
       userId: userData.user.id,
       tenantId: newTenantId,

@@ -5,6 +5,7 @@ export interface TenantContext {
   userId: string;
   fullName: string;
   isPlatformOwner: boolean;
+  partnerCode: string | null;
   tenantId: string;
   tenantName: string;
   tenantSlug: string;
@@ -25,7 +26,7 @@ export async function getCurrentTenantContext(supabase: SupabaseClient): Promise
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('full_name, is_platform_owner')
+    .select('full_name, is_platform_owner, partner_code')
     .eq('id', user.id)
     .maybeSingle();
 
@@ -48,6 +49,7 @@ export async function getCurrentTenantContext(supabase: SupabaseClient): Promise
     userId: user.id,
     fullName: profile?.full_name ?? user.email ?? 'User',
     isPlatformOwner: profile?.is_platform_owner ?? false,
+    partnerCode: profile?.partner_code ?? null,
     tenantId: membership.tenant_id,
     tenantName: tenant?.name ?? 'Organisation',
     tenantSlug: tenant?.slug ?? '',

@@ -23,11 +23,14 @@ export interface RenderStoryPdfInput {
   title: string;
   childName: string;
   /** Bilingual cover/back content (Phase B — see docs/DECISIONS.md "6-page
-   * structure: cover + back page") — always shown in BOTH languages
-   * regardless of the story's own primary `locale`, independent of
-   * whichever language the interior pages were generated in. Arabic
-   * child name/title fall back to the English value when the child has
-   * no `arabic_first_name` on file or the template has no Arabic row. */
+   * structure: cover + back page"). Shown in both languages only for a
+   * bilingual story; a single-locale story shows only its own language
+   * (see showEn/showAr in renderCoverPage/renderBackPage) — so these
+   * Arabic fields' fallback-to-English value (see below) never ends up
+   * drawn redundantly next to the English line on an English-only
+   * story. Arabic child name/title fall back to the English value when
+   * the child has no `arabic_first_name` on file or the template has no
+   * Arabic row. */
   titleEn: string;
   titleAr: string;
   childNameEn: string;
@@ -344,11 +347,22 @@ async function renderCoverPage(
   const maxTextWidth = TRIM_WIDTH_PT - 60;
   let y = bannerHeight - 32;
 
-  const titleSize = 19;
-  drawCenteredLatinText(page, input.titleEn, { x: centerX, y, size: titleSize, font: fonts.latinDisplay, color: INK_COLOR });
-  y -= 28;
+  // Only show both languages for a bilingual story — a single-locale
+  // story shows only its own language, even though titleAr/childNameAr
+  // always carry a value (falling back to the English one when the
+  // child has no Arabic name on file, see story-pdf.ts) that would
+  // otherwise get drawn unconditionally. Reported live: an English-only
+  // cover was showing a redundant Arabic line under it.
+  const showEn = input.bilingual || input.locale === 'en';
+  const showAr = input.bilingual || input.locale === 'ar';
 
-  if (input.titleAr) {
+  const titleSize = 19;
+  if (showEn) {
+    drawCenteredLatinText(page, input.titleEn, { x: centerX, y, size: titleSize, font: fonts.latinDisplay, color: INK_COLOR });
+    y -= 28;
+  }
+
+  if (showAr && input.titleAr) {
     y = await drawCenteredArabicText(page, input.titleAr, {
       centerX,
       topY: y,
@@ -359,11 +373,13 @@ async function renderCoverPage(
     });
   }
 
-  const byline = `A personalised story for ${input.childNameEn}`;
-  drawCenteredLatinText(page, byline, { x: centerX, y, size: 12.5, font: fonts.latinRegular, color: INK_COLOR });
-  y -= 20;
+  if (showEn) {
+    const byline = `A personalised story for ${input.childNameEn}`;
+    drawCenteredLatinText(page, byline, { x: centerX, y, size: 12.5, font: fonts.latinRegular, color: INK_COLOR });
+    y -= 20;
+  }
 
-  if (input.childNameAr) {
+  if (showAr && input.childNameAr) {
     await drawCenteredArabicText(page, `قصة مخصّصة لـ ${input.childNameAr}`, {
       centerX,
       topY: y,
@@ -465,25 +481,36 @@ async function renderBackPage(
     });
   }
 
+  // Same single-locale-only rule as the cover page — see the comment
+  // there.
+  const showEn = input.bilingual || input.locale === 'en';
+  const showAr = input.bilingual || input.locale === 'ar';
+
   let y = pairCenterY - logoPairHeight / 2 - 30;
-  drawCenteredLatinText(page, 'The End', { x: centerX, y, size: 15, font: fonts.latinDisplay, color: onDark });
-  y -= 24;
+  if (showEn) {
+    drawCenteredLatinText(page, 'The End', { x: centerX, y, size: 15, font: fonts.latinDisplay, color: onDark });
+    y -= 24;
+  }
 
-  y = await drawCenteredArabicText(page, 'النهاية', {
-    centerX,
-    topY: y,
-    fontSizePt: 14,
-    maxWidthPt: maxTextWidth,
-    color: '#ffffff',
-    bold: true,
-  });
-  y -= 6;
+  if (showAr) {
+    y = await drawCenteredArabicText(page, 'النهاية', {
+      centerX,
+      topY: y,
+      fontSizePt: 14,
+      maxWidthPt: maxTextWidth,
+      color: '#ffffff',
+      bold: true,
+    });
+    y -= 6;
+  }
 
-  const tagEn = `Made with love, just for ${input.childNameEn}.`;
-  drawCenteredLatinText(page, tagEn, { x: centerX, y, size: 10.5, font: fonts.latinRegular, color: onDarkMuted });
-  y -= 18;
+  if (showEn) {
+    const tagEn = `Made with love, just for ${input.childNameEn}.`;
+    drawCenteredLatinText(page, tagEn, { x: centerX, y, size: 10.5, font: fonts.latinRegular, color: onDarkMuted });
+    y -= 18;
+  }
 
-  if (input.childNameAr) {
+  if (showAr && input.childNameAr) {
     await drawCenteredArabicText(page, `صُنعت بكل حب، خصيصًا لـ ${input.childNameAr}.`, {
       centerX,
       topY: y,

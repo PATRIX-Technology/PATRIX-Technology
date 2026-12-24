@@ -414,7 +414,39 @@ async function renderBackPage(
 
   const centerX = PAGE_WIDTH_PT / 2;
   const maxTextWidth = TRIM_WIDTH_PT - 70;
-  const pairCenterY = PAGE_HEIGHT_PT / 2 + 110;
+
+  // Same single-locale-only rule as the cover page — see the comment
+  // there.
+  const showEn = input.bilingual || input.locale === 'en';
+  const showAr = input.bilingual || input.locale === 'ar';
+
+  // Founder feedback: the whole closing block (logos + "The End" +
+  // tagline) read as too small and sat high on the page, away from the
+  // visual center a reader's eye lands on when they turn to a dark,
+  // mostly-empty page. Sized up across the board and the anchor below
+  // is computed so the WHOLE block — not just the logo row — is
+  // vertically centered on the page, rather than pinning the logo row
+  // to a fixed offset and letting however many text lines follow fall
+  // where they may.
+  const endSize = 22;
+  const tagSize = 13;
+  const gapAfterLogo = 46;
+  const endToTagGap = 30;
+  const stackedLineGap = 8;
+
+  const endRows = (showEn ? 1 : 0) + (showAr ? 1 : 0);
+  const tagRows = (showEn ? 1 : 0) + (showAr && input.childNameAr ? 1 : 0);
+  // Rough visual extent per row (font size plus natural line leading) —
+  // doesn't need to be exact, just close enough that the block reads as
+  // centered rather than precisely mathematically centered.
+  const belowLogoHeight =
+    gapAfterLogo +
+    endRows * (endSize * 1.3) +
+    (endRows > 0 ? endToTagGap : 0) +
+    tagRows * (tagSize * 1.5) +
+    Math.max(0, tagRows - 1) * stackedLineGap;
+
+  const pairCenterY = PAGE_HEIGHT_PT / 2 + belowLogoHeight / 2;
 
   // Ownly's own mark and the nursery's logo, drawn at the same height and
   // side by side -- per the founder's explicit request, the nursery's
@@ -423,10 +455,11 @@ async function renderBackPage(
   // co-branding pairing (a thin divider line between them, no frame or
   // backing plate around either -- the nursery logo is drawn as its own
   // raw image, letterboxed to the same height, not boxed in white).
-  const logoPairHeight = 56;
+  // Sized up (was 56/22/10) per the same "make it more visible" request.
+  const logoPairHeight = 84;
   const ownlyIconSize = logoPairHeight;
-  const ownlyTextSize = 22;
-  const ownlyIconTextGap = 10;
+  const ownlyTextSize = 30;
+  const ownlyIconTextGap = 12;
   const ownlyText = 'Ownly';
   const ownlyTextWidth = fonts.latinDisplay.widthOfTextAtSize(ownlyText, ownlyTextSize);
   const ownlyBlockWidth = ownlyIconSize + ownlyIconTextGap + ownlyTextWidth;
@@ -434,7 +467,7 @@ async function renderBackPage(
   let nurseryDrawWidth = 0;
   let nurseryDrawHeight = 0;
   if (nurseryLogo) {
-    const fitScale = Math.min(160 / nurseryLogo.width, logoPairHeight / nurseryLogo.height);
+    const fitScale = Math.min(240 / nurseryLogo.width, logoPairHeight / nurseryLogo.height);
     nurseryDrawWidth = nurseryLogo.width * fitScale;
     nurseryDrawHeight = nurseryLogo.height * fitScale;
   }
@@ -481,40 +514,37 @@ async function renderBackPage(
     });
   }
 
-  // Same single-locale-only rule as the cover page — see the comment
-  // there.
-  const showEn = input.bilingual || input.locale === 'en';
-  const showAr = input.bilingual || input.locale === 'ar';
-
-  let y = pairCenterY - logoPairHeight / 2 - 30;
+  let y = pairCenterY - logoPairHeight / 2 - gapAfterLogo;
   if (showEn) {
-    drawCenteredLatinText(page, 'The End', { x: centerX, y, size: 15, font: fonts.latinDisplay, color: onDark });
-    y -= 24;
+    drawCenteredLatinText(page, 'The End', { x: centerX, y, size: endSize, font: fonts.latinDisplay, color: onDark });
+    y -= endSize * 1.3;
   }
 
   if (showAr) {
     y = await drawCenteredArabicText(page, 'النهاية', {
       centerX,
       topY: y,
-      fontSizePt: 14,
+      fontSizePt: endSize,
       maxWidthPt: maxTextWidth,
       color: '#ffffff',
       bold: true,
     });
-    y -= 6;
+    y -= stackedLineGap;
   }
+
+  if (endRows > 0) y -= endToTagGap;
 
   if (showEn) {
     const tagEn = `Made with love, just for ${input.childNameEn}.`;
-    drawCenteredLatinText(page, tagEn, { x: centerX, y, size: 10.5, font: fonts.latinRegular, color: onDarkMuted });
-    y -= 18;
+    drawCenteredLatinText(page, tagEn, { x: centerX, y, size: tagSize, font: fonts.latinRegular, color: onDarkMuted });
+    y -= tagSize * 1.5;
   }
 
   if (showAr && input.childNameAr) {
     await drawCenteredArabicText(page, `صُنعت بكل حب، خصيصًا لـ ${input.childNameAr}.`, {
       centerX,
       topY: y,
-      fontSizePt: 10.5,
+      fontSizePt: tagSize,
       maxWidthPt: maxTextWidth,
       color: '#c9cdd6',
     });

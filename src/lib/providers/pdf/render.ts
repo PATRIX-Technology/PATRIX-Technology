@@ -430,21 +430,29 @@ async function renderBackPage(
   // where they may.
   const endSize = 22;
   const tagSize = 13;
+  const urlSize = 12;
   const gapAfterLogo = 46;
   const endToTagGap = 30;
   const stackedLineGap = 8;
+  const tagToUrlGap = 20;
 
   const endRows = (showEn ? 1 : 0) + (showAr ? 1 : 0);
   const tagRows = (showEn ? 1 : 0) + (showAr && input.childNameAr ? 1 : 0);
   // Rough visual extent per row (font size plus natural line leading) —
   // doesn't need to be exact, just close enough that the block reads as
-  // centered rather than precisely mathematically centered.
+  // centered rather than precisely mathematically centered. The site
+  // URL is its own always-shown row (not language-specific, so it isn't
+  // gated by showEn/showAr like everything above it) per the founder's
+  // request to carry the same "www.ownlystories.com" sign-off used on
+  // the short-video outros onto the printed/PDF story's own closing page.
   const belowLogoHeight =
     gapAfterLogo +
     endRows * (endSize * 1.3) +
     (endRows > 0 ? endToTagGap : 0) +
     tagRows * (tagSize * 1.5) +
-    Math.max(0, tagRows - 1) * stackedLineGap;
+    Math.max(0, tagRows - 1) * stackedLineGap +
+    tagToUrlGap +
+    urlSize * 1.3;
 
   const pairCenterY = PAGE_HEIGHT_PT / 2 + belowLogoHeight / 2;
 
@@ -541,7 +549,7 @@ async function renderBackPage(
   }
 
   if (showAr && input.childNameAr) {
-    await drawCenteredArabicText(page, `صُنعت بكل حب، خصيصًا لـ ${input.childNameAr}.`, {
+    y = await drawCenteredArabicText(page, `صُنعت بكل حب، خصيصًا لـ ${input.childNameAr}.`, {
       centerX,
       topY: y,
       fontSizePt: tagSize,
@@ -549,6 +557,15 @@ async function renderBackPage(
       color: '#c9cdd6',
     });
   }
+
+  y -= tagToUrlGap;
+  drawCenteredLatinText(page, 'www.ownlystories.com', {
+    x: centerX,
+    y,
+    size: urlSize,
+    font: fonts.latinRegular,
+    color: onDarkMuted,
+  });
 }
 
 /** Draws one line of Latin text centered on `x` at `y`, baseline up. */

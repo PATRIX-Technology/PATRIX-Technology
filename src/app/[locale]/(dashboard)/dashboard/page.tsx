@@ -196,7 +196,15 @@ async function SamplesAndPlans({
   const showPlanClaimCard =
     foundingMemberOk !== null &&
     (foundingMemberStoryCreated || (!foundingMemberOk.isOpen && !foundingMemberAlreadyClaimed));
-  const planClaimDiscountPercent = foundingMemberOk?.discountPercent ?? 0;
+  // Only a tenant who actually created their free Founding Member story
+  // earned the discount -- get_founding_member_status()'s discount_percent
+  // is the program's *configured* rate, returned unconditionally regardless
+  // of is_open, so it must not be used as-is here. A late registrant who
+  // falls into showPlanClaimCard via the "cap is full, never claimed"
+  // branch gets plain, undiscounted pricing, same as the Stripe checkout
+  // route's own gate on tenants.founding_member_discount (see
+  // src/app/api/billing/checkout/route.ts).
+  const planClaimDiscountPercent = foundingMemberStoryCreated ? foundingMemberOk?.discountPercent ?? 0 : 0;
 
   let familyPlanRows: Array<{
     key: string;

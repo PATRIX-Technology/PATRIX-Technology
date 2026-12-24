@@ -59,6 +59,29 @@ export default async function OwnerFoundingMembersPage({ params }: { params: { l
   // public counter shows, not rows.length.
   const createdCount = rows.filter((row) => row.story_created_at).length;
 
+  // founding_member_claims is tenant-scoped, not user-scoped, and
+  // tenant_members.user_id references auth.users (not profiles) -- not a
+  // direct FK PostgREST can embed -- so the tenant -> partner_code lookup
+  // is two plain queries, same workaround as get_platform_users() (0054)
+  // needed for the same reason, joined here in JS instead of a dedicated
+  // RPC for one extra column.
+  const tenantIds = [...new Set(rows.map((row) => row.tenant_id))];
+  const { data: members } = tenantIds.length
+    ? await supabase.from('tenant_members').select('tenant_id, user_id').in('tenant_id', tenantIds)
+    : { data: [] };
+  const userIds = [...new Set((members ?? []).map((m) => m.user_id))];
+  const { data: memberProfiles } = userIds.length
+    ? await supabase.from('profiles').select('id, partner_code').in('id', userIds)
+    : { data: [] };
+  const partnerCodeByUserId = new Map((memberProfiles ?? []).map((p) => [p.id, p.partner_code]));
+  const partnerCodeByTenantId = new Map<string, string | null>();
+  for (const member of members ?? []) {
+    const code = partnerCodeByUserId.get(member.user_id);
+    if (code && !partnerCodeByTenantId.get(member.tenant_id)) {
+      partnerCodeByTenantId.set(member.tenant_id, code);
+    }
+  }
+
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-6 md:p-10">
       <div className="flex items-center justify-between">
@@ -88,6 +111,7 @@ export default async function OwnerFoundingMembersPage({ params }: { params: { l
                 <th className="py-2 pe-4">Story created</th>
                 <th className="py-2 pe-4">Verified via</th>
                 <th className="py-2 pe-4">WhatsApp number</th>
+                <th className="py-2 pe-4">Partner code</th>
                 <th className="py-2 pe-4">Claimed at</th>
               </tr>
             </thead>
@@ -108,13 +132,20 @@ export default async function OwnerFoundingMembersPage({ params }: { params: { l
                       </Badge>
                     </td>
                     <td className="py-3 pe-4 text-ink-600">{row.whatsapp_number ?? '—'}</td>
+                    <td className="py-3 pe-4">
+                      {partnerCodeByTenantId.get(row.tenant_id) ? (
+                        <Badge tone="info">{partnerCodeByTenantId.get(row.tenant_id)}</Badge>
+                      ) : (
+                        <span className="text-ink-400">—</span>
+                      )}
+                    </td>
                     <td className="py-3 pe-4 text-ink-600">{formatDateTime(row.claimed_at)}</td>
                   </tr>
                 );
               })}
               {rows.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="py-3 text-sm text-ink-500">
+                  <td colSpan={6} className="py-3 text-sm text-ink-500">
                     No one has claimed a Founding Member spot yet.
                   </td>
                 </tr>

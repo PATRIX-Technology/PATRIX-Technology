@@ -40,7 +40,7 @@ export default async function OwnerPlanClaimsPage({ params }: { params: { locale
   const [{ data: claims }, { count: newSuggestionCount }] = await Promise.all([
     supabase
       .from('plan_claims')
-      .select('id, plan_key, billing_interval, currency, discount_percent, claimed_at, tenants(name)')
+      .select('id, tenant_id, plan_key, billing_interval, currency, discount_percent, claimed_at, tenants(name)')
       .order('claimed_at', { ascending: false })
       .limit(200),
     supabase.from('story_template_suggestions').select('id', { count: 'exact', head: true }).eq('status', 'new'),
@@ -48,6 +48,7 @@ export default async function OwnerPlanClaimsPage({ params }: { params: { locale
 
   const rows = (claims ?? []) as unknown as Array<{
     id: string;
+    tenant_id: string;
     plan_key: string;
     billing_interval: 'annual' | 'monthly';
     currency: string;
@@ -55,6 +56,28 @@ export default async function OwnerPlanClaimsPage({ params }: { params: { locale
     claimed_at: string;
     tenants: { name: string } | { name: string }[] | null;
   }>;
+
+  // plan_claims is tenant-scoped, not user-scoped, and tenant_members.user_id
+  // references auth.users (not profiles) -- not a direct FK PostgREST can
+  // embed -- so the tenant -> partner_code lookup is two plain queries,
+  // same workaround as get_platform_users() (0054) needed for the same
+  // reason, joined here in JS instead of a dedicated RPC for one extra column.
+  const tenantIds = [...new Set(rows.map((row) => row.tenant_id))];
+  const { data: members } = tenantIds.length
+    ? await supabase.from('tenant_members').select('tenant_id, user_id').in('tenant_id', tenantIds)
+    : { data: [] };
+  const userIds = [...new Set((members ?? []).map((m) => m.user_id))];
+  const { data: memberProfiles } = userIds.length
+    ? await supabase.from('profiles').select('id, partner_code').in('id', userIds)
+    : { data: [] };
+  const partnerCodeByUserId = new Map((memberProfiles ?? []).map((p) => [p.id, p.partner_code]));
+  const partnerCodeByTenantId = new Map<string, string | null>();
+  for (const member of members ?? []) {
+    const code = partnerCodeByUserId.get(member.user_id);
+    if (code && !partnerCodeByTenantId.get(member.tenant_id)) {
+      partnerCodeByTenantId.set(member.tenant_id, code);
+    }
+  }
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-6 md:p-10">
@@ -82,6 +105,7 @@ export default async function OwnerPlanClaimsPage({ params }: { params: { locale
                 <th className="py-2 pe-4">Billing</th>
                 <th className="py-2 pe-4">Currency</th>
                 <th className="py-2 pe-4">Discount</th>
+                <th className="py-2 pe-4">Partner code</th>
                 <th className="py-2 pe-4">Claimed at</th>
               </tr>
             </thead>
@@ -101,13 +125,20 @@ export default async function OwnerPlanClaimsPage({ params }: { params: { locale
                     <td className="py-3 pe-4 text-ink-600">
                       {row.discount_percent ? `${row.discount_percent}% off` : '—'}
                     </td>
+                    <td className="py-3 pe-4">
+                      {partnerCodeByTenantId.get(row.tenant_id) ? (
+                        <Badge tone="info">{partnerCodeByTenantId.get(row.tenant_id)}</Badge>
+                      ) : (
+                        <span className="text-ink-400">—</span>
+                      )}
+                    </td>
                     <td className="py-3 pe-4 text-ink-600">{formatDateTime(row.claimed_at)}</td>
                   </tr>
                 );
               })}
               {rows.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="py-3 text-sm text-ink-500">
+                  <td colSpan={7} className="py-3 text-sm text-ink-500">
                     No plan claims yet.
                   </td>
                 </tr>

@@ -153,10 +153,15 @@ export async function adminSetFoundingPartnerFlagAction(
     }
   }
 
-  const { error } = await supabase
-    .from('tenants')
-    .update({ founding_partner_discount: enabled })
-    .eq('id', tenantId);
+  // Via admin_set_founding_partner_flag() (migration 0061), not a raw
+  // .update() -- the column itself is no longer client-writable at all
+  // (see that migration), so this is a defense-in-depth belt: the
+  // is_platform_owner() check above is for a friendly error message, the
+  // RPC's own internal check is what actually matters.
+  const { error } = await supabase.rpc('admin_set_founding_partner_flag', {
+    target_tenant_id: tenantId,
+    enabled,
+  });
   if (error) return { error: error.message };
 
   return { message: 'updated', enabled };
@@ -191,10 +196,13 @@ export async function adminSetSpecialDiscountAction(
     return { error: 'Discount must be a whole number between 1 and 99, or cleared.' };
   }
 
-  const { error } = await supabase
-    .from('tenants')
-    .update({ special_discount_percent: percent })
-    .eq('id', tenantId);
+  // Via admin_set_special_discount() (migration 0061), not a raw
+  // .update() -- see the comment on the founding-partner-flag action
+  // above for why.
+  const { error } = await supabase.rpc('admin_set_special_discount', {
+    target_tenant_id: tenantId,
+    percent,
+  });
   if (error) return { error: error.message };
 
   return { message: 'updated', percent };

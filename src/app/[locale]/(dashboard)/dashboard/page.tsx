@@ -135,28 +135,37 @@ async function SamplesAndPlans({
   const tDemoVideo = await getTranslations('marketing.demoVideo');
   const manifest = loadSampleStoryManifest();
 
-  const [{ data: plans }, { data: subscription }, { data: foundingMemberClaim }, { data: userData }, { data: latestPlanClaim }] =
-    await Promise.all([
-      supabase.from('plans').select('*').eq('is_active', true).eq('audience', audience).order('price_monthly_cents'),
-      supabase.from('subscriptions').select('*').eq('tenant_id', tenantId).maybeSingle(),
-      audience === 'family'
-        ? supabase
-            .from('founding_member_claims')
-            .select('tenant_id, story_created_at')
-            .eq('tenant_id', tenantId)
-            .maybeSingle()
-        : Promise.resolve({ data: null }),
-      supabase.auth.getUser(),
-      audience === 'family'
-        ? supabase
-            .from('plan_claims')
-            .select('plan_key, billing_interval, currency, discount_percent')
-            .eq('tenant_id', tenantId)
-            .order('claimed_at', { ascending: false })
-            .limit(1)
-            .maybeSingle()
-        : Promise.resolve({ data: null }),
-    ]);
+  const [
+    { data: plans },
+    { data: subscription },
+    { data: foundingMemberClaim },
+    { data: userData },
+    { data: latestPlanClaim },
+    { data: tenantRow },
+  ] = await Promise.all([
+    supabase.from('plans').select('*').eq('is_active', true).eq('audience', audience).order('price_monthly_cents'),
+    supabase.from('subscriptions').select('*').eq('tenant_id', tenantId).maybeSingle(),
+    audience === 'family'
+      ? supabase
+          .from('founding_member_claims')
+          .select('tenant_id, story_created_at')
+          .eq('tenant_id', tenantId)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+    supabase.auth.getUser(),
+    audience === 'family'
+      ? supabase
+          .from('plan_claims')
+          .select('plan_key, billing_interval, currency, discount_percent')
+          .eq('tenant_id', tenantId)
+          .order('claimed_at', { ascending: false })
+          .limit(1)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+    audience === 'family'
+      ? supabase.from('tenants').select('special_discount_percent').eq('id', tenantId).maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
   const foundingMemberStatus = audience === 'family' ? await getFoundingMemberStatusAction() : null;
   const isGoogleUser = Boolean(userData.user?.identities?.some((identity) => identity.provider === 'google'));
 
@@ -203,8 +212,12 @@ async function SamplesAndPlans({
   // falls into showPlanClaimCard via the "cap is full, never claimed"
   // branch gets plain, undiscounted pricing, same as the Stripe checkout
   // route's own gate on tenants.founding_member_discount (see
-  // src/app/api/billing/checkout/route.ts).
-  const planClaimDiscountPercent = foundingMemberStoryCreated ? foundingMemberOk?.discountPercent ?? 0 : 0;
+  // src/app/api/billing/checkout/route.ts) -- UNLESS the founder has set an
+  // ad hoc special_discount_percent for this specific tenant from
+  // /owner/subscriptions (adminSetSpecialDiscountAction), which takes
+  // precedence here exactly as it does at real Stripe checkout time.
+  const planClaimDiscountPercent =
+    tenantRow?.special_discount_percent ?? (foundingMemberStoryCreated ? foundingMemberOk?.discountPercent ?? 0 : 0);
 
   let familyPlanRows: Array<{
     key: string;

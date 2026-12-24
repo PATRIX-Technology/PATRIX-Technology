@@ -6,6 +6,7 @@ import { HomeLink } from '@/components/brand/HomeLink';
 import { Logo } from '@/components/brand/Logo';
 import { LocaleSwitcher } from '@/components/ui/LocaleSwitcher';
 import { StoryCarousel } from '@/components/marketing/StoryCarousel';
+import { DemoVideoPlayer } from '@/components/marketing/DemoVideoPlayer';
 import { DemoRequestForm } from '@/components/marketing/DemoRequestForm';
 import { FoundingMemberCounter } from '@/components/marketing/FoundingMemberCounter';
 import { loadSampleStoryManifest } from '@/lib/domain/sample-stories';
@@ -61,7 +62,6 @@ export default function MarketingHome({ params }: { params: { locale: string } }
   const brand = useTranslations('brand');
   const locale = params.locale;
   const heroImage = locale === 'ar' ? '/images/marketing/hero-ar.jpg' : '/images/marketing/hero-en.jpg';
-  const demoPoster = locale === 'ar' ? '/images/marketing/demo-poster-ar.jpg' : '/images/marketing/demo-poster-en.jpg';
   const sampleManifest = loadSampleStoryManifest();
 
   const whatsappHref = whatsappLink(t('topBar.whatsappMessage'));
@@ -135,7 +135,7 @@ export default function MarketingHome({ params }: { params: { locale: string } }
                 <Link href={`/${locale}/family/sign-up`}>
                   <Button size="lg">{t('hero.ctaPrimary')}</Button>
                 </Link>
-                <a href="#use-cases">
+                <a href="#demo-video">
                   <Button size="lg" variant="onBrandGhost">
                     {t('hero.ctaSecondary')}
                   </Button>
@@ -219,7 +219,7 @@ export default function MarketingHome({ params }: { params: { locale: string } }
         </div>
       </section>
 
-      <section className="mx-auto max-w-3xl px-6 pb-16">
+      <section id="demo-video" className="mx-auto max-w-3xl scroll-mt-20 px-6 pb-16">
         <div className="text-center">
           <h2 className="font-display text-2xl text-ink-900 md:text-3xl">{t('demoVideo.title')}</h2>
           <p className="mx-auto mt-3 max-w-2xl text-ink-600">{t('demoVideo.body')}</p>
@@ -228,19 +228,15 @@ export default function MarketingHome({ params }: { params: { locale: string } }
             docs/DECISIONS.md "Portrait tap-through demo videos replace the
             landscape scroll recordings". Capped narrow and given a dark
             rounded "phone frame" bezel so a 9:16 clip isn't stretched to
-            the old landscape section's full width. */}
-        <div className="mx-auto mt-8 w-full max-w-[320px]">
-          <div className="overflow-hidden rounded-[2.25rem] border-[6px] border-ink-50 bg-ink-50 shadow-card">
-            <video
-              className="aspect-[9/16] w-full rounded-[1.75rem] bg-[rgb(var(--color-bg))] object-cover"
-              src={locale === 'ar' ? '/videos/demo-ar.mp4' : '/videos/demo-en.mp4'}
-              poster={demoPoster}
-              controls
-              playsInline
-              preload="metadata"
-            />
-          </div>
-        </div>
+            the old landscape section's full width. A visitor can toggle
+            between the English and Arabic cut here regardless of the
+            page's own locale — see docs/DECISIONS.md "Demo video CTA +
+            bilingual toggle". */}
+        <DemoVideoPlayer
+          defaultLocale={locale === 'ar' ? 'ar' : 'en'}
+          enLabel={t('demoVideo.enLabel')}
+          arLabel={t('demoVideo.arLabel')}
+        />
       </section>
 
       <section className="mx-auto max-w-5xl px-6 pb-16">

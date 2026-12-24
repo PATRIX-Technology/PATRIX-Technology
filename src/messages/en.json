@@ -718,8 +718,8 @@
     "title": "Legal",
     "intro": "Ownly's Terms of Service, Privacy Policy, and UAE PDPL compliance statement. If you have questions about any of this, reach out on our {contact} page.",
     "contactLinkLabel": "Contact",
-    "lastUpdated": "Last updated: October 2026",
-    "entityNote": "Ownly is a brand operated by its founding team, currently completing incorporation as a licensed entity in Sharjah Media City (SHAMS) Free Zone, Sharjah, UAE. This page will be updated with the full registered legal name and trade license number once incorporation is complete.",
+    "lastUpdated": "Last updated: December 2026",
+    "entityNote": "Ownly is operated by its founding team under incorporation as a licensed entity in Sharjah Media City (SHAMS) Free Zone, Sharjah, UAE. The registered legal name and trade license number will be added here once incorporation is complete.",
     "tabs": {
       "tos": "Terms of Service",
       "privacy": "Privacy Policy",
@@ -747,30 +747,38 @@
         },
         {
           "heading": "5. Subscriptions and billing",
-          "body": "Paid plans are billed in AED or USD through our payment processor (Stripe). You can view your current plan and usage at any time from the Usage & Plan tab. You may cancel a subscription at any time; cancellation takes effect at the end of the current billing period."
+          "body": "Paid plans are billed in AED or USD through our payment processor (Stripe) on a recurring monthly or annual cycle, starting from your sign-up date and renewing automatically until cancelled. You can view your current plan, billing cycle, and usage at any time from the Usage & Plan tab. You may cancel a subscription at any time; cancellation takes effect at the end of the current billing period, and we don't provide prorated refunds for the unused portion of a billing period except where required by law. Refund and chargeback requests are reviewed against your original payment and our then-current refund policy; please contact us before raising a chargeback with your bank, as doing so first may result in the account being suspended pending resolution."
         },
         {
-          "heading": "6. Printed storybooks (custom products)",
+          "heading": "6. Partner & referral codes",
+          "body": "Entering a partner, nursery, or referral code at sign-up or checkout is optional, and applies only where it's entered correctly at that time — we don't guarantee retroactive attribution of a code to an account created without one. Any commission or benefit owed to a partner under a separate partner agreement is calculated on a net basis, after applicable discounts, refunds, and chargebacks, and is paid according to the terms of that partner agreement rather than these Terms."
+        },
+        {
+          "heading": "7. Printed storybooks (custom products)",
           "body": "A printed copy of your child's storybook is a separate, one-off, 100% prepaid purchase in AED or USD, placed only after the digital story is fully generated and approved. Because each copy is printed specifically for your child, once printing has begun your order cannot be cancelled, changed, or refunded, except where the item arrives damaged or defective, or as otherwise required by UAE consumer protection law. Estimated delivery timelines are provided at checkout and are not guaranteed; delays caused by our printing or shipping partners or by customs are outside our control. Because illustration quality depends in part on the reference photo you provide, we are not liable for how closely the printed illustration resembles your child if the uploaded photo was low-resolution, poorly lit, obscured, or otherwise of limited quality — the \"request a free regeneration\" option in Section 3 remains available before you place a print order, and we recommend using it if a page doesn't look right first."
         },
         {
-          "heading": "7. Acceptable use",
+          "heading": "8. Acceptable use",
           "body": "You agree to only submit photos and information you have the right and appropriate consent to use, and not to request story content that is unsafe, hateful, or inappropriate for children. We may suspend accounts that violate this."
         },
         {
-          "heading": "8. Termination",
+          "heading": "9. Termination",
           "body": "You may close your account at any time from Settings. We may suspend or terminate accounts for breach of these Terms. On termination, you have a reasonable window to export any approved stories before account data is deleted per our retention settings."
         },
         {
-          "heading": "9. Liability",
+          "heading": "10. Liability",
           "body": "To the extent permitted by UAE law, Ownly's total liability arising from your use of the platform is limited to the fees you paid in the three months preceding a claim. Nothing in these Terms excludes liability that cannot lawfully be excluded."
         },
         {
-          "heading": "10. Governing law",
+          "heading": "11. Governing law",
           "body": "These Terms are governed by the laws of the United Arab Emirates as applied in the Emirate of Dubai, without prejudice to any mandatory federal law."
         },
         {
-          "heading": "11. Changes to these Terms",
+          "heading": "12. Pre-launch and early access",
+          "body": "Ahead of our planned 2027 public launch, some features may be made available on an early-access basis to select partners and nurseries. Early-access features are provided as-is, may change or be withdrawn as we continue development, and their availability during early access doesn't guarantee they'll be included in the same form at general launch."
+        },
+        {
+          "heading": "13. Changes to these Terms",
           "body": "We may update these Terms from time to time. We'll update the \"Last updated\" date above, and will flag material changes more prominently in the app."
         }
       ]
@@ -796,15 +804,15 @@
         },
         {
           "heading": "5. Printed storybooks and shipping",
-          "body": "If you order a printed copy of a storybook, we share only what's needed to fulfil that order — the recipient's name, phone number, and delivery address, and the approved story file itself — with our printing and/or courier partner(s). We require these partners to use that information solely to produce and deliver your order, and not to store, sell, or otherwise use it for any other purpose (see our DPA_Schedule.md template in /contracts, required of every such partner before they receive any order data). We never share a child's reference photo with a printing or logistics partner — only the finished, already-illustrated storybook file."
+          "body": "If you order a printed copy of a storybook, we share only what's needed to fulfil that order — the recipient's name, phone number, and delivery address, and the approved story file itself — with our printing and/or courier partner(s). We require these partners to use that information solely to produce and deliver your order, and not to store, sell, or otherwise use it for any other purpose, under standard data processing terms required of every such partner before they receive any order data. We never share a child's reference photo with a printing or logistics partner — only the finished, already-illustrated storybook file."
         },
         {
           "heading": "6. Where your data is processed",
-          "body": "Our database, authentication, and file storage are hosted by Supabase in AWS's ap-southeast-1 region (Singapore); our application itself runs on Vercel's global edge network. This means all account, child, and story data is processed outside the UAE, not only the specific illustration requests sent to Google's Gemini API below. We only work with providers that maintain appropriate data protection safeguards, and this is one of the specific items flagged for formal legal review — see the \"UAE PDPL Compliance\" section below."
+          "body": "Our database, authentication, and file storage are hosted by Supabase in AWS's ap-southeast-1 region (Singapore); our application itself runs on Vercel's global edge network. This means all account, child, and story data is processed outside the UAE, not only the specific illustration requests sent to Google's Gemini API below. We only work with providers that maintain appropriate data protection safeguards — see the \"UAE PDPL Compliance\" section below for more on how these cross-border transfers are handled."
         },
         {
           "heading": "7. How long we keep it",
-          "body": "Organisations can configure a data retention period in Settings (730 days / 24 months by default); child and story data is scheduled for deletion once that period elapses. If you request deletion of your account, a child's record, or your data generally, we commit to completing that deletion within 30 days of a verified request, even if it falls before your organisation's configured retention period would otherwise trigger it — see \"Your rights\" below."
+          "body": "Organisations can configure a data retention period in Settings (730 days / 24 months by default); child and story data is scheduled for deletion once that period elapses. If you request deletion of your account, a child's record, or your data generally, we commit to completing that deletion within 30 days of a verified request, even if it falls before your organisation's configured retention period would otherwise trigger it. A reference photo submitted only to generate a complimentary or trial sample story (for example, a nursery pilot sample) is handled under that sample's own stated terms and deleted shortly after the sample story is delivered — separate from, and shorter than, the 730-day default that applies to a photo tied to an ongoing account. See \"Your rights\" below."
         },
         {
           "heading": "8. Your rights",
@@ -845,11 +853,11 @@
         },
         {
           "heading": "5. Cross-border data transfer",
-          "body": "Our core infrastructure (database, authentication, file storage) is hosted outside the UAE, in AWS's ap-southeast-1 (Singapore) region via Supabase — this applies to all account, child, and story data, not only AI processing. Generating story content additionally involves sending relevant data to Google's Gemini API, which may process it outside the UAE. If you order a printed storybook, your name, phone number, and delivery address are also shared with our printing/logistics partner, strictly bound by a data processing agreement (see /contracts/DPA_Schedule.md) to use that data only to fulfil your order. The specific legal basis for each of these transfers is under active review with qualified UAE counsel — see our Data Protection Impact Assessment for the current status."
+          "body": "Our core infrastructure (database, authentication, file storage) is hosted outside the UAE, in AWS's ap-southeast-1 (Singapore) region via Supabase — this applies to all account, child, and story data, not only AI processing. Generating story content additionally involves sending relevant data to Google's Gemini API, which may process it outside the UAE. If you order a printed storybook, your name, phone number, and delivery address are also shared with our printing/logistics partner, strictly bound by a data processing agreement to use that data only to fulfil your order. Each of these transfers is made under appropriate contractual and technical safeguards consistent with UAE PDPL requirements."
         },
         {
           "heading": "6. Data breach notification",
-          "body": "In the event of a data breach affecting your personal data, we will notify affected users and, where required by law, the relevant UAE data protection authority, without undue delay — our internal breach-response procedure targets notifying the authority no later than 72 hours after a breach is confirmed, pending confirmation of the exact UAE PDPL deadline with counsel."
+          "body": "In the event of a data breach affecting your personal data, we will notify affected users and, where required by law, the relevant UAE data protection authority, without undue delay, and in any case within the timeframe required under UAE PDPL — our breach-response procedure targets notifying the authority no later than 72 hours after a breach is confirmed."
         },
         {
           "heading": "7. Data protection contact",

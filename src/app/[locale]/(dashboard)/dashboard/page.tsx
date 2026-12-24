@@ -12,6 +12,7 @@ import { PartnerCodePrompt } from '@/components/dashboard/PartnerCodePrompt';
 import { FoundingMemberClaimCard } from '@/components/dashboard/FoundingMemberClaimCard';
 import { PlanClaimCard, type AlreadyClaimedPlan } from '@/components/dashboard/PlanClaimCard';
 import { getFoundingMemberStatusAction } from '@/lib/actions/founding-member';
+import { PARTNER_CODE_DISCOUNT_PERCENT } from '@/lib/domain/partner-code';
 import { flags } from '@/lib/flags';
 import type { TenantType } from '@/types/database';
 
@@ -38,6 +39,7 @@ export default async function DashboardOverviewPage({ params }: { params: { loca
           tenantName={context.tenantName}
           audience="family"
           locale={params.locale}
+          partnerCode={context.partnerCode}
         />
       </div>
     );
@@ -120,11 +122,13 @@ async function SamplesAndPlans({
   tenantName,
   audience,
   locale,
+  partnerCode,
 }: {
   tenantId: string;
   tenantName: string;
   audience: TenantType;
   locale: string;
+  partnerCode?: string | null;
 }) {
   const supabase = await createSupabaseServerClient();
   const t = await getTranslations('stories');
@@ -198,15 +202,20 @@ async function SamplesAndPlans({
     foundingMemberOk !== null &&
     !foundingMemberStoryCreated &&
     (foundingMemberAlreadyClaimed || foundingMemberOk.isOpen);
+  const hasPartnerCode = Boolean(partnerCode);
   // Pricing appears once their free story is actually used, or (if they
   // never claimed one at all) once the 20-spot cap is full -- a late
   // registrant with no free story ever available to them goes straight
-  // to pricing instead of waiting on a card they can't use.
+  // to pricing instead of waiting on a card they can't use. A tenant with
+  // a partner code also goes straight to pricing, even while Founding
+  // Member spots are still open, so entering a code on sign-up or from
+  // the dashboard prompt (PartnerCodePrompt) shows its discount right
+  // away rather than waiting behind the Founding Member flow.
   const showPlanClaimCard =
     foundingMemberOk !== null &&
-    (foundingMemberStoryCreated || (!foundingMemberOk.isOpen && !foundingMemberAlreadyClaimed));
+    (foundingMemberStoryCreated || (!foundingMemberOk.isOpen && !foundingMemberAlreadyClaimed) || hasPartnerCode);
   // Only a tenant who actually created their free Founding Member story
-  // earned the discount -- get_founding_member_status()'s discount_percent
+  // earned that discount -- get_founding_member_status()'s discount_percent
   // is the program's *configured* rate, returned unconditionally regardless
   // of is_open, so it must not be used as-is here. A late registrant who
   // falls into showPlanClaimCard via the "cap is full, never claimed"
@@ -215,9 +224,17 @@ async function SamplesAndPlans({
   // src/app/api/billing/checkout/route.ts) -- UNLESS the founder has set an
   // ad hoc special_discount_percent for this specific tenant from
   // /owner/subscriptions (adminSetSpecialDiscountAction), which takes
-  // precedence here exactly as it does at real Stripe checkout time.
+  // precedence here exactly as it does at real Stripe checkout time, or
+  // the tenant has a partner code on file, which gets the flat partner
+  // rate (PARTNER_CODE_DISCOUNT_PERCENT -- a stand-in until the real
+  // Partner Portal lets each partner's own rate be set). The two never
+  // stack: whichever discount is higher for this tenant is what shows.
   const planClaimDiscountPercent =
-    tenantRow?.special_discount_percent ?? (foundingMemberStoryCreated ? foundingMemberOk?.discountPercent ?? 0 : 0);
+    tenantRow?.special_discount_percent ??
+    Math.max(
+      hasPartnerCode ? PARTNER_CODE_DISCOUNT_PERCENT : 0,
+      foundingMemberStoryCreated ? foundingMemberOk?.discountPercent ?? 0 : 0,
+    );
 
   let familyPlanRows: Array<{
     key: string;

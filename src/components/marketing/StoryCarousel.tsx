@@ -90,7 +90,7 @@ export function StoryCarousel({
           <Image
             key={page.imageSrc}
             src={page.imageSrc}
-            alt=""
+            alt={page.caption || common('pageOf', { current: page.pageNumber, total: pages.length })}
             fill
             sizes="(max-width: 768px) 90vw, 360px"
             className="object-cover"

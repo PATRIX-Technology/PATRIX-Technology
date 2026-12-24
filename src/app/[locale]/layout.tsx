@@ -46,18 +46,28 @@ const descriptionByLocale: Record<string, string> = {
   ar: 'تنشئ أونلي قصصًا مصورة مخصصة تُعلّم الأطفال القيم والعادات — مصممة للحضانات والمدارس والعيادات وعلامات الأطفال التجارية.',
 };
 
+const BASE_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://ownlystories.com';
+
 export function generateMetadata({ params }: { params: { locale: string } }): Metadata {
   const locale = isLocale(params.locale) ? params.locale : 'en';
   const title = titleByLocale[locale];
   const description = descriptionByLocale[locale];
 
   return {
+    metadataBase: new URL(BASE_URL),
     title,
     description,
     manifest: '/manifest.webmanifest',
+    alternates: {
+      canonical: `/${locale}`,
+      languages: Object.fromEntries(locales.map((l) => [l, `/${l}`])),
+    },
     openGraph: {
       title,
       description,
+      type: 'website',
+      url: `/${locale}`,
+      siteName: 'Ownly',
       locale,
     },
     twitter: {

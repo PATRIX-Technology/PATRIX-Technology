@@ -64,6 +64,16 @@ const nextConfig = {
           { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' },
         ],
       },
+      {
+        // Static marketing/brand/icon assets under public/ -- these aren't
+        // content-hashed by filename (unlike /_next/static), so a week is
+        // long enough to help repeat visits without the risk of a
+        // genuinely "immutable" cache hiding a real asset swap. Matched by
+        // directory rather than extension, since Next's header-matching
+        // regex can't reliably key off a file extension.
+        source: '/:dir(images|videos|brand|icons)/:path*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=604800, stale-while-revalidate=86400' }],
+      },
     ];
   },
 };

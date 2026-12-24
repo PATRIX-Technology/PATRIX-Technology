@@ -66,8 +66,34 @@ export default function MarketingHome({ params }: { params: { locale: string } }
 
   const whatsappHref = whatsappLink(t('topBar.whatsappMessage'));
 
+  const structuredData = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Organization',
+        name: 'Ownly',
+        url: `https://ownlystories.com/${locale}`,
+        logo: 'https://ownlystories.com/brand/ownly-logo-mark.png',
+        sameAs: [TIKTOK_URL, INSTAGRAM_URL],
+      },
+      {
+        '@type': 'WebSite',
+        name: 'Ownly',
+        url: `https://ownlystories.com/${locale}`,
+        inLanguage: locale,
+      },
+    ],
+  };
+
   return (
     <main>
+      {/* JSON.stringify's own output has no literal "</" to worry about here
+          (no user-authored strings reach this object), but escaping it
+          anyway is what keeps this safe if that ever changes. */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }}
+      />
       <TopContactBar text={t('topBar.text')} whatsappCta={t('topBar.whatsappCta')} whatsappHref={whatsappHref} />
       <header className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-4 sm:gap-3 sm:px-6 sm:py-6">
         <div className="flex items-center gap-2 sm:gap-3">
@@ -151,7 +177,7 @@ export default function MarketingHome({ params }: { params: { locale: string } }
                     shows, instead of overlapping our own on-page copy. */}
                 <Image
                   src={heroImage}
-                  alt=""
+                  alt={t('hero.imageAlt')}
                   fill
                   sizes="(max-width: 768px) 70vw, 320px"
                   className="origin-top scale-125 object-cover object-top"
@@ -273,7 +299,7 @@ export default function MarketingHome({ params }: { params: { locale: string } }
                 <div className="relative aspect-[9/16] overflow-hidden rounded-[2rem] border border-ink-100 shadow-card">
                   <Image
                     src={heroImage}
-                    alt=""
+                    alt={t('hero.imageAlt')}
                     fill
                     sizes="(max-width: 768px) 80vw, 320px"
                     className="origin-top scale-125 object-cover object-top"

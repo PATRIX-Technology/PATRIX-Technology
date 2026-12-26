@@ -165,6 +165,75 @@ export async function listUnbatchedPartnerOrderSummaryAction(): Promise<
   return { summary: [...grouped.values()].sort((a, b) => a.oldest_unbatched_at.localeCompare(b.oldest_unbatched_at)) };
 }
 
+export interface PartnerOrderAdminDetailRow {
+  id: string;
+  partner_id: string;
+  tenant_id: string | null;
+  tenant_name: string | null;
+  order_type: 'subscription_new' | 'subscription_renewal' | 'single_story';
+  net_paid_amount_minor: number;
+  currency: string;
+  commission_rate: number;
+  commission_amount_minor: number;
+  payout_status: 'unbatched' | 'batched' | 'paid';
+  created_at: string;
+}
+
+/**
+ * Every order referred through any partner's code, newest first -- the
+ * owner-facing counterpart to getMyPartnerOrdersAction: via the same
+ * get_partner_orders_admin() RPC (0066), but unlike the partner's own
+ * view this one DOES resolve tenant_id -> tenant name, since the
+ * privacy guarantee (never let a PARTNER learn which tenant they
+ * referred) doesn't apply to the platform owner, who already has full
+ * tenant access everywhere else in the app.
+ */
+export async function listAllPartnerOrdersAction(): Promise<
+  { orders: PartnerOrderAdminDetailRow[] } | { error: string }
+> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc('get_partner_orders_admin');
+  if (error) return { error: errorMessage(error) };
+
+  const rows = (data ?? []) as Array<{
+    id: string;
+    partner_id: string;
+    tenant_id: string | null;
+    order_type: PartnerOrderAdminDetailRow['order_type'];
+    net_paid_amount_minor: number;
+    currency: string;
+    commission_rate: number;
+    commission_amount_minor: number;
+    payout_status: PartnerOrderAdminDetailRow['payout_status'];
+    created_at: string;
+  }>;
+
+  const tenantIds = [...new Set(rows.map((r) => r.tenant_id).filter((id): id is string => !!id))];
+  const tenantNames = new Map<string, string>();
+  if (tenantIds.length > 0) {
+    const { data: tenants } = await supabase.from('tenants').select('id, name').in('id', tenantIds);
+    for (const t of tenants ?? []) tenantNames.set(t.id, t.name);
+  }
+
+  const orders: PartnerOrderAdminDetailRow[] = rows
+    .map((r) => ({
+      id: r.id,
+      partner_id: r.partner_id,
+      tenant_id: r.tenant_id,
+      tenant_name: r.tenant_id ? tenantNames.get(r.tenant_id) ?? null : null,
+      order_type: r.order_type,
+      net_paid_amount_minor: r.net_paid_amount_minor,
+      currency: r.currency,
+      commission_rate: r.commission_rate,
+      commission_amount_minor: r.commission_amount_minor,
+      payout_status: r.payout_status,
+      created_at: r.created_at,
+    }))
+    .sort((a, b) => b.created_at.localeCompare(a.created_at));
+
+  return { orders };
+}
+
 export interface CreatePartnerPayoutBatchResult extends ActionResult {
   batchId?: string;
 }

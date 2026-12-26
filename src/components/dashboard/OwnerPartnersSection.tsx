@@ -8,12 +8,14 @@ import {
   listPartnersAction,
   setPartnerStatusAction,
   listUnbatchedPartnerOrderSummaryAction,
+  listAllPartnerOrdersAction,
   createPartnerPayoutBatchAction,
   listAllPartnerPayoutBatchesAction,
   confirmPartnerPayoutBatchAction,
   type PartnerApplicationRow,
   type PartnerRow,
   type UnbatchedPartnerOrderSummaryRow,
+  type PartnerOrderAdminDetailRow,
   type AllPartnerPayoutBatchRow,
 } from '@/lib/actions/owner-partners';
 import { Card, CardTitle } from '@/components/ui/Card';
@@ -37,20 +39,34 @@ function formatDate(value: string) {
  * component's own access is gated by the /owner/partners PAGE's
  * redirect, same convention as every other owner section.
  */
+function orderTypeLabel(type: PartnerOrderAdminDetailRow['order_type']) {
+  switch (type) {
+    case 'subscription_new':
+      return 'New subscription';
+    case 'subscription_renewal':
+      return 'Renewal';
+    case 'single_story':
+      return 'Single Story';
+  }
+}
+
 export function OwnerPartnersSection({
   initialApplications,
   initialPartners,
   initialUnbatchedSummary,
+  initialOrders,
   initialBatches,
 }: {
   initialApplications: PartnerApplicationRow[];
   initialPartners: PartnerRow[];
   initialUnbatchedSummary: UnbatchedPartnerOrderSummaryRow[];
+  initialOrders: PartnerOrderAdminDetailRow[];
   initialBatches: AllPartnerPayoutBatchRow[];
 }) {
   const [applications, setApplications] = useState(initialApplications);
   const [partners, setPartners] = useState(initialPartners);
   const [unbatchedSummary, setUnbatchedSummary] = useState(initialUnbatchedSummary);
+  const [orders, setOrders] = useState(initialOrders);
   const [batches, setBatches] = useState(initialBatches);
   const [referralCodeDrafts, setReferralCodeDrafts] = useState<Record<string, string>>({});
   const [confirmDrafts, setConfirmDrafts] = useState<Record<string, { reference: string; fee: string }>>({});
@@ -58,15 +74,17 @@ export function OwnerPartnersSection({
   const [isPending, startTransition] = useTransition();
 
   async function refreshAll() {
-    const [apps, parts, summary, allBatches] = await Promise.all([
+    const [apps, parts, summary, allOrders, allBatches] = await Promise.all([
       listPartnerApplicationsAction(),
       listPartnersAction(),
       listUnbatchedPartnerOrderSummaryAction(),
+      listAllPartnerOrdersAction(),
       listAllPartnerPayoutBatchesAction(),
     ]);
     if ('applications' in apps) setApplications(apps.applications);
     if ('partners' in parts) setPartners(parts.partners);
     if ('summary' in summary) setUnbatchedSummary(summary.summary);
+    if ('orders' in allOrders) setOrders(allOrders.orders);
     if ('batches' in allBatches) setBatches(allBatches.batches);
   }
 
@@ -223,6 +241,65 @@ export function OwnerPartnersSection({
                       >
                         {p.status === 'active' ? 'Pause' : 'Reactivate'}
                       </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+
+      <Card>
+        <CardTitle>Referred orders ({orders.length})</CardTitle>
+        <p className="mt-2 text-sm text-ink-500">
+          Every order placed through a partner&apos;s referral code -- an actual paid subscription or Single
+          Story purchase, not just a signup. A partner&apos;s own dashboard shows the same orders without the
+          customer column, since partners are never told who they referred.
+        </p>
+        {orders.length === 0 && <p className="mt-3 text-sm text-ink-500">No referred orders yet.</p>}
+        {orders.length > 0 && (
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full min-w-[820px] text-sm">
+              <thead>
+                <tr className="border-b border-[rgb(var(--color-border))] text-left text-xs uppercase tracking-wide text-ink-500">
+                  <th className="py-2 pe-4">Date</th>
+                  <th className="py-2 pe-4">Partner</th>
+                  <th className="py-2 pe-4">Customer</th>
+                  <th className="py-2 pe-4">Type</th>
+                  <th className="py-2 pe-4">Net paid</th>
+                  <th className="py-2 pe-4">Commission</th>
+                  <th className="py-2 pe-4">Payout</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[rgb(var(--color-border))]">
+                {orders.map((order) => (
+                  <tr key={order.id}>
+                    <td className="py-3 pe-4 text-ink-600">{formatDate(order.created_at)}</td>
+                    <td className="py-3 pe-4 text-ink-700">
+                      {partners.find((p) => p.id === order.partner_id)?.username ?? order.partner_id}
+                    </td>
+                    <td className="py-3 pe-4 text-ink-700">{order.tenant_name ?? '—'}</td>
+                    <td className="py-3 pe-4 text-ink-600">{orderTypeLabel(order.order_type)}</td>
+                    <td className="py-3 pe-4 text-ink-600">
+                      {formatMoney(order.net_paid_amount_minor, order.currency)}
+                    </td>
+                    <td className="py-3 pe-4 font-medium text-ink-800">
+                      {formatMoney(order.commission_amount_minor, order.currency)}{' '}
+                      <span className="text-xs text-ink-400">({(order.commission_rate * 100).toFixed(0)}%)</span>
+                    </td>
+                    <td className="py-3 pe-4">
+                      <Badge
+                        tone={
+                          order.payout_status === 'paid'
+                            ? 'success'
+                            : order.payout_status === 'batched'
+                              ? 'info'
+                              : 'neutral'
+                        }
+                      >
+                        {order.payout_status}
+                      </Badge>
                     </td>
                   </tr>
                 ))}

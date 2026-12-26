@@ -11,6 +11,7 @@ import {
   listAllPartnerOrdersAction,
   listAllPartnerPayoutBatchesAction,
 } from '@/lib/actions/owner-partners';
+import { getPlatformFinanceConfigAction } from '@/lib/actions/owner-finance';
 
 export default async function OwnerPartnersPage({ params }: { params: { locale: string } }) {
   const supabase = await createSupabaseServerClient();
@@ -32,11 +33,12 @@ export default async function OwnerPartnersPage({ params }: { params: { locale: 
     redirect(`/${params.locale}/owner/mfa-challenge`);
   }
 
-  const [applications, partners, orders, batches] = await Promise.all([
+  const [applications, partners, orders, batches, financeConfig] = await Promise.all([
     listPartnerApplicationsAction(),
     listPartnersAction(),
     listAllPartnerOrdersAction(),
     listAllPartnerPayoutBatchesAction(),
+    getPlatformFinanceConfigAction(),
   ]);
 
   return (
@@ -53,6 +55,7 @@ export default async function OwnerPartnersPage({ params }: { params: { locale: 
         initialPartners={'partners' in partners ? partners.partners : []}
         initialOrders={'orders' in orders ? orders.orders : []}
         initialBatches={'batches' in batches ? batches.batches : []}
+        minPayoutAedMinor={'config' in financeConfig ? financeConfig.config.min_payout_aed_minor : 18400}
       />
 
       <OwnerPartnerCodesSection />

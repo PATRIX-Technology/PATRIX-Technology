@@ -7740,3 +7740,60 @@ Two small, founder-requested polish changes, both applied everywhere the pattern
 **Deliberately scoped to this one section.** The sample-story carousel immediately below (`sampleStories`) keeps its existing, separately-decided behavior of showing only the visitor's current-locale story (see "Real sample stories generated for the landing/home page carousel" above) — that decision wasn't touched or reconsidered here. This demo-video section is the one place a visitor can compare both languages without leaving the page.
 
 **Verified.** `tsc`, `eslint`, `en.json`/`ar.json` key-set parity (all keys match 1:1), a full production build, and a live Playwright check against `next start` (not `next dev`, per this codebase's CSP rule) on both `/en` and `/ar`: clicking "See how it works" scrolls to the demo section (confirmed via `scrollY` and the section's bounding box, not just that the click didn't error); the toggle defaults to the page's own locale and `aria-current` marks the active one; clicking the other language swaps the `<video src>` and poster correctly (screenshotted both states); the full unit suite still shows 218 passed, 0 regressions.
+
+## Partner (referral commission) agreement template added, plus a minimum-payout filter on "Payable this month"
+
+Founder asked for the future Partner Program contract to cover the $50
+minimum payout threshold, the hold period, and refund/chargeback handling
+("keep in mind"), alongside a product request to only show a partner in
+the owner portal's "Payable this month" once they actually clear that
+threshold. Added `contracts/Partner_Agreement.md` now rather than leaving
+it purely as a note — same stance as `Logistics_Agreement.md`/
+`DPA_Schedule.md`: a draft template, bracketed fields, explicitly marked
+as requiring UAE counsel review before anyone signs it, describing the
+commission terms the product already enforces (12%/6% rates, the
+fully-completed-calendar-month hold, the USD 50 / AED 184 minimum payout,
+the fixed AED/USD peg) rather than inventing new terms. Clause 5
+(refunds/chargebacks) documents a policy the codebase does not currently
+enforce automatically — there is no webhook handling for
+`charge.refunded`/disputes against `partner_orders`, so a refund today
+would not claw back already-paid commission on its own; flagged as
+`docs/NEEDS_FROM_ME.md` item 13 alongside the contract.
+
+On the product side: `OwnerPartnersSection.tsx`'s "Payable this month"
+card now filters `payableByPartner` to rows whose combined commission (at
+the same fixed AED/USD peg `create_partner_payout_batch`, 0070, uses)
+meets `platform_finance_config.min_payout_aed_minor` — previously it
+listed every partner with any unbatched, hold-period-cleared commission,
+even an amount too small for "Create payout batch" to actually accept,
+which was misleading. `minPayoutAedMinor` is now a prop fetched server-
+side in `/owner/partners/page.tsx` via the existing
+`getPlatformFinanceConfigAction` (owner-finance.ts). Also fixed a
+contrast bug in the partner detail modal's "Payable this month" stat
+tile: `bg-saffron-100` (a pale, light-ramp swatch, `#faebc4`) was paired
+with `text-ink-900`, which is pale/near-white by design in this
+dark-first `ink` ramp (see tailwind.config.ts's inverted-ramp comment) —
+on screen that read as near-invisible light text on a near-light
+background. Replaced with the same dark `bg-ink-100` surface every other
+stat tile in the app uses, plus a `border-saffron-500` accent so it still
+reads as the highlighted stat.
+
+Added 5 more backdated (last-month) demo `partner_orders` rows for the
+existing demo partner (mirrored into `platform_order_ledger` too, same
+`on conflict (dedupe_key) do nothing` backfill pattern as before) so the
+demo partner's payable commission (AED 228.00 total) actually clears the
+AED 184 minimum — previously it sat at AED 33.42, below the threshold, so
+"Create payout batch" would have failed if clicked; verified it now
+succeeds via a rolled-back `create_partner_payout_batch(...)` call before
+relying on it.
+
+Also added a partner filter to "Partner code tracking"
+(`OwnerPartnerCodesSection.tsx`), split into a server component (fetches
+`get_partner_code_signups()` rows + the partners list) and a new client
+component `OwnerPartnerCodesClient.tsx` (grouping + the filter dropdown)
+so the owner can jump straight to one partner's attributed signups
+instead of scrolling every code's table. The filter matches a selected
+partner's `referral_code` case-insensitively against the free-text
+`partner_code` column; anything that doesn't match a known partner still
+shows under "All codes", since that column was never validated against
+the partners list to begin with.

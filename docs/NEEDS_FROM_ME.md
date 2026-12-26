@@ -395,6 +395,19 @@ program replaces gifting".
     placeholders too — set them against your actual vendor cost once you
     have a quote, not before.
 
+13. **Have a UAE lawyer review and have each partner sign
+    `contracts/Partner_Agreement.md`** before relying on the Partner
+    Program commercially at any real volume. It's a ready-to-send draft
+    (same stance as `Logistics_Agreement.md`) covering the commission
+    rates, the $50/AED 184 minimum payout, the hold period, and what
+    happens on a refund or chargeback — but that refund clause is
+    currently a *paper* policy only: there is no webhook handling for
+    `charge.refunded`/a dispute against `partner_orders`, so if a
+    customer is refunded after a partner was already paid commission on
+    that order, nothing claws it back automatically today. Tell me if
+    you want that automated (deduct from the partner's next payout
+    batch) before this goes live with real partners and real money.
+
 ---
 
 Nothing above blocks the rest of the product from working. Everything

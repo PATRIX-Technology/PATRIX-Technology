@@ -271,3 +271,324 @@ export async function disburseSadaqahAction(
   if (error) return { error: errorMessage(error) };
   return { disbursedCount: data as number };
 }
+
+export interface MonthlyExpenseTemplateRow {
+  id: string;
+  category: string;
+  default_amount_minor: number;
+  currency: string;
+  is_variable: boolean;
+  active: boolean;
+  note: string | null;
+}
+
+export async function listMonthlyExpenseTemplatesAction(): Promise<
+  { templates: MonthlyExpenseTemplateRow[] } | { error: string }
+> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from('monthly_expense_templates')
+    .select('id, category, default_amount_minor, currency, is_variable, active, note')
+    .order('category');
+  if (error) return { error: errorMessage(error) };
+  return { templates: (data ?? []) as MonthlyExpenseTemplateRow[] };
+}
+
+export async function updateMonthlyExpenseTemplateAction(
+  id: string,
+  input: Partial<Pick<MonthlyExpenseTemplateRow, 'default_amount_minor' | 'currency' | 'is_variable' | 'active'>>,
+): Promise<ActionResult> {
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.from('monthly_expense_templates').update(input).eq('id', id);
+  if (error) return { error: errorMessage(error) };
+  return {};
+}
+
+/**
+ * For a given month, ensures every active template has a matching
+ * owner_expenses row (same category + expense_month) -- inserts the
+ * template's default amount only when that category has no row yet
+ * for this month; never touches or overwrites a row that's already
+ * there, so an owner's edit for that month always wins over the
+ * template from then on. Safe to call repeatedly.
+ */
+export async function applyMonthlyExpenseTemplatesAction(monthStartStr: string): Promise<ActionResult> {
+  const supabase = await createSupabaseServerClient();
+  const { data: templates, error: templatesError } = await supabase
+    .from('monthly_expense_templates')
+    .select('category, default_amount_minor, currency')
+    .eq('active', true);
+  if (templatesError) return { error: errorMessage(templatesError) };
+
+  const { data: existing, error: existingError } = await supabase
+    .from('owner_expenses')
+    .select('category')
+    .eq('expense_month', monthStartStr);
+  if (existingError) return { error: errorMessage(existingError) };
+  const existingCategories = new Set((existing ?? []).map((e) => e.category));
+
+  const toInsert = (templates ?? [])
+    .filter((t) => !existingCategories.has(t.category))
+    .map((t) => ({
+      category: t.category,
+      amount_minor: t.default_amount_minor,
+      currency: t.currency,
+      expense_month: monthStartStr,
+      note: 'Auto-applied from a recurring expense template.',
+    }));
+  if (toInsert.length === 0) return {};
+
+  const { error: insertError } = await supabase.from('owner_expenses').insert(toInsert);
+  if (insertError) return { error: errorMessage(insertError) };
+  return {};
+}
+
+export interface MonthlyRevenueEntryRow {
+  id: string;
+  month: string;
+  amount_minor: number;
+  currency: string;
+  source_label: string;
+  note: string | null;
+}
+
+export async function listMonthlyRevenueEntriesAction(): Promise<
+  { entries: MonthlyRevenueEntryRow[] } | { error: string }
+> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from('monthly_revenue_entries')
+    .select('id, month, amount_minor, currency, source_label, note')
+    .order('month', { ascending: false });
+  if (error) return { error: errorMessage(error) };
+  return { entries: (data ?? []) as MonthlyRevenueEntryRow[] };
+}
+
+export interface AddMonthlyRevenueEntryInput {
+  month: string;
+  amountMinor: number;
+  currency: string;
+  sourceLabel: string;
+  note?: string;
+}
+
+export async function addMonthlyRevenueEntryAction(input: AddMonthlyRevenueEntryInput): Promise<ActionResult> {
+  if (!input.sourceLabel.trim()) return { error: 'Enter a source for this revenue.' };
+  if (!Number.isFinite(input.amountMinor) || input.amountMinor <= 0) return { error: 'Enter a valid amount.' };
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.from('monthly_revenue_entries').insert({
+    month: input.month,
+    amount_minor: Math.round(input.amountMinor),
+    currency: input.currency,
+    source_label: input.sourceLabel.trim(),
+    note: input.note?.trim() || null,
+  });
+  if (error) return { error: errorMessage(error) };
+  return {};
+}
+
+export async function deleteMonthlyRevenueEntryAction(id: string): Promise<ActionResult> {
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.from('monthly_revenue_entries').delete().eq('id', id);
+  if (error) return { error: errorMessage(error) };
+  return {};
+}
+
+export interface MonthlyPnlReportRow {
+  monthStart: string;
+  revenueByCurrency: Record<string, number>;
+  fixedCosts: { category: string; amount_minor: number; currency: string }[];
+  variableCosts: { category: string; amount_minor: number; currency: string }[];
+  otherCosts: { category: string; amount_minor: number; currency: string }[];
+  partnerCommissionByCurrency: Record<string, number>;
+  sadaqahAccruedByCurrency: Record<string, number>;
+  sadaqahDisbursedByCurrency: Record<string, number>;
+  totalRevenueAedMinor: number;
+  totalRevenueUsdMinor: number;
+  totalFixedAedMinor: number;
+  totalFixedUsdMinor: number;
+  /** Variable template lines (ads, Stripe fees) + any uncategorized
+   * owner_expenses row + partner commission, combined. */
+  totalVariableAedMinor: number;
+  totalVariableUsdMinor: number;
+  operatingProfitAedMinor: number;
+  operatingProfitUsdMinor: number;
+  sadaqahDisbursedAedMinor: number;
+  sadaqahDisbursedUsdMinor: number;
+  /** Operating profit minus Sadaqah actually disbursed this month --
+   * real cash that left, unlike the Zakah estimate (never a ledger
+   * entry, never subtracted here -- see getPlatformFinanceConfigAction). */
+  finalNetRetainedAedMinor: number;
+  finalNetRetainedUsdMinor: number;
+}
+
+async function computeMonthlyPnlReport(
+  supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>,
+  monthStart: Date,
+): Promise<MonthlyPnlReportRow> {
+  const nextMonthStart = new Date(Date.UTC(monthStart.getUTCFullYear(), monthStart.getUTCMonth() + 1, 1));
+  const monthStartStr = monthStart.toISOString().slice(0, 10);
+  const nextMonthStartStr = nextMonthStart.toISOString().slice(0, 10);
+
+  const [{ data: orders }, { data: manualRevenue }, { data: expenses }, { data: templates }, { data: sadaqah }] =
+    await Promise.all([
+      supabase
+        .from('platform_order_ledger')
+        .select('net_paid_amount_minor, currency, partner_id, commission_amount_minor')
+        .gte('created_at', monthStart.toISOString())
+        .lt('created_at', nextMonthStart.toISOString()),
+      supabase.from('monthly_revenue_entries').select('amount_minor, currency').eq('month', monthStartStr),
+      supabase
+        .from('owner_expenses')
+        .select('category, amount_minor, currency')
+        .gte('expense_month', monthStartStr)
+        .lt('expense_month', nextMonthStartStr),
+      supabase.from('monthly_expense_templates').select('category, is_variable'),
+      supabase.from('sadaqah_ledger').select('amount_minor, currency, status, created_at, disbursed_at'),
+    ]);
+
+  const revenueByCurrency: Record<string, number> = {};
+  const partnerCommissionByCurrency: Record<string, number> = {};
+  for (const o of orders ?? []) {
+    revenueByCurrency[o.currency] = (revenueByCurrency[o.currency] ?? 0) + o.net_paid_amount_minor;
+    if (o.partner_id && o.commission_amount_minor != null) {
+      partnerCommissionByCurrency[o.currency] = (partnerCommissionByCurrency[o.currency] ?? 0) + o.commission_amount_minor;
+    }
+  }
+  for (const r of manualRevenue ?? []) {
+    revenueByCurrency[r.currency] = (revenueByCurrency[r.currency] ?? 0) + r.amount_minor;
+  }
+
+  const variableCategorySet = new Set((templates ?? []).filter((t) => t.is_variable).map((t) => t.category));
+  const fixedCategorySet = new Set((templates ?? []).filter((t) => !t.is_variable).map((t) => t.category));
+
+  const fixedCosts: { category: string; amount_minor: number; currency: string }[] = [];
+  const variableCosts: { category: string; amount_minor: number; currency: string }[] = [];
+  const otherCosts: { category: string; amount_minor: number; currency: string }[] = [];
+  for (const e of expenses ?? []) {
+    const row = { category: e.category, amount_minor: e.amount_minor, currency: e.currency };
+    if (fixedCategorySet.has(e.category)) fixedCosts.push(row);
+    else if (variableCategorySet.has(e.category)) variableCosts.push(row);
+    else otherCosts.push(row);
+  }
+
+  const sadaqahAccruedByCurrency: Record<string, number> = {};
+  const sadaqahDisbursedByCurrency: Record<string, number> = {};
+  for (const s of sadaqah ?? []) {
+    if (s.created_at >= monthStart.toISOString() && s.created_at < nextMonthStart.toISOString()) {
+      sadaqahAccruedByCurrency[s.currency] = (sadaqahAccruedByCurrency[s.currency] ?? 0) + s.amount_minor;
+    }
+    if (
+      s.status === 'disbursed' &&
+      s.disbursed_at &&
+      s.disbursed_at >= monthStart.toISOString() &&
+      s.disbursed_at < nextMonthStart.toISOString()
+    ) {
+      sadaqahDisbursedByCurrency[s.currency] = (sadaqahDisbursedByCurrency[s.currency] ?? 0) + s.amount_minor;
+    }
+  }
+
+  const fixedByCurrency: Record<string, number> = {};
+  for (const f of fixedCosts) fixedByCurrency[f.currency] = (fixedByCurrency[f.currency] ?? 0) + f.amount_minor;
+  const variableByCurrency: Record<string, number> = {};
+  for (const v of [...variableCosts, ...otherCosts]) {
+    variableByCurrency[v.currency] = (variableByCurrency[v.currency] ?? 0) + v.amount_minor;
+  }
+  for (const [currency, minor] of Object.entries(partnerCommissionByCurrency)) {
+    variableByCurrency[currency] = (variableByCurrency[currency] ?? 0) + minor;
+  }
+
+  const totalRevenueAedMinor = combineIntoCurrency(revenueByCurrency, 'AED');
+  const totalRevenueUsdMinor = combineIntoCurrency(revenueByCurrency, 'USD');
+  const totalFixedAedMinor = combineIntoCurrency(fixedByCurrency, 'AED');
+  const totalFixedUsdMinor = combineIntoCurrency(fixedByCurrency, 'USD');
+  const totalVariableAedMinor = combineIntoCurrency(variableByCurrency, 'AED');
+  const totalVariableUsdMinor = combineIntoCurrency(variableByCurrency, 'USD');
+  const operatingProfitAedMinor = totalRevenueAedMinor - totalFixedAedMinor - totalVariableAedMinor;
+  const operatingProfitUsdMinor = totalRevenueUsdMinor - totalFixedUsdMinor - totalVariableUsdMinor;
+  const sadaqahDisbursedAedMinor = combineIntoCurrency(sadaqahDisbursedByCurrency, 'AED');
+  const sadaqahDisbursedUsdMinor = combineIntoCurrency(sadaqahDisbursedByCurrency, 'USD');
+
+  return {
+    monthStart: monthStartStr,
+    revenueByCurrency,
+    fixedCosts,
+    variableCosts,
+    otherCosts,
+    partnerCommissionByCurrency,
+    sadaqahAccruedByCurrency,
+    sadaqahDisbursedByCurrency,
+    totalRevenueAedMinor,
+    totalRevenueUsdMinor,
+    totalFixedAedMinor,
+    totalFixedUsdMinor,
+    totalVariableAedMinor,
+    totalVariableUsdMinor,
+    operatingProfitAedMinor,
+    operatingProfitUsdMinor,
+    sadaqahDisbursedAedMinor,
+    sadaqahDisbursedUsdMinor,
+    finalNetRetainedAedMinor: operatingProfitAedMinor - sadaqahDisbursedAedMinor,
+    finalNetRetainedUsdMinor: operatingProfitUsdMinor - sadaqahDisbursedUsdMinor,
+  };
+}
+
+export async function getMonthlyPnlReportAction(
+  monthStartStr: string,
+): Promise<{ report: MonthlyPnlReportRow } | { error: string }> {
+  const supabase = await createSupabaseServerClient();
+  const monthStart = new Date(`${monthStartStr}T00:00:00.000Z`);
+  if (Number.isNaN(monthStart.getTime())) return { error: 'Invalid month.' };
+  const report = await computeMonthlyPnlReport(supabase, monthStart);
+  return { report };
+}
+
+export interface QuarterlyPnlReportRow {
+  year: number;
+  quarter: 1 | 2 | 3 | 4;
+  months: MonthlyPnlReportRow[];
+  totalRevenueAedMinor: number;
+  totalRevenueUsdMinor: number;
+  totalFixedAedMinor: number;
+  totalFixedUsdMinor: number;
+  totalVariableAedMinor: number;
+  totalVariableUsdMinor: number;
+  operatingProfitAedMinor: number;
+  operatingProfitUsdMinor: number;
+  sadaqahDisbursedAedMinor: number;
+  sadaqahDisbursedUsdMinor: number;
+  finalNetRetainedAedMinor: number;
+  finalNetRetainedUsdMinor: number;
+}
+
+export async function getQuarterlyPnlReportAction(
+  year: number,
+  quarter: 1 | 2 | 3 | 4,
+): Promise<{ report: QuarterlyPnlReportRow } | { error: string }> {
+  const supabase = await createSupabaseServerClient();
+  const startMonthIndex = (quarter - 1) * 3;
+  const months = await Promise.all(
+    [0, 1, 2].map((i) => computeMonthlyPnlReport(supabase, new Date(Date.UTC(year, startMonthIndex + i, 1)))),
+  );
+  const sum = (key: keyof MonthlyPnlReportRow) => months.reduce((total, m) => total + (m[key] as number), 0);
+
+  return {
+    report: {
+      year,
+      quarter,
+      months,
+      totalRevenueAedMinor: sum('totalRevenueAedMinor'),
+      totalRevenueUsdMinor: sum('totalRevenueUsdMinor'),
+      totalFixedAedMinor: sum('totalFixedAedMinor'),
+      totalFixedUsdMinor: sum('totalFixedUsdMinor'),
+      totalVariableAedMinor: sum('totalVariableAedMinor'),
+      totalVariableUsdMinor: sum('totalVariableUsdMinor'),
+      operatingProfitAedMinor: sum('operatingProfitAedMinor'),
+      operatingProfitUsdMinor: sum('operatingProfitUsdMinor'),
+      sadaqahDisbursedAedMinor: sum('sadaqahDisbursedAedMinor'),
+      sadaqahDisbursedUsdMinor: sum('sadaqahDisbursedUsdMinor'),
+      finalNetRetainedAedMinor: sum('finalNetRetainedAedMinor'),
+      finalNetRetainedUsdMinor: sum('finalNetRetainedUsdMinor'),
+    },
+  };
+}

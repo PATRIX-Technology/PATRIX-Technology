@@ -12,12 +12,16 @@ import {
   type SadaqahLedgerRow,
   type MonthlyPnlSummary,
   type AllOrderRow,
+  type MonthlyPnlReportRow,
+  type MonthlyExpenseTemplateRow,
+  type MonthlyRevenueEntryRow,
 } from '@/lib/actions/owner-finance';
 import { computeZakahEstimateMinor } from '@/lib/domain/owner-finance';
 import { Card, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { TextField, Label } from '@/components/ui/Input';
+import { OwnerPnlReportTab } from './OwnerPnlReportTab';
 
 function money(minor: number, currency: string) {
   return `${currency} ${(minor / 100).toFixed(2)}`;
@@ -60,18 +64,27 @@ export function OwnerFinanceSection({
   initialSadaqah,
   initialPnl,
   initialAllOrders,
+  initialReportMonth,
+  initialMonthlyReport,
+  initialMonthlyExpenseTemplates,
+  initialMonthlyRevenueEntries,
 }: {
   initialConfig: PlatformFinanceConfig;
   initialExpenses: OwnerExpenseRow[];
   initialSadaqah: SadaqahLedgerRow[];
   initialPnl: MonthlyPnlSummary | null;
   initialAllOrders: AllOrderRow[];
+  initialReportMonth: string;
+  initialMonthlyReport: MonthlyPnlReportRow | null;
+  initialMonthlyExpenseTemplates: MonthlyExpenseTemplateRow[];
+  initialMonthlyRevenueEntries: MonthlyRevenueEntryRow[];
 }) {
   const [config, setConfig] = useState(initialConfig);
   const [expenses, setExpenses] = useState(initialExpenses);
   const [sadaqah, setSadaqah] = useState(initialSadaqah);
   const [pnl, setPnl] = useState(initialPnl);
   const [allOrders] = useState(initialAllOrders);
+  const [activeTab, setActiveTab] = useState<'overview' | 'report'>('overview');
   const [message, setMessage] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -203,6 +216,38 @@ export function OwnerFinanceSection({
         </p>
       )}
 
+      <div className="flex gap-2 border-b border-[rgb(var(--color-border))]">
+        <button
+          type="button"
+          onClick={() => setActiveTab('overview')}
+          className={`px-4 py-2 text-sm font-medium ${
+            activeTab === 'overview' ? 'border-b-2 border-saffron-600 text-ink-900' : 'text-ink-500'
+          }`}
+        >
+          Overview
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('report')}
+          className={`px-4 py-2 text-sm font-medium ${
+            activeTab === 'report' ? 'border-b-2 border-saffron-600 text-ink-900' : 'text-ink-500'
+          }`}
+        >
+          P&amp;L Report
+        </button>
+      </div>
+
+      {activeTab === 'report' && (
+        <OwnerPnlReportTab
+          initialMonth={initialReportMonth}
+          initialReport={initialMonthlyReport}
+          initialTemplates={initialMonthlyExpenseTemplates}
+          initialRevenueEntries={initialMonthlyRevenueEntries}
+        />
+      )}
+
+      {activeTab === 'overview' && (
+      <>
       <Card>
         <CardTitle>This month&apos;s profit</CardTitle>
         {!pnl && <p className="mt-3 text-sm text-coral-600">Could not load this month&apos;s figures.</p>}
@@ -534,6 +579,8 @@ export function OwnerFinanceSection({
           {expenses.length === 0 && <p className="mt-3 text-sm text-ink-500">No expenses logged yet.</p>}
         </div>
       </Card>
+      </>
+      )}
     </div>
   );
 }

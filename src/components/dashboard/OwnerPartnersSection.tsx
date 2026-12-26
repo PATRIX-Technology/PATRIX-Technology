@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/Input';
 import { useToast } from '@/components/ui/Toast';
 import { Modal } from '@/components/ui/Modal';
+import { AED_PER_USD } from '@/lib/domain/partner-commission';
 
 function formatMoney(minor: number, currency: string) {
   return `${currency} ${(minor / 100).toFixed(2)}`;
@@ -122,6 +123,18 @@ function groupOrdersByPartner(list: PartnerOrderAdminDetailRow[]): PartnerOrderG
   return [...map.values()].sort((a, b) => a.oldest_at.localeCompare(b.oldest_at));
 }
 
+/** Combines a payable group's per-currency commission into one AED
+ * total at the fixed peg -- same rule create_partner_payout_batch
+ * (0070) and the owner's minimum-payout threshold both use, so this
+ * mirrors whether the RPC would actually accept a batch for this group. */
+function combineToAedMinor(byCurrency: PartnerOrderGroup['by_currency']): number {
+  let total = 0;
+  for (const [currency, v] of Object.entries(byCurrency)) {
+    total += currency === 'USD' ? v.commission_minor * AED_PER_USD : v.commission_minor;
+  }
+  return Math.round(total);
+}
+
 function orderTypeLabel(type: PartnerOrderAdminDetailRow['order_type']) {
   switch (type) {
     case 'subscription_new':
@@ -138,11 +151,13 @@ export function OwnerPartnersSection({
   initialPartners,
   initialOrders,
   initialBatches,
+  minPayoutAedMinor,
 }: {
   initialApplications: PartnerApplicationRow[];
   initialPartners: PartnerRow[];
   initialOrders: PartnerOrderAdminDetailRow[];
   initialBatches: AllPartnerPayoutBatchRow[];
+  minPayoutAedMinor: number;
 }) {
   const [applications, setApplications] = useState(initialApplications);
   const [partners, setPartners] = useState(initialPartners);
@@ -287,7 +302,9 @@ export function OwnerPartnersSection({
 
   const monthCutoff = startOfCurrentMonthUtc();
   const unbatchedOrders = orders.filter((o) => o.payout_status === 'unbatched');
-  const payableByPartner = groupOrdersByPartner(unbatchedOrders.filter((o) => new Date(o.created_at) < monthCutoff));
+  const payableByPartner = groupOrdersByPartner(
+    unbatchedOrders.filter((o) => new Date(o.created_at) < monthCutoff),
+  ).filter((row) => combineToAedMinor(row.by_currency) >= minPayoutAedMinor);
   const accruingByPartner = groupOrdersByPartner(unbatchedOrders.filter((o) => new Date(o.created_at) >= monthCutoff));
 
   return (
@@ -500,13 +517,14 @@ export function OwnerPartnersSection({
       <Card>
         <CardTitle>Payable this month ({payableByPartner.length})</CardTitle>
         <p className="mt-2 text-sm text-ink-500">
-          Commission from every fully completed calendar month that hasn&apos;t been batched yet -- this is what
-          you can actually pay out right now. A batch combines every currency into one total, converting at the
-          fixed AED/USD peg (1 USD = 3.6725 AED), so there&apos;s a single number to wire per partner.
+          Commission from every fully completed calendar month that hasn&apos;t been batched yet, and only once it
+          clears the minimum payout threshold ({formatMoney(minPayoutAedMinor, 'AED')} or the USD equivalent) --
+          every partner shown here is ready for &quot;Create payout batch&quot; to succeed right now. A batch
+          combines every currency into one total, converting at the fixed AED/USD peg (1 USD = 3.6725 AED).
         </p>
         {payableByPartner.length === 0 && (
           <p className="mt-3 text-sm text-ink-500">
-            Nothing payable yet -- see &quot;Accruing, not yet payable&quot; below.
+            Nothing above the payout minimum yet -- see &quot;Accruing, not yet payable&quot; below.
           </p>
         )}
         {payableByPartner.length > 0 && (
@@ -728,7 +746,7 @@ export function OwnerPartnersSection({
                 {Object.keys(payableNow).length > 0 && (
                   <div className="mt-2 flex flex-wrap gap-3">
                     {Object.entries(payableNow).map(([currency, v]) => (
-                      <div key={currency} className="rounded-lg bg-saffron-100 px-4 py-2">
+                      <div key={currency} className="rounded-lg border-2 border-saffron-500 bg-ink-100 px-4 py-2">
                         <p className="text-2xl font-semibold text-ink-900">{formatMoney(v.commission_minor, currency)}</p>
                         <p className="text-xs text-ink-500">
                           {v.count} order{v.count === 1 ? '' : 's'} · ready to batch ({currency})

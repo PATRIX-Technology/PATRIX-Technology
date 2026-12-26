@@ -10,6 +10,10 @@ import {
   listSadaqahLedgerAction,
   getMonthlyPnlAction,
   listAllOrdersAction,
+  applyMonthlyExpenseTemplatesAction,
+  getMonthlyPnlReportAction,
+  listMonthlyExpenseTemplatesAction,
+  listMonthlyRevenueEntriesAction,
 } from '@/lib/actions/owner-finance';
 
 export default async function OwnerFinancePage({ params }: { params: { locale: string } }) {
@@ -32,12 +36,29 @@ export default async function OwnerFinancePage({ params }: { params: { locale: s
     redirect(`/${params.locale}/owner/mfa-challenge`);
   }
 
-  const [configResult, expensesResult, sadaqahResult, pnlResult, allOrdersResult] = await Promise.all([
+  const currentMonthStart = new Date();
+  currentMonthStart.setUTCDate(1);
+  const currentMonthStr = currentMonthStart.toISOString().slice(0, 10);
+  await applyMonthlyExpenseTemplatesAction(currentMonthStr);
+
+  const [
+    configResult,
+    expensesResult,
+    sadaqahResult,
+    pnlResult,
+    allOrdersResult,
+    monthlyReportResult,
+    templatesResult,
+    revenueEntriesResult,
+  ] = await Promise.all([
     getPlatformFinanceConfigAction(),
     listOwnerExpensesAction(),
     listSadaqahLedgerAction(),
     getMonthlyPnlAction(),
     listAllOrdersAction(),
+    getMonthlyPnlReportAction(currentMonthStr),
+    listMonthlyExpenseTemplatesAction(),
+    listMonthlyRevenueEntriesAction(),
   ]);
 
   if ('error' in configResult) {
@@ -63,6 +84,12 @@ export default async function OwnerFinancePage({ params }: { params: { locale: s
         initialSadaqah={'entries' in sadaqahResult ? sadaqahResult.entries : []}
         initialPnl={'summary' in pnlResult ? pnlResult.summary : null}
         initialAllOrders={'orders' in allOrdersResult ? allOrdersResult.orders : []}
+        initialReportMonth={currentMonthStr}
+        initialMonthlyReport={'report' in monthlyReportResult ? monthlyReportResult.report : null}
+        initialMonthlyExpenseTemplates={'templates' in templatesResult ? templatesResult.templates : []}
+        initialMonthlyRevenueEntries={
+          'entries' in revenueEntriesResult ? revenueEntriesResult.entries.filter((e) => e.month === currentMonthStr) : []
+        }
       />
     </div>
   );

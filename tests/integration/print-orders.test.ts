@@ -23,7 +23,7 @@ describe('print orders (RLS)', () => {
     tenantBId = await createTenantWithOwner(db.adminClient, ownerBId, 'Nursery B');
 
     const { rows: childRows } = await db.adminClient.query(
-      `insert into children (tenant_id, first_name, pronoun) values ($1, 'Noor', 'she') returning id`,
+      `insert into children (tenant_id, first_name, pronoun, nationality) values ($1, 'Noor', 'she', 'other') returning id`,
       [tenantAId],
     );
     const childId = childRows[0].id;

@@ -138,6 +138,7 @@ async function handleEvent(
           const currency = (session.currency ?? 'aed').toUpperCase();
 
           let referralCode: string | null = null;
+          let singleStoryCommissionMinor: number | null = null;
           if (partnerId) {
             const { error: partnerOrderError } = await serviceClient.rpc('record_partner_order', {
               partner_id_in: partnerId,
@@ -152,6 +153,7 @@ async function handleEvent(
               stripe_checkout_session_id_in: session.id,
             });
             if (partnerOrderError) throw partnerOrderError;
+            singleStoryCommissionMinor = Math.round(amountMinor * PARTNER_COMMISSION_RATE_NEW_OR_SINGLE_STORY);
 
             const { data: partnerRow } = await serviceClient
               .from('partners')
@@ -160,6 +162,18 @@ async function handleEvent(
               .maybeSingle();
             referralCode = partnerRow?.referral_code ?? null;
           }
+
+          const { error: ledgerError } = await serviceClient.from('platform_order_ledger').insert({
+            tenant_id: tenantId,
+            order_type: 'single_story',
+            dedupe_key: partnerOrderDedupeKey('checkout', session.id),
+            gross_amount_minor: amountMinor,
+            net_paid_amount_minor: amountMinor,
+            currency,
+            partner_id: partnerId ?? null,
+            commission_amount_minor: singleStoryCommissionMinor,
+          });
+          if (ledgerError) throw ledgerError;
 
           const { error: sadaqahError } = await serviceClient.rpc('accrue_sadaqah', {
             dedupe_key_in: sadaqahDedupeKey('checkout', session.id),
@@ -336,21 +350,26 @@ async function handleEvent(
       // no separate Invoice fetch needed; amount_subtotal is the
       // pre-discount gross, for bookkeeping only.
       const partnerId = session.metadata?.partner_id;
+      const newSubGrossMinor = session.amount_subtotal ?? session.amount_total ?? 0;
+      const newSubNetMinor = session.amount_total ?? 0;
+      const newSubCurrency = (session.currency ?? 'aed').toUpperCase();
       let newSubscriptionReferralCode: string | null = null;
+      let newSubscriptionCommissionMinor: number | null = null;
       if (partnerId) {
         const { error: partnerOrderError } = await serviceClient.rpc('record_partner_order', {
           partner_id_in: partnerId,
           tenant_id_in: tenantId,
           order_type_in: 'subscription_new',
           dedupe_key_in: partnerOrderDedupeKey('checkout', session.id),
-          gross_amount_minor_in: session.amount_subtotal ?? session.amount_total ?? 0,
-          net_paid_amount_minor_in: session.amount_total ?? 0,
-          currency_in: (session.currency ?? 'aed').toUpperCase(),
+          gross_amount_minor_in: newSubGrossMinor,
+          net_paid_amount_minor_in: newSubNetMinor,
+          currency_in: newSubCurrency,
           commission_rate_in: PARTNER_COMMISSION_RATE_NEW_OR_SINGLE_STORY,
           stripe_checkout_session_id_in: session.id,
           stripe_subscription_id_in: subscriptionId,
         });
         if (partnerOrderError) throw partnerOrderError;
+        newSubscriptionCommissionMinor = Math.round(newSubNetMinor * PARTNER_COMMISSION_RATE_NEW_OR_SINGLE_STORY);
 
         const { data: partnerRow } = await serviceClient
           .from('partners')
@@ -359,6 +378,18 @@ async function handleEvent(
           .maybeSingle();
         newSubscriptionReferralCode = partnerRow?.referral_code ?? null;
       }
+
+      const { error: newSubLedgerError } = await serviceClient.from('platform_order_ledger').insert({
+        tenant_id: tenantId,
+        order_type: 'subscription_new',
+        dedupe_key: partnerOrderDedupeKey('checkout', session.id),
+        gross_amount_minor: newSubGrossMinor,
+        net_paid_amount_minor: newSubNetMinor,
+        currency: newSubCurrency,
+        partner_id: partnerId ?? null,
+        commission_amount_minor: newSubscriptionCommissionMinor,
+      });
+      if (newSubLedgerError) throw newSubLedgerError;
 
       // Sadaqah accrues on every paid subscription event, new or renewal
       // (see accrue_sadaqah() in 0064_owner_finance_sadaqah.sql) --
@@ -407,21 +438,26 @@ async function handleEvent(
       }
 
       const partnerId = subscription.metadata?.partner_id;
+      const renewalGrossMinor = invoice.subtotal ?? invoice.total;
+      const renewalNetMinor = invoice.amount_paid;
+      const renewalCurrency = invoice.currency.toUpperCase();
       let renewalReferralCode: string | null = null;
+      let renewalCommissionMinor: number | null = null;
       if (partnerId) {
         const { error: partnerOrderError } = await serviceClient.rpc('record_partner_order', {
           partner_id_in: partnerId,
           tenant_id_in: tenantId,
           order_type_in: 'subscription_renewal',
           dedupe_key_in: partnerOrderDedupeKey('invoice', invoice.id ?? subscriptionId),
-          gross_amount_minor_in: invoice.subtotal ?? invoice.total,
-          net_paid_amount_minor_in: invoice.amount_paid,
-          currency_in: invoice.currency.toUpperCase(),
+          gross_amount_minor_in: renewalGrossMinor,
+          net_paid_amount_minor_in: renewalNetMinor,
+          currency_in: renewalCurrency,
           commission_rate_in: PARTNER_COMMISSION_RATE_RENEWAL,
           stripe_invoice_id_in: invoice.id ?? null,
           stripe_subscription_id_in: subscriptionId,
         });
         if (partnerOrderError) throw partnerOrderError;
+        renewalCommissionMinor = Math.round(renewalNetMinor * PARTNER_COMMISSION_RATE_RENEWAL);
 
         const { data: partnerRow } = await serviceClient
           .from('partners')
@@ -430,6 +466,18 @@ async function handleEvent(
           .maybeSingle();
         renewalReferralCode = partnerRow?.referral_code ?? null;
       }
+
+      const { error: renewalLedgerError } = await serviceClient.from('platform_order_ledger').insert({
+        tenant_id: tenantId,
+        order_type: 'subscription_renewal',
+        dedupe_key: partnerOrderDedupeKey('invoice', invoice.id ?? subscriptionId),
+        gross_amount_minor: renewalGrossMinor,
+        net_paid_amount_minor: renewalNetMinor,
+        currency: renewalCurrency,
+        partner_id: partnerId ?? null,
+        commission_amount_minor: renewalCommissionMinor,
+      });
+      if (renewalLedgerError) throw renewalLedgerError;
 
       const { error: sadaqahRenewalError } = await serviceClient.rpc('accrue_sadaqah', {
         dedupe_key_in: sadaqahDedupeKey('invoice', invoice.id ?? subscriptionId),

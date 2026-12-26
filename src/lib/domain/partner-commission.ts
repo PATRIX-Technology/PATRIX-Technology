@@ -10,6 +10,14 @@ export const PARTNER_COMMISSION_RATE_NEW_OR_SINGLE_STORY = 0.12;
 export const PARTNER_COMMISSION_RATE_RENEWAL = 0.06;
 
 /**
+ * UAE Central Bank peg, fixed since 1997 -- not a floating market rate,
+ * so combining AED and USD figures at this constant carries no real
+ * exchange-rate risk. Mirrored in create_partner_payout_batch() (0070)
+ * for payout batches; used here for the owner's own P&L math.
+ */
+export const AED_PER_USD = 3.6725;
+
+/**
  * Deterministic dedupe keys for partner_orders/sadaqah_ledger, built from
  * a Stripe object id that's stable across a retried webhook delivery (a
  * Checkout Session id for a new purchase, an Invoice id for a renewal) --

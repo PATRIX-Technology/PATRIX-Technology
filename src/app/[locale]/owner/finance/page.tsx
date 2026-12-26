@@ -8,6 +8,8 @@ import {
   getPlatformFinanceConfigAction,
   listOwnerExpensesAction,
   listSadaqahLedgerAction,
+  getMonthlyPnlAction,
+  listAllOrdersAction,
 } from '@/lib/actions/owner-finance';
 
 export default async function OwnerFinancePage({ params }: { params: { locale: string } }) {
@@ -30,10 +32,12 @@ export default async function OwnerFinancePage({ params }: { params: { locale: s
     redirect(`/${params.locale}/owner/mfa-challenge`);
   }
 
-  const [configResult, expensesResult, sadaqahResult] = await Promise.all([
+  const [configResult, expensesResult, sadaqahResult, pnlResult, allOrdersResult] = await Promise.all([
     getPlatformFinanceConfigAction(),
     listOwnerExpensesAction(),
     listSadaqahLedgerAction(),
+    getMonthlyPnlAction(),
+    listAllOrdersAction(),
   ]);
 
   if ('error' in configResult) {
@@ -57,6 +61,8 @@ export default async function OwnerFinancePage({ params }: { params: { locale: s
         initialConfig={configResult.config}
         initialExpenses={'expenses' in expensesResult ? expensesResult.expenses : []}
         initialSadaqah={'entries' in sadaqahResult ? sadaqahResult.entries : []}
+        initialPnl={'summary' in pnlResult ? pnlResult.summary : null}
+        initialAllOrders={'orders' in allOrdersResult ? allOrdersResult.orders : []}
       />
     </div>
   );

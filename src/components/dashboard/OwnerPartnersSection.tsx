@@ -7,14 +7,12 @@ import {
   rejectPartnerApplicationAction,
   listPartnersAction,
   setPartnerStatusAction,
-  listUnbatchedPartnerOrderSummaryAction,
   listAllPartnerOrdersAction,
   createPartnerPayoutBatchAction,
   listAllPartnerPayoutBatchesAction,
   confirmPartnerPayoutBatchAction,
   type PartnerApplicationRow,
   type PartnerRow,
-  type UnbatchedPartnerOrderSummaryRow,
   type PartnerOrderAdminDetailRow,
   type AllPartnerPayoutBatchRow,
 } from '@/lib/actions/owner-partners';
@@ -85,6 +83,45 @@ function MagnitudeBar({ label, count, max }: { label: string; count: number; max
   );
 }
 
+/** First instant of the current UTC calendar month -- mirrors the
+ * "fully completed calendar month" cutoff create_partner_payout_batch
+ * (0070) uses, so the owner sees the same split client-side before
+ * ever clicking the button. */
+function startOfCurrentMonthUtc(): Date {
+  const now = new Date();
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+}
+
+interface PartnerOrderGroup {
+  partner_id: string;
+  by_currency: Record<string, { count: number; commission_minor: number }>;
+  oldest_at: string;
+}
+
+/** Groups a list of orders by partner, with a by-currency breakdown --
+ * a payout batch combines every currency into one total (0070), so the
+ * owner needs to see all of a partner's currencies together. */
+function groupOrdersByPartner(list: PartnerOrderAdminDetailRow[]): PartnerOrderGroup[] {
+  const map = new Map<string, PartnerOrderGroup>();
+  for (const o of list) {
+    const existing = map.get(o.partner_id);
+    if (existing) {
+      const entry = existing.by_currency[o.currency] ?? { count: 0, commission_minor: 0 };
+      entry.count += 1;
+      entry.commission_minor += o.commission_amount_minor;
+      existing.by_currency[o.currency] = entry;
+      if (o.created_at < existing.oldest_at) existing.oldest_at = o.created_at;
+    } else {
+      map.set(o.partner_id, {
+        partner_id: o.partner_id,
+        by_currency: { [o.currency]: { count: 1, commission_minor: o.commission_amount_minor } },
+        oldest_at: o.created_at,
+      });
+    }
+  }
+  return [...map.values()].sort((a, b) => a.oldest_at.localeCompare(b.oldest_at));
+}
+
 function orderTypeLabel(type: PartnerOrderAdminDetailRow['order_type']) {
   switch (type) {
     case 'subscription_new':
@@ -99,40 +136,36 @@ function orderTypeLabel(type: PartnerOrderAdminDetailRow['order_type']) {
 export function OwnerPartnersSection({
   initialApplications,
   initialPartners,
-  initialUnbatchedSummary,
   initialOrders,
   initialBatches,
 }: {
   initialApplications: PartnerApplicationRow[];
   initialPartners: PartnerRow[];
-  initialUnbatchedSummary: UnbatchedPartnerOrderSummaryRow[];
   initialOrders: PartnerOrderAdminDetailRow[];
   initialBatches: AllPartnerPayoutBatchRow[];
 }) {
   const [applications, setApplications] = useState(initialApplications);
   const [partners, setPartners] = useState(initialPartners);
-  const [unbatchedSummary, setUnbatchedSummary] = useState(initialUnbatchedSummary);
   const [orders, setOrders] = useState(initialOrders);
   const [batches, setBatches] = useState(initialBatches);
   const [referralCodeDrafts, setReferralCodeDrafts] = useState<Record<string, string>>({});
   const [payoutCurrencyDrafts, setPayoutCurrencyDrafts] = useState<Record<string, 'AED' | 'USD'>>({});
   const [confirmDrafts, setConfirmDrafts] = useState<Record<string, { reference: string; fee: string }>>({});
+  const [orderPartnerFilter, setOrderPartnerFilter] = useState<string>('all');
   const [isPending, startTransition] = useTransition();
   const showToast = useToast();
   const [selectedPartnerId, setSelectedPartnerId] = useState<string | null>(null);
   const selectedPartner = partners.find((p) => p.id === selectedPartnerId) ?? null;
 
   async function refreshAll() {
-    const [apps, parts, summary, allOrders, allBatches] = await Promise.all([
+    const [apps, parts, allOrders, allBatches] = await Promise.all([
       listPartnerApplicationsAction(),
       listPartnersAction(),
-      listUnbatchedPartnerOrderSummaryAction(),
       listAllPartnerOrdersAction(),
       listAllPartnerPayoutBatchesAction(),
     ]);
     if ('applications' in apps) setApplications(apps.applications);
     if ('partners' in parts) setPartners(parts.partners);
-    if ('summary' in summary) setUnbatchedSummary(summary.summary);
     if ('orders' in allOrders) setOrders(allOrders.orders);
     if ('batches' in allBatches) setBatches(allBatches.batches);
   }
@@ -194,7 +227,7 @@ export function OwnerPartnersSection({
     downloadCsv(
       'ownly-referred-orders.csv',
       ['Date', 'Partner', 'Code used', 'Customer', 'Type', 'Net paid', 'Currency', 'Commission rate', 'Commission', 'Payout status'],
-      orders.map((order) => [
+      (orderPartnerFilter === 'all' ? orders : orders.filter((o) => o.partner_id === orderPartnerFilter)).map((order) => [
         formatDate(order.created_at),
         partners.find((p) => p.id === order.partner_id)?.username ?? order.partner_id,
         partners.find((p) => p.id === order.partner_id)?.referral_code ?? '',
@@ -248,6 +281,14 @@ export function OwnerPartnersSection({
 
   const pendingApplications = applications.filter((a) => a.status === 'pending');
   const reviewedApplications = applications.filter((a) => a.status !== 'pending');
+
+  const displayedOrders = orderPartnerFilter === 'all' ? orders : orders.filter((o) => o.partner_id === orderPartnerFilter);
+  const partnersWithOrders = partners.filter((p) => orders.some((o) => o.partner_id === p.id));
+
+  const monthCutoff = startOfCurrentMonthUtc();
+  const unbatchedOrders = orders.filter((o) => o.payout_status === 'unbatched');
+  const payableByPartner = groupOrdersByPartner(unbatchedOrders.filter((o) => new Date(o.created_at) < monthCutoff));
+  const accruingByPartner = groupOrdersByPartner(unbatchedOrders.filter((o) => new Date(o.created_at) >= monthCutoff));
 
   return (
     <div className="space-y-6">
@@ -371,20 +412,37 @@ export function OwnerPartnersSection({
 
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <CardTitle>Referred orders ({orders.length})</CardTitle>
-          {orders.length > 0 && (
-            <Button size="sm" variant="secondary" onClick={handleExportOrders}>
-              Export CSV
-            </Button>
-          )}
+          <CardTitle>Referred orders ({displayedOrders.length})</CardTitle>
+          <div className="flex items-center gap-2">
+            {partnersWithOrders.length > 0 && (
+              <select
+                aria-label="Filter by partner"
+                className="focus-ring rounded-lg border border-[rgb(var(--color-border))] bg-[rgb(var(--color-surface))] px-2 py-1.5 text-sm text-ink-900"
+                value={orderPartnerFilter}
+                onChange={(e) => setOrderPartnerFilter(e.target.value)}
+              >
+                <option value="all">All partners</option>
+                {partnersWithOrders.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.username} ({p.referral_code})
+                  </option>
+                ))}
+              </select>
+            )}
+            {displayedOrders.length > 0 && (
+              <Button size="sm" variant="secondary" onClick={handleExportOrders}>
+                Export CSV
+              </Button>
+            )}
+          </div>
         </div>
         <p className="mt-2 text-sm text-ink-500">
           Every order placed through a partner&apos;s referral code -- an actual paid subscription or Single
           Story purchase, not just a signup. A partner&apos;s own dashboard shows the same orders without the
           customer column, since partners are never told who they referred.
         </p>
-        {orders.length === 0 && <p className="mt-3 text-sm text-ink-500">No referred orders yet.</p>}
-        {orders.length > 0 && (
+        {displayedOrders.length === 0 && <p className="mt-3 text-sm text-ink-500">No referred orders yet.</p>}
+        {displayedOrders.length > 0 && (
           <div className="mt-4 overflow-x-auto">
             <table className="w-full min-w-[820px] text-sm">
               <thead>
@@ -400,7 +458,7 @@ export function OwnerPartnersSection({
                 </tr>
               </thead>
               <tbody className="divide-y divide-[rgb(var(--color-border))]">
-                {orders.map((order) => (
+                {displayedOrders.map((order) => (
                   <tr key={order.id}>
                     <td className="py-3 pe-4 text-ink-600">{formatDate(order.created_at)}</td>
                     <td className="py-3 pe-4 text-ink-700">
@@ -440,18 +498,20 @@ export function OwnerPartnersSection({
       </Card>
 
       <Card>
-        <CardTitle>Unbatched commission ({unbatchedSummary.length})</CardTitle>
+        <CardTitle>Payable this month ({payableByPartner.length})</CardTitle>
         <p className="mt-2 text-sm text-ink-500">
-          A batch covers every unbatched order from a fully completed calendar month, converting all of it into
-          one payout currency -- AED and USD convert at the fixed peg (1 USD = 3.6725 AED), so there&apos;s a single
-          total to wire regardless of which currency each order was originally paid in. Creating one too early
-          (current month still in progress) or below the minimum payout threshold is rejected by the database,
-          not silently ignored.
+          Commission from every fully completed calendar month that hasn&apos;t been batched yet -- this is what
+          you can actually pay out right now. A batch combines every currency into one total, converting at the
+          fixed AED/USD peg (1 USD = 3.6725 AED), so there&apos;s a single number to wire per partner.
         </p>
-        {unbatchedSummary.length === 0 && <p className="mt-3 text-sm text-ink-500">Nothing accruing right now.</p>}
-        {unbatchedSummary.length > 0 && (
+        {payableByPartner.length === 0 && (
+          <p className="mt-3 text-sm text-ink-500">
+            Nothing payable yet -- see &quot;Accruing, not yet payable&quot; below.
+          </p>
+        )}
+        {payableByPartner.length > 0 && (
           <div className="mt-4 space-y-2">
-            {unbatchedSummary.map((row) => {
+            {payableByPartner.map((row) => {
               const partner = partners.find((p) => p.id === row.partner_id);
               const draftCurrency = payoutCurrencyDrafts[row.partner_id] ?? 'AED';
               return (
@@ -465,13 +525,13 @@ export function OwnerPartnersSection({
                       onClick={() => setSelectedPartnerId(row.partner_id)}
                       className="focus-ring rounded font-medium text-lagoon-700 underline-offset-2 hover:underline"
                     >
-                      {partner?.username ?? row.partner_id}
+                      {partner?.display_name ?? partner?.username ?? row.partner_id}
                     </button>{' '}
                     ·{' '}
                     {Object.entries(row.by_currency)
                       .map(([currency, v]) => `${v.count} order${v.count === 1 ? '' : 's'}, ${formatMoney(v.commission_minor, currency)}`)
                       .join(' + ')}{' '}
-                    · oldest {formatDate(row.oldest_unbatched_at)}
+                    · oldest {formatDate(row.oldest_at)}
                   </span>
                   <div className="flex items-center gap-2">
                     <select
@@ -494,6 +554,42 @@ export function OwnerPartnersSection({
                       Create payout batch
                     </Button>
                   </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </Card>
+
+      <Card>
+        <CardTitle>Accruing, not yet payable ({accruingByPartner.length})</CardTitle>
+        <p className="mt-2 text-sm text-ink-500">
+          Commission from orders placed this calendar month. It becomes payable above once this month fully
+          ends -- shown here so you can see what&apos;s building up, not just what&apos;s ready.
+        </p>
+        {accruingByPartner.length === 0 && <p className="mt-3 text-sm text-ink-500">Nothing accruing right now.</p>}
+        {accruingByPartner.length > 0 && (
+          <div className="mt-4 space-y-2">
+            {accruingByPartner.map((row) => {
+              const partner = partners.find((p) => p.id === row.partner_id);
+              return (
+                <div
+                  key={row.partner_id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[rgb(var(--color-border))] p-3"
+                >
+                  <span className="text-sm text-ink-700">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedPartnerId(row.partner_id)}
+                      className="focus-ring rounded font-medium text-lagoon-700 underline-offset-2 hover:underline"
+                    >
+                      {partner?.display_name ?? partner?.username ?? row.partner_id}
+                    </button>{' '}
+                    ·{' '}
+                    {Object.entries(row.by_currency)
+                      .map(([currency, v]) => `${v.count} order${v.count === 1 ? '' : 's'}, ${formatMoney(v.commission_minor, currency)}`)
+                      .join(' + ')}
+                  </span>
                 </div>
               );
             })}
@@ -594,6 +690,7 @@ export function OwnerPartnersSection({
         );
         const maxTypeCount = Math.max(...Object.values(countsByType), 1);
         const maxStatusCount = Math.max(...Object.values(countsByPayoutStatus), 1);
+        const payableNow = payableByPartner.find((row) => row.partner_id === selectedPartner.id)?.by_currency ?? {};
 
         return (
           <Modal
@@ -621,6 +718,25 @@ export function OwnerPartnersSection({
                   <span className="uppercase text-ink-400">{selectedPartner.payout_method}</span> —{' '}
                   {payoutDetailsSummary(selectedPartner)}
                 </p>
+              </div>
+
+              <div>
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-500">Payable this month</h3>
+                {Object.keys(payableNow).length === 0 && (
+                  <p className="mt-1 text-sm text-ink-500">Nothing payable yet for this partner.</p>
+                )}
+                {Object.keys(payableNow).length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-3">
+                    {Object.entries(payableNow).map(([currency, v]) => (
+                      <div key={currency} className="rounded-lg bg-saffron-100 px-4 py-2">
+                        <p className="text-2xl font-semibold text-ink-900">{formatMoney(v.commission_minor, currency)}</p>
+                        <p className="text-xs text-ink-500">
+                          {v.count} order{v.count === 1 ? '' : 's'} · ready to batch ({currency})
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div>

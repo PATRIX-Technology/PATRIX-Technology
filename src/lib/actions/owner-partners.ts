@@ -120,62 +120,6 @@ export async function setPartnerStatusAction(partnerId: string, status: 'active'
   return {};
 }
 
-export interface UnbatchedPartnerOrderSummaryRow {
-  partner_id: string;
-  /** Keyed by currency, e.g. { AED: { count: 3, commission_minor: 5730 }, USD: {...} } --
-   * a payout batch combines every currency into one total (0070), so the
-   * owner needs to see all of a partner's unbatched currencies together,
-   * not one row per currency. */
-  by_currency: Record<string, { count: number; commission_minor: number }>;
-  oldest_unbatched_at: string;
-}
-
-interface PartnerOrderAdminRow {
-  partner_id: string;
-  currency: string;
-  commission_amount_minor: number;
-  payout_status: 'unbatched' | 'batched' | 'paid';
-  created_at: string;
-}
-
-/**
- * One row per partner with at least one unbatched order, broken down by
- * currency -- what the owner sees to decide which payout batches are
- * worth creating. Via get_partner_orders_admin() (0066) rather than a
- * raw table select -- table-level select on partner_orders is revoked
- * from authenticated entirely, so even the owner reads through this
- * owner-gated RPC. No username join here (RPC results can't use
- * PostgREST's embed syntax); the caller resolves partner_id -> username
- * from its own already-loaded partners list.
- */
-export async function listUnbatchedPartnerOrderSummaryAction(): Promise<
-  { summary: UnbatchedPartnerOrderSummaryRow[] } | { error: string }
-> {
-  const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase.rpc('get_partner_orders_admin');
-  if (error) return { error: errorMessage(error) };
-
-  const grouped = new Map<string, UnbatchedPartnerOrderSummaryRow>();
-  for (const row of (data ?? []) as PartnerOrderAdminRow[]) {
-    if (row.payout_status !== 'unbatched') continue;
-    const existing = grouped.get(row.partner_id);
-    if (existing) {
-      const currencyEntry = existing.by_currency[row.currency] ?? { count: 0, commission_minor: 0 };
-      currencyEntry.count += 1;
-      currencyEntry.commission_minor += row.commission_amount_minor;
-      existing.by_currency[row.currency] = currencyEntry;
-      if (row.created_at < existing.oldest_unbatched_at) existing.oldest_unbatched_at = row.created_at;
-    } else {
-      grouped.set(row.partner_id, {
-        partner_id: row.partner_id,
-        by_currency: { [row.currency]: { count: 1, commission_minor: row.commission_amount_minor } },
-        oldest_unbatched_at: row.created_at,
-      });
-    }
-  }
-
-  return { summary: [...grouped.values()].sort((a, b) => a.oldest_unbatched_at.localeCompare(b.oldest_unbatched_at)) };
-}
 
 export interface PartnerOrderAdminDetailRow {
   id: string;

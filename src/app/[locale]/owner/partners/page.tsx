@@ -8,7 +8,6 @@ import { OwnerPartnerCodesSection } from '@/components/dashboard/OwnerPartnerCod
 import {
   listPartnerApplicationsAction,
   listPartnersAction,
-  listUnbatchedPartnerOrderSummaryAction,
   listAllPartnerOrdersAction,
   listAllPartnerPayoutBatchesAction,
 } from '@/lib/actions/owner-partners';
@@ -33,10 +32,9 @@ export default async function OwnerPartnersPage({ params }: { params: { locale: 
     redirect(`/${params.locale}/owner/mfa-challenge`);
   }
 
-  const [applications, partners, unbatchedSummary, orders, batches] = await Promise.all([
+  const [applications, partners, orders, batches] = await Promise.all([
     listPartnerApplicationsAction(),
     listPartnersAction(),
-    listUnbatchedPartnerOrderSummaryAction(),
     listAllPartnerOrdersAction(),
     listAllPartnerPayoutBatchesAction(),
   ]);
@@ -53,7 +51,6 @@ export default async function OwnerPartnersPage({ params }: { params: { locale: 
       <OwnerPartnersSection
         initialApplications={'applications' in applications ? applications.applications : []}
         initialPartners={'partners' in partners ? partners.partners : []}
-        initialUnbatchedSummary={'summary' in unbatchedSummary ? unbatchedSummary.summary : []}
         initialOrders={'orders' in orders ? orders.orders : []}
         initialBatches={'batches' in batches ? batches.batches : []}
       />

@@ -4,6 +4,7 @@ import { getMfaStatus } from '@/lib/domain/mfa';
 import { Badge } from '@/components/ui/Badge';
 import { OwnerTabs } from '@/components/dashboard/OwnerTabs';
 import { OwnerPartnersSection } from '@/components/dashboard/OwnerPartnersSection';
+import { OwnerPartnerCodesSection } from '@/components/dashboard/OwnerPartnerCodesSection';
 import {
   listPartnerApplicationsAction,
   listPartnersAction,
@@ -56,6 +57,8 @@ export default async function OwnerPartnersPage({ params }: { params: { locale: 
         initialOrders={'orders' in orders ? orders.orders : []}
         initialBatches={'batches' in batches ? batches.batches : []}
       />
+
+      <OwnerPartnerCodesSection />
     </div>
   );
 }

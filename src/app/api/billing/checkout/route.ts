@@ -9,6 +9,7 @@ import {
   computeFoundingPartnerTrialEnd,
 } from '@/lib/domain/coupons';
 import { planIsAvailableForTenant } from '@/lib/domain/billing';
+import { PARTNER_CODE_DISCOUNT_PERCENT } from '@/lib/domain/partner-code';
 import { flags } from '@/lib/flags';
 
 export const runtime = 'nodejs';
@@ -38,6 +39,7 @@ export async function POST(request: Request) {
   const planKey = String(body.planKey ?? '');
   const billingInterval = body.billingInterval === 'annual' ? 'annual' : 'monthly';
   let couponCode = typeof body.couponCode === 'string' ? body.couponCode.trim() : undefined;
+  const referralCode = typeof body.referralCode === 'string' ? body.referralCode.trim() : undefined;
 
   const { data: tenantRow } = await supabase
     .from('tenants')
@@ -92,6 +94,20 @@ export async function POST(request: Request) {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000';
   const stripe = getStripeClient();
 
+  // Partner referral attribution -- resolved via a SECURITY DEFINER RPC
+  // (never a raw `partners` select from this request-scoped client,
+  // which also holds payout_details) so a bad/inactive code is just a
+  // silent no-op, same posture as applyPartnerCodeIfPresent. Commission
+  // attribution (see the webhook handler) applies to ANY tenant type
+  // when a valid code was given; the 10% customer-facing DISCOUNT below
+  // is deliberately narrower -- family-audience plans only, every
+  // interval, first billing period only -- per the locked pricing rule.
+  let partnerId: string | undefined;
+  if (referralCode) {
+    const { data: referralLookup } = await supabase.rpc('resolve_partner_referral_code', { code: referralCode });
+    partnerId = referralLookup?.partner_id ?? undefined;
+  }
+
   let stripeCouponId: string | undefined;
   // Only set for a Founding Partner checkout happening before real launch
   // (see computeFoundingPartnerTrialEnd) -- a nursery converting during
@@ -136,24 +152,36 @@ export async function POST(request: Request) {
     const stripeCoupon = await stripe.coupons.create({ percent_off: specialDiscountPercent, duration: 'once' });
     stripeCouponId = stripeCoupon.id;
   } else if (
-    billingInterval === 'annual' &&
     context.tenantType === 'family' &&
-    tenantRow?.founding_member_discount
+    ((billingInterval === 'annual' && tenantRow?.founding_member_discount) || partnerId)
   ) {
-    // Self-serve B2C Founding Member discount, claimed by the tenant itself
-    // via claim_founding_member_spot() -- annual only, per the program's
-    // own terms. percent_off is read live from founding_member_program so
-    // it never drifts from what /owner/subscriptions shows or what the
-    // claim RPC advertised at claim time.
-    const { data: program } = await supabase
-      .from('founding_member_program')
-      .select('discount_percent')
-      .maybeSingle();
-    const stripeCoupon = await stripe.coupons.create({
-      percent_off: program?.discount_percent ?? 40,
-      duration: 'once',
-    });
-    stripeCouponId = stripeCoupon.id;
+    // Family-audience discount, taking whichever of the two applicable
+    // rates is higher -- never stacking -- same precedence the dashboard
+    // pricing card already shows (see planClaimDiscountPercent). Both are
+    // a single-invoice (`duration: 'once'`) discount: the Founding Member
+    // offer is already first-period-only by its own terms, and the new
+    // partner-referral 10% is first-period-only per the locked pricing
+    // rule ("renewals bill at full price") -- so a flat `once` discount is
+    // correct for either source, or their max, regardless of interval.
+    const candidatePercents: number[] = [];
+    if (billingInterval === 'annual' && tenantRow?.founding_member_discount) {
+      // percent_off is read live from founding_member_program so it never
+      // drifts from what /owner/subscriptions shows or what the claim RPC
+      // advertised at claim time.
+      const { data: program } = await supabase
+        .from('founding_member_program')
+        .select('discount_percent')
+        .maybeSingle();
+      candidatePercents.push(program?.discount_percent ?? 40);
+    }
+    if (partnerId) {
+      candidatePercents.push(PARTNER_CODE_DISCOUNT_PERCENT);
+    }
+    const chosenPercent = Math.max(...candidatePercents);
+    if (chosenPercent > 0) {
+      const stripeCoupon = await stripe.coupons.create({ percent_off: chosenPercent, duration: 'once' });
+      stripeCouponId = stripeCoupon.id;
+    }
   }
 
   const { data: existingSub } = await supabase
@@ -173,9 +201,19 @@ export async function POST(request: Request) {
     // see docs/DECISIONS.md "Coupon redemption count was never
     // incremented". A dynamic per-session Stripe coupon (the Founding
     // Partner path above) has no stable id to look anything up by anyway.
-    metadata: { tenant_id: context.tenantId, plan_id: plan.id, ...(couponCode ? { coupon_code: couponCode } : {}) },
+    metadata: {
+      tenant_id: context.tenantId,
+      plan_id: plan.id,
+      ...(couponCode ? { coupon_code: couponCode } : {}),
+      ...(partnerId ? { partner_id: partnerId } : {}),
+    },
     subscription_data: {
-      metadata: { tenant_id: context.tenantId, plan_id: plan.id },
+      // partner_id rides along on the SUBSCRIPTION too (not just this
+      // checkout session), since a renewal invoice is tied to the
+      // subscription, not the original session -- the webhook's
+      // invoice.paid handler reads it from here to credit renewal
+      // commission. See record_partner_order() in 0063_partner_portal.sql.
+      metadata: { tenant_id: context.tenantId, plan_id: plan.id, ...(partnerId ? { partner_id: partnerId } : {}) },
       ...(trialEndUnix ? { trial_end: trialEndUnix } : {}),
     },
     // Billing lives on its own dashboard tab now, not inside Settings --

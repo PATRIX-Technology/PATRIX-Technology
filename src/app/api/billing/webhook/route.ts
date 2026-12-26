@@ -6,6 +6,12 @@ import { extractCheckoutMetadata, subscriptionFromStripe } from '@/lib/domain/bi
 import { flags } from '@/lib/flags';
 import { notifyOwnerOfPaidPrintOrderBatch } from '@/lib/notifications/email';
 import { getPrintOrderDeliveryFeeMinor, type PrintOrderCurrency } from '@/lib/domain/print-orders';
+import {
+  PARTNER_COMMISSION_RATE_NEW_OR_SINGLE_STORY,
+  PARTNER_COMMISSION_RATE_RENEWAL,
+  partnerOrderDedupeKey,
+  sadaqahDedupeKey,
+} from '@/lib/domain/partner-commission';
 
 export const runtime = 'nodejs';
 
@@ -95,6 +101,68 @@ async function handleEvent(
       // per story. See docs/DECISIONS.md "Bulk print ordering, paid
       // online, replaces the WhatsApp no-payment bypass".
       if (session.mode === 'payment') {
+        // A Single Story purchase (see /api/billing/checkout/single-story)
+        // is also mode: 'payment', disambiguated from a print order by
+        // purchase_type metadata rather than batch_id. Grants exactly 1
+        // story credit via the same quotas-increment mechanic
+        // claim_founding_member_spot uses for its free-story grant, plus
+        // partner commission (if a referral code was used) and a flat
+        // Sadaqah accrual -- both idempotent via dedupe_key, so a retried
+        // delivery of this same event is a harmless no-op.
+        if (session.metadata?.purchase_type === 'single_story') {
+          const tenantId = session.metadata.tenant_id;
+          if (!tenantId) throw new Error(`Single Story checkout session ${session.id} is missing tenant_id metadata.`);
+
+          const { data: quotaRow } = await serviceClient
+            .from('quotas')
+            .select('stories_included_this_period')
+            .eq('tenant_id', tenantId)
+            .maybeSingle();
+          if (quotaRow) {
+            const { error: quotaError } = await serviceClient
+              .from('quotas')
+              .update({ stories_included_this_period: quotaRow.stories_included_this_period + 1 })
+              .eq('tenant_id', tenantId);
+            if (quotaError) throw quotaError;
+          } else {
+            const { error: quotaInsertError } = await serviceClient
+              .from('quotas')
+              .insert({ tenant_id: tenantId, stories_included_this_period: 1, stories_used_this_period: 0 });
+            if (quotaInsertError) throw quotaInsertError;
+          }
+
+          const partnerId = session.metadata.partner_id;
+          const paymentIntentId =
+            typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id;
+          const amountMinor = session.amount_total ?? 0;
+          const currency = (session.currency ?? 'aed').toUpperCase();
+
+          if (partnerId) {
+            const { error: partnerOrderError } = await serviceClient.rpc('record_partner_order', {
+              partner_id_in: partnerId,
+              tenant_id_in: tenantId,
+              order_type_in: 'single_story',
+              dedupe_key_in: partnerOrderDedupeKey('checkout', session.id),
+              gross_amount_minor_in: amountMinor,
+              net_paid_amount_minor_in: amountMinor,
+              currency_in: currency,
+              commission_rate_in: PARTNER_COMMISSION_RATE_NEW_OR_SINGLE_STORY,
+              stripe_payment_intent_id_in: paymentIntentId ?? null,
+              stripe_checkout_session_id_in: session.id,
+            });
+            if (partnerOrderError) throw partnerOrderError;
+          }
+
+          const { error: sadaqahError } = await serviceClient.rpc('accrue_sadaqah', {
+            dedupe_key_in: sadaqahDedupeKey('checkout', session.id),
+            source_type_in: 'single_story',
+            tenant_id_in: tenantId,
+          });
+          if (sadaqahError) throw sadaqahError;
+
+          break;
+        }
+
         const batchId = session.metadata?.batch_id;
         if (!batchId) return;
 
@@ -240,6 +308,90 @@ async function handleEvent(
           if (couponError) throw couponError;
         }
       }
+
+      // Partner commission on this first invoice, if a referral code was
+      // used at checkout -- see record_partner_order() in
+      // 0063_partner_portal.sql. amount_total on a subscription-mode
+      // Checkout Session is exactly what the customer paid for this first
+      // invoice (post-discount), so it doubles as net_paid directly with
+      // no separate Invoice fetch needed; amount_subtotal is the
+      // pre-discount gross, for bookkeeping only.
+      const partnerId = session.metadata?.partner_id;
+      if (partnerId) {
+        const { error: partnerOrderError } = await serviceClient.rpc('record_partner_order', {
+          partner_id_in: partnerId,
+          tenant_id_in: tenantId,
+          order_type_in: 'subscription_new',
+          dedupe_key_in: partnerOrderDedupeKey('checkout', session.id),
+          gross_amount_minor_in: session.amount_subtotal ?? session.amount_total ?? 0,
+          net_paid_amount_minor_in: session.amount_total ?? 0,
+          currency_in: (session.currency ?? 'aed').toUpperCase(),
+          commission_rate_in: PARTNER_COMMISSION_RATE_NEW_OR_SINGLE_STORY,
+          stripe_checkout_session_id_in: session.id,
+          stripe_subscription_id_in: subscriptionId,
+        });
+        if (partnerOrderError) throw partnerOrderError;
+      }
+
+      // Sadaqah accrues on every paid subscription event, new or renewal
+      // (see accrue_sadaqah() in 0064_owner_finance_sadaqah.sql) --
+      // independent of whether a partner was involved at all.
+      const { error: sadaqahNewError } = await serviceClient.rpc('accrue_sadaqah', {
+        dedupe_key_in: sadaqahDedupeKey('checkout', session.id),
+        source_type_in: 'subscription_new',
+        tenant_id_in: tenantId,
+      });
+      if (sadaqahNewError) throw sadaqahNewError;
+
+      break;
+    }
+
+    case 'invoice.paid': {
+      const invoice = event.data.object as Stripe.Invoice;
+
+      // The FIRST invoice of a new subscription is already handled above
+      // (checkout.session.completed fires for it too, and that's where
+      // sync_quota_to_plan/reward_referral/the first partner_order run) --
+      // only a renewal invoice (billing_reason: 'subscription_cycle')
+      // needs handling here, or a new subscription's commission/Sadaqah
+      // would be double-counted.
+      if (invoice.billing_reason !== 'subscription_cycle') break;
+
+      const subscriptionRef = invoice.parent?.subscription_details?.subscription;
+      const subscriptionId = typeof subscriptionRef === 'string' ? subscriptionRef : subscriptionRef?.id;
+      if (!subscriptionId) return;
+
+      const stripe = getStripeClient();
+      const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+      const tenantId = subscription.metadata?.tenant_id;
+      if (!tenantId) {
+        throw new Error(`Subscription ${subscriptionId} is missing tenant_id metadata.`);
+      }
+
+      const partnerId = subscription.metadata?.partner_id;
+      if (partnerId) {
+        const { error: partnerOrderError } = await serviceClient.rpc('record_partner_order', {
+          partner_id_in: partnerId,
+          tenant_id_in: tenantId,
+          order_type_in: 'subscription_renewal',
+          dedupe_key_in: partnerOrderDedupeKey('invoice', invoice.id ?? subscriptionId),
+          gross_amount_minor_in: invoice.subtotal ?? invoice.total,
+          net_paid_amount_minor_in: invoice.amount_paid,
+          currency_in: invoice.currency.toUpperCase(),
+          commission_rate_in: PARTNER_COMMISSION_RATE_RENEWAL,
+          stripe_invoice_id_in: invoice.id ?? null,
+          stripe_subscription_id_in: subscriptionId,
+        });
+        if (partnerOrderError) throw partnerOrderError;
+      }
+
+      const { error: sadaqahRenewalError } = await serviceClient.rpc('accrue_sadaqah', {
+        dedupe_key_in: sadaqahDedupeKey('invoice', invoice.id ?? subscriptionId),
+        source_type_in: 'subscription_renewal',
+        tenant_id_in: tenantId,
+      });
+      if (sadaqahRenewalError) throw sadaqahRenewalError;
+
       break;
     }
 

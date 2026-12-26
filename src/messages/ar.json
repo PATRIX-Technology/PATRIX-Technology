@@ -975,7 +975,14 @@
       "colPayout": "حالة الدفع",
       "orderTypeNew": "اشتراك جديد",
       "orderTypeRenewal": "تجديد",
-      "orderTypeSingleStory": "قصة واحدة"
+      "orderTypeSingleStory": "قصة واحدة",
+      "accountHolderNameLabel": "اسم صاحب الحساب",
+      "bankNameLabel": "اسم البنك",
+      "swiftBicLabel": "رمز SWIFT/BIC",
+      "ibanLast4Label": "رقم الآيبان (آخر 4 أرقام)",
+      "ibanLast4Hint": "يُخزَّن آخر 4 أرقام فقط -- شارك رقم الآيبان الكامل مع Ownly مباشرة عند موعد الدفع.",
+      "wiseEmailLabel": "بريد حساب Wise الإلكتروني",
+      "payoneerEmailLabel": "بريد Payoneer الإلكتروني"
     },
     "apply": {
       "title": "التقدم لبرنامج شركاء Ownly",

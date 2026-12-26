@@ -975,7 +975,14 @@
       "colPayout": "Payout",
       "orderTypeNew": "New subscription",
       "orderTypeRenewal": "Renewal",
-      "orderTypeSingleStory": "Single Story"
+      "orderTypeSingleStory": "Single Story",
+      "accountHolderNameLabel": "Account holder name",
+      "bankNameLabel": "Bank name",
+      "swiftBicLabel": "SWIFT/BIC code",
+      "ibanLast4Label": "IBAN (last 4 digits)",
+      "ibanLast4Hint": "Only the last 4 digits are stored -- share the full IBAN with Ownly directly when it's time to pay out.",
+      "wiseEmailLabel": "Wise account email",
+      "payoneerEmailLabel": "Payoneer email"
     },
     "apply": {
       "title": "Apply to the Ownly Partner Program",

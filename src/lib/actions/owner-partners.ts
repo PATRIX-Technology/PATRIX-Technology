@@ -85,15 +85,26 @@ export interface PartnerRow {
   display_name: string;
   referral_code: string;
   payout_method: string;
+  payout_details: Record<string, string | undefined>;
   status: 'active' | 'paused';
   approved_at: string;
 }
 
+/**
+ * payout_details only ever holds non-secret routing hints the partner
+ * typed into their own dashboard (an account holder name, a Wise/
+ * Payoneer email, the LAST 4 digits of an IBAN -- never a full account
+ * number or any credential; see partners.payout_details' column
+ * comment in 0063_partner_portal.sql). Safe for the owner to read here
+ * since it's exactly what's needed to coordinate the real transfer
+ * manually outside the app -- full account numbers are exchanged
+ * directly with the partner at payout time, never stored.
+ */
 export async function listPartnersAction(): Promise<{ partners: PartnerRow[] } | { error: string }> {
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
     .from('partners')
-    .select('id, username, display_name, referral_code, payout_method, status, approved_at')
+    .select('id, username, display_name, referral_code, payout_method, payout_details, status, approved_at')
     .order('approved_at', { ascending: false });
   if (error) return { error: errorMessage(error) };
   return { partners: (data ?? []) as PartnerRow[] };

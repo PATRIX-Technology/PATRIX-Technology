@@ -40,6 +40,17 @@ function formatDate(value: string) {
  * component's own access is gated by the /owner/partners PAGE's
  * redirect, same convention as every other owner section.
  */
+function payoutDetailsSummary(p: PartnerRow): string {
+  const d = p.payout_details;
+  if (p.payout_method === 'wio_swift') {
+    const parts = [d.accountHolderName, d.bankName, d.swiftBic, d.ibanLast4 ? `IBAN ...${d.ibanLast4}` : null].filter(
+      Boolean,
+    );
+    return parts.length > 0 ? parts.join(' · ') : 'No bank details on file yet';
+  }
+  return d.email ? d.email : 'No account on file yet';
+}
+
 function orderTypeLabel(type: PartnerOrderAdminDetailRow['order_type']) {
   switch (type) {
     case 'subscription_new':
@@ -231,7 +242,7 @@ export function OwnerPartnersSection({
                 <tr className="border-b border-[rgb(var(--color-border))] text-left text-xs uppercase tracking-wide text-ink-500">
                   <th className="py-2 pe-4">Partner</th>
                   <th className="py-2 pe-4">Referral code</th>
-                  <th className="py-2 pe-4">Payout method</th>
+                  <th className="py-2 pe-4">Pay out via</th>
                   <th className="py-2 pe-4">Status</th>
                   <th className="py-2 pe-4" />
                 </tr>
@@ -243,7 +254,11 @@ export function OwnerPartnersSection({
                       {p.display_name} <span className="text-ink-400">@{p.username}</span>
                     </td>
                     <td className="py-3 pe-4 font-mono text-ink-700">{p.referral_code}</td>
-                    <td className="py-3 pe-4 text-ink-600">{p.payout_method}</td>
+                    <td className="py-3 pe-4 text-ink-600">
+                      <span className="text-xs uppercase tracking-wide text-ink-400">{p.payout_method}</span>
+                      <br />
+                      {payoutDetailsSummary(p)}
+                    </td>
                     <td className="py-3 pe-4">
                       <Badge tone={p.status === 'active' ? 'success' : 'warning'}>{p.status}</Badge>
                     </td>

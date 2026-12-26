@@ -22,6 +22,7 @@ import { Card, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/Input';
+import { useToast } from '@/components/ui/Toast';
 
 function formatMoney(minor: number, currency: string) {
   return `${currency} ${(minor / 100).toFixed(2)}`;
@@ -70,8 +71,8 @@ export function OwnerPartnersSection({
   const [batches, setBatches] = useState(initialBatches);
   const [referralCodeDrafts, setReferralCodeDrafts] = useState<Record<string, string>>({});
   const [confirmDrafts, setConfirmDrafts] = useState<Record<string, { reference: string; fee: string }>>({});
-  const [message, setMessage] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const showToast = useToast();
 
   async function refreshAll() {
     const [apps, parts, summary, allOrders, allBatches] = await Promise.all([
@@ -91,50 +92,70 @@ export function OwnerPartnersSection({
   function handleApprove(applicationId: string) {
     const code = referralCodeDrafts[applicationId]?.trim();
     if (!code) {
-      setMessage('Enter a referral code before approving.');
+      showToast({ title: 'Enter a referral code before approving.', tone: 'error' });
       return;
     }
     startTransition(async () => {
       const result = await approvePartnerApplicationAction(applicationId, code);
-      setMessage(result.error ?? `Approved -- referral code ${code.toUpperCase()} is now active.`);
-      if (!result.error) await refreshAll();
+      if (result.error) {
+        showToast({ title: "Couldn't approve application", description: result.error, tone: 'error' });
+        return;
+      }
+      showToast({ title: `Approved -- referral code ${code.toUpperCase()} is now active.`, tone: 'success' });
+      await refreshAll();
     });
   }
 
   function handleReject(applicationId: string) {
     startTransition(async () => {
       const result = await rejectPartnerApplicationAction(applicationId);
-      setMessage(result.error ?? 'Application rejected.');
-      if (!result.error) await refreshAll();
+      if (result.error) {
+        showToast({ title: "Couldn't reject application", description: result.error, tone: 'error' });
+        return;
+      }
+      showToast({ title: 'Application rejected.', tone: 'success' });
+      await refreshAll();
     });
   }
 
   function handleSetStatus(partnerId: string, status: 'active' | 'paused') {
     startTransition(async () => {
       const result = await setPartnerStatusAction(partnerId, status);
-      setMessage(result.error ?? `Partner ${status}.`);
-      if (!result.error) await refreshAll();
+      if (result.error) {
+        showToast({ title: "Couldn't update partner status", description: result.error, tone: 'error' });
+        return;
+      }
+      showToast({ title: `Partner ${status}.`, tone: 'success' });
+      await refreshAll();
     });
   }
 
   function handleCreateBatch(partnerId: string, currency: string) {
     startTransition(async () => {
       const result = await createPartnerPayoutBatchAction(partnerId, currency);
-      setMessage(result.error ?? 'Payout batch created.');
-      if (!result.error) await refreshAll();
+      if (result.error) {
+        showToast({ title: "Can't create payout batch", description: result.error, tone: 'error' });
+        return;
+      }
+      showToast({ title: 'Payout batch created.', tone: 'success' });
+      await refreshAll();
     });
   }
 
   function handleConfirmBatch(batchId: string) {
     const draft = confirmDrafts[batchId];
     if (!draft?.reference) {
-      setMessage('Enter a transfer reference before confirming.');
+      showToast({ title: 'Enter a transfer reference before confirming.', tone: 'error' });
       return;
     }
     startTransition(async () => {
       const result = await confirmPartnerPayoutBatchAction(batchId, draft.reference, Math.round(Number(draft.fee || '0') * 100));
-      setMessage(result.error ?? 'Payout batch confirmed as paid.');
-      if (!result.error) await refreshAll();
+      if (result.error) {
+        showToast({ title: "Couldn't confirm payout batch", description: result.error, tone: 'error' });
+        return;
+      }
+      showToast({ title: 'Payout batch confirmed as paid.', tone: 'success' });
+      await refreshAll();
     });
   }
 
@@ -143,12 +164,6 @@ export function OwnerPartnersSection({
 
   return (
     <div className="space-y-6">
-      {message && (
-        <p role="status" className="rounded-lg bg-ink-100 px-4 py-2 text-sm text-ink-700">
-          {message}
-        </p>
-      )}
-
       <Card>
         <CardTitle>Pending applications ({pendingApplications.length})</CardTitle>
         {pendingApplications.length === 0 && <p className="mt-3 text-sm text-ink-500">No applications waiting.</p>}

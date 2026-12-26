@@ -368,6 +368,9 @@ export default function MarketingHome({ params }: { params: { locale: string } }
             <Link href={`/${locale}/contact`} className="focus-ring rounded hover:text-ink-700">
               {nav('contact')}
             </Link>
+            <Link href={`/${locale}/partner/apply`} className="focus-ring rounded hover:text-ink-700">
+              {nav('becomePartner')}
+            </Link>
             <a
               href={TIKTOK_URL}
               target="_blank"

@@ -1,0 +1,243 @@
+'use server';
+
+import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { errorMessage } from '@/lib/errors';
+import type { ActionResult } from './auth';
+
+/**
+ * Every action below relies on RLS (owner-only select/write policies, or
+ * the called RPC's own `if not is_platform_owner() then raise exception`
+ * check -- see 0063/0064) for actual authorization, same convention as
+ * the existing OwnerPartnerCodesSection/founding-member owner actions.
+ * The /owner/partners PAGE is what gates and redirects an unauthorized
+ * visitor away before any of these ever run.
+ */
+
+export interface PartnerApplicationRow {
+  id: string;
+  email: string;
+  full_name: string;
+  desired_username: string;
+  pitch: string | null;
+  payout_method: string | null;
+  status: 'pending' | 'approved' | 'rejected';
+  rejection_reason: string | null;
+  created_at: string;
+}
+
+export async function listPartnerApplicationsAction(): Promise<
+  { applications: PartnerApplicationRow[] } | { error: string }
+> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from('partner_applications')
+    .select('id, email, full_name, desired_username, pitch, payout_method, status, rejection_reason, created_at')
+    .order('created_at', { ascending: false });
+  if (error) return { error: errorMessage(error) };
+  return { applications: (data ?? []) as PartnerApplicationRow[] };
+}
+
+export interface ApprovePartnerApplicationResult extends ActionResult {
+  partnerId?: string;
+}
+
+export async function approvePartnerApplicationAction(
+  applicationId: string,
+  referralCode: string,
+): Promise<ApprovePartnerApplicationResult> {
+  const trimmed = referralCode.trim();
+  if (!trimmed) return { error: 'Enter a referral code to issue.' };
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc('approve_partner_application', {
+    application_id_in: applicationId,
+    referral_code_in: trimmed,
+  });
+  if (error) return { error: errorMessage(error) };
+  return { partnerId: data as string };
+}
+
+export async function rejectPartnerApplicationAction(applicationId: string, reason?: string): Promise<ActionResult> {
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc('reject_partner_application', {
+    application_id_in: applicationId,
+    reason: reason?.trim() || null,
+  });
+  if (error) return { error: errorMessage(error) };
+  return {};
+}
+
+export interface PartnerRow {
+  id: string;
+  username: string;
+  display_name: string;
+  referral_code: string;
+  payout_method: string;
+  status: 'active' | 'paused';
+  approved_at: string;
+}
+
+export async function listPartnersAction(): Promise<{ partners: PartnerRow[] } | { error: string }> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from('partners')
+    .select('id, username, display_name, referral_code, payout_method, status, approved_at')
+    .order('approved_at', { ascending: false });
+  if (error) return { error: errorMessage(error) };
+  return { partners: (data ?? []) as PartnerRow[] };
+}
+
+export async function setPartnerStatusAction(partnerId: string, status: 'active' | 'paused'): Promise<ActionResult> {
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc('admin_set_partner_status', {
+    target_partner_id: partnerId,
+    new_status: status,
+  });
+  if (error) return { error: errorMessage(error) };
+  return {};
+}
+
+export interface UnbatchedPartnerOrderSummaryRow {
+  partner_id: string;
+  currency: string;
+  unbatched_order_count: number;
+  unbatched_commission_minor: number;
+  oldest_unbatched_at: string;
+}
+
+interface PartnerOrderAdminRow {
+  partner_id: string;
+  currency: string;
+  commission_amount_minor: number;
+  payout_status: 'unbatched' | 'batched' | 'paid';
+  created_at: string;
+}
+
+/**
+ * One row per (partner, currency) with at least one unbatched order --
+ * what the owner sees to decide which payout batches are worth creating.
+ * Via get_partner_orders_admin() (0066) rather than a raw table select --
+ * table-level select on partner_orders is revoked from authenticated
+ * entirely, so even the owner reads through this owner-gated RPC. No
+ * username join here (RPC results can't use PostgREST's embed syntax);
+ * the caller resolves partner_id -> username from its own already-loaded
+ * partners list.
+ */
+export async function listUnbatchedPartnerOrderSummaryAction(): Promise<
+  { summary: UnbatchedPartnerOrderSummaryRow[] } | { error: string }
+> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc('get_partner_orders_admin');
+  if (error) return { error: errorMessage(error) };
+
+  const grouped = new Map<string, UnbatchedPartnerOrderSummaryRow>();
+  for (const row of (data ?? []) as PartnerOrderAdminRow[]) {
+    if (row.payout_status !== 'unbatched') continue;
+    const key = `${row.partner_id}:${row.currency}`;
+    const existing = grouped.get(key);
+    if (existing) {
+      existing.unbatched_order_count += 1;
+      existing.unbatched_commission_minor += row.commission_amount_minor;
+      if (row.created_at < existing.oldest_unbatched_at) existing.oldest_unbatched_at = row.created_at;
+    } else {
+      grouped.set(key, {
+        partner_id: row.partner_id,
+        currency: row.currency,
+        unbatched_order_count: 1,
+        unbatched_commission_minor: row.commission_amount_minor,
+        oldest_unbatched_at: row.created_at,
+      });
+    }
+  }
+
+  return { summary: [...grouped.values()].sort((a, b) => a.oldest_unbatched_at.localeCompare(b.oldest_unbatched_at)) };
+}
+
+export interface CreatePartnerPayoutBatchResult extends ActionResult {
+  batchId?: string;
+}
+
+/**
+ * Reads the owner-configurable hold period / minimum payout threshold
+ * live from platform_finance_config (0064) and passes them into
+ * create_partner_payout_batch() -- the RPC itself does the actual
+ * filtering/summing/threshold check, this is just the parameter plumbing.
+ */
+export async function createPartnerPayoutBatchAction(
+  partnerId: string,
+  currency: string,
+): Promise<CreatePartnerPayoutBatchResult> {
+  const supabase = await createSupabaseServerClient();
+  const { data: config } = await supabase
+    .from('platform_finance_config')
+    .select('payout_hold_period_days, min_payout_usd_cents, min_payout_aed_minor')
+    .eq('id', true)
+    .maybeSingle();
+
+  const minPayoutMinor = currency.toUpperCase() === 'USD' ? config?.min_payout_usd_cents ?? 5000 : config?.min_payout_aed_minor ?? 18400;
+
+  const { data, error } = await supabase.rpc('create_partner_payout_batch', {
+    target_partner_id: partnerId,
+    target_currency: currency.toUpperCase(),
+    hold_period_days: config?.payout_hold_period_days ?? 21,
+    min_payout_minor: minPayoutMinor,
+  });
+  if (error) return { error: errorMessage(error) };
+  return { batchId: data as string };
+}
+
+export async function confirmPartnerPayoutBatchAction(
+  batchId: string,
+  transferReference: string,
+  transferFeeMinor: number,
+): Promise<ActionResult> {
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc('confirm_partner_payout_batch', {
+    target_batch_id: batchId,
+    transfer_reference_in: transferReference.trim(),
+    transfer_fee_minor_in: Math.round(transferFeeMinor) || 0,
+  });
+  if (error) return { error: errorMessage(error) };
+  return {};
+}
+
+export interface AllPartnerPayoutBatchRow {
+  id: string;
+  partner_id: string;
+  partner_username: string;
+  currency: string;
+  period_start: string;
+  period_end: string;
+  total_commission_minor: number;
+  status: 'pending' | 'sent' | 'confirmed';
+  transfer_reference: string | null;
+  paid_at: string | null;
+}
+
+export async function listAllPartnerPayoutBatchesAction(): Promise<
+  { batches: AllPartnerPayoutBatchRow[] } | { error: string }
+> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from('partner_payout_batches')
+    .select(
+      'id, partner_id, currency, period_start, period_end, total_commission_minor, status, transfer_reference, paid_at, partners(username)',
+    )
+    .order('created_at', { ascending: false });
+  if (error) return { error: errorMessage(error) };
+
+  return {
+    batches: (data ?? []).map((row) => ({
+      id: row.id,
+      partner_id: row.partner_id,
+      partner_username: (row.partners as unknown as { username: string } | null)?.username ?? '—',
+      currency: row.currency,
+      period_start: row.period_start,
+      period_end: row.period_end,
+      total_commission_minor: row.total_commission_minor,
+      status: row.status,
+      transfer_reference: row.transfer_reference,
+      paid_at: row.paid_at,
+    })),
+  };
+}

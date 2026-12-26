@@ -1,0 +1,68 @@
+'use server';
+
+import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { getClientIp } from '@/lib/request-ip';
+import { enforceRateLimit, RateLimitExceededError } from '@/lib/rate-limit';
+import { errorMessage } from '@/lib/errors';
+import type { ActionResult } from './auth';
+
+// Generous enough for a genuine applicant retrying a typo, tight enough
+// to stop a script from flooding the owner's review queue. Keyed by IP,
+// same pattern as founding-member.ts's claim/waitlist rate limits.
+const PARTNER_APPLY_RATE_LIMIT = { limit: 5, windowMs: 60 * 60 * 1000 };
+
+export interface SubmitPartnerApplicationInput {
+  email: string;
+  fullName: string;
+  desiredUsername: string;
+  pitch?: string;
+  payoutMethod?: 'wise' | 'payoneer' | 'wio_swift';
+}
+
+export interface SubmitPartnerApplicationResult extends ActionResult {
+  submitted?: boolean;
+}
+
+/**
+ * Public self-registration entry point for /partner/apply -- grants
+ * nothing by itself. Every submission lands in partner_applications as
+ * 'pending' (see 0063_partner_portal.sql); only the platform owner's
+ * approve_partner_application() RPC ever creates the matching active
+ * `partners` row and referral code.
+ */
+export async function submitPartnerApplicationAction(
+  input: SubmitPartnerApplicationInput,
+): Promise<SubmitPartnerApplicationResult> {
+  const email = input.email.trim();
+  const fullName = input.fullName.trim();
+  const desiredUsername = input.desiredUsername.trim().toLowerCase();
+
+  if (!email || !email.includes('@')) return { error: 'Enter a valid email address.' };
+  if (!fullName) return { error: 'Enter your full name.' };
+  if (!/^[a-z0-9_-]{3,32}$/.test(desiredUsername)) {
+    return { error: 'Choose a username of 3-32 characters: letters, numbers, - and _ only.' };
+  }
+
+  try {
+    await enforceRateLimit(
+      `partner-apply:${await getClientIp()}`,
+      PARTNER_APPLY_RATE_LIMIT.limit,
+      PARTNER_APPLY_RATE_LIMIT.windowMs,
+    );
+  } catch (error) {
+    if (error instanceof RateLimitExceededError) return { error: error.message };
+    throw error;
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.from('partner_applications').insert({
+    email,
+    full_name: fullName,
+    desired_username: desiredUsername,
+    pitch: input.pitch?.trim() || null,
+    payout_method: input.payoutMethod ?? null,
+  });
+  if (error) return { error: errorMessage(error) };
+
+  return { submitted: true };
+}

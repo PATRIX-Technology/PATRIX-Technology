@@ -265,6 +265,7 @@ export function OwnerPartnersSection({
                 <tr className="border-b border-[rgb(var(--color-border))] text-left text-xs uppercase tracking-wide text-ink-500">
                   <th className="py-2 pe-4">Date</th>
                   <th className="py-2 pe-4">Partner</th>
+                  <th className="py-2 pe-4">Code used</th>
                   <th className="py-2 pe-4">Customer</th>
                   <th className="py-2 pe-4">Type</th>
                   <th className="py-2 pe-4">Net paid</th>
@@ -278,6 +279,9 @@ export function OwnerPartnersSection({
                     <td className="py-3 pe-4 text-ink-600">{formatDate(order.created_at)}</td>
                     <td className="py-3 pe-4 text-ink-700">
                       {partners.find((p) => p.id === order.partner_id)?.username ?? order.partner_id}
+                    </td>
+                    <td className="py-3 pe-4 font-mono text-ink-700">
+                      {partners.find((p) => p.id === order.partner_id)?.referral_code ?? '—'}
                     </td>
                     <td className="py-3 pe-4 text-ink-700">{order.tenant_name ?? '—'}</td>
                     <td className="py-3 pe-4 text-ink-600">{orderTypeLabel(order.order_type)}</td>

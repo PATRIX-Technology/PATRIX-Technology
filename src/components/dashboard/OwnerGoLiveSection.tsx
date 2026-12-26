@@ -34,6 +34,7 @@ const SECTIONS: { key: string; itemIds: string[] }[] = [
       'qa_ai_spend_cap',
       'qa_pnl_report',
       'qa_dependency_audit',
+      'gemini_billing_paygo',
       'qa_bilingual_smoke_test',
       'qa_announce_launch',
     ],

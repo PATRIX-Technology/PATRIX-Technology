@@ -750,6 +750,11 @@
         "why": "npm audit flags the pinned Next.js version with multiple unauthenticated remote-code-execution advisories in the Image Optimization API (AVIF/SVG handling) plus several SSRF and denial-of-service findings -- all reachable by anyone on the internet, no login required.",
         "what": "Upgrade to next@16.5.3 (a 2-major-version jump -- App Router/Server Actions behavior has changed since 14.x) on a branch with a full regression pass before merging, since the fix itself carries real risk of breaking the app if rushed."
       },
+      "gemini_billing_paygo": {
+        "title": "Configure Gemini API Pay-as-you-go billing & budget alerts",
+        "why": "Paid customer story generation must never stop abruptly because a prepaid balance ran out -- Pay-as-you-go billing with budget alerts is the account-side control that complements the in-app spend cap (which only protects against runaway spend, not a depleted prepaid balance).",
+        "what": "Switch Google AI Studio / Cloud Billing from prepaid-only to Pay-as-you-go. Start with a conservative monthly budget alert threshold (e.g. $100-$150/mo with alerts at 50%, 80%, and 100%), and raise the in-app cap in /owner/finance gradually as revenue scales -- rather than jumping straight to $500 on day one."
+      },
       "qa_bilingual_smoke_test": {
         "title": "Smoke-test both /en and /ar key flows",
         "why": "The Partner Portal's bilingual login issue was already fixed separately — this is the final confirmation pass that nothing else regressed, in either language, right before real users arrive.",

@@ -56,8 +56,14 @@ Partner has no authority to bind Ownly to anything.
    by the customer** (after any discount, e.g. a Founding Member
    promotional price — the commission is never calculated on a list price
    the customer didn't pay):
-   - **[12]%** on a new subscription or a single-story purchase.
-   - **[6]%** on every subsequent renewal of that same subscription.
+   - **12%** on a new subscription or a single-story purchase.
+   - **6%** on every subsequent renewal of that same subscription.
+
+   (These rates are fixed platform policy, not negotiated per partner —
+   see `PARTNER_COMMISSION_RATE_NEW_OR_SINGLE_STORY`/`_RENEWAL` in
+   `src/lib/domain/partner-commission.ts` — so they are deliberately
+   *not* bracketed, unlike the figures below that are still open for
+   counsel/founder decision.)
 2. These rates may be changed by Ownly for **future** orders only, with
    **[30] days'** notice to the Partner; a rate change never applies
    retroactively to an order already placed.

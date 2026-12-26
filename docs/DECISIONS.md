@@ -7918,3 +7918,48 @@ founder with `reply_to` set to the *visitor's* email -- so replying from
 Gmail goes straight back to them. Spam defence: the same per-IP rate limit
 as the demo-request form, plus a new honeypot field (`company`, visually
 hidden) that silently no-ops a bot's submission.
+
+## Interactive bilingual Go-Live Checklist tab in the Owner Portal
+
+Audited the repo first: no in-app go-live checklist existed. Two
+pre-existing artifacts cover adjacent ground but don't overlap:
+`docs/en/launch-runbook.md`/`docs/ar/launch-runbook.md` is a static,
+generic technical deploy runbook (schema apply, env vars, cron setup)
+from the project's early stage, not this launch phase's business/legal
+items; the "Ownly - Go-Live Technical Readiness Checklist" referenced
+elsewhere in this doc is an external Google Drive document, not
+something in this repo. Neither is interactive, persisted, or specific
+to this launch's actual remaining steps (legal entity, Wio, Stripe Live
+cutover, data cleanup), so neither was touched or duplicated.
+
+Built `/owner/go-live` as a new Owner Portal tab: `go_live_checklist_items`
+(migration 0075, owner-only RLS via `is_platform_owner()`, same convention
+as `contact_messages`/`demo_requests`) stores per-item `status`
+(pending/done/blocked), `notes`, and `completed_at` -- all display copy
+(title, "why it matters", "what to do", section labels) lives in
+`src/messages/{en,ar}.json`'s new `ownerGoLive` namespace instead, same
+separation as every other bilingual page, so the same 16 seeded items
+render correctly in both English and Arabic (RTL handled automatically by
+the existing locale layout's `dir` attribute -- no per-page RTL work
+needed).
+
+Only one item is pre-checked: `email_dns_verified` (ownlystories.com's
+DNS + Resend verification, noreply@ sending + reply_to routing) -- the
+one item in the founder's list that is literally, fully done as described.
+Three other pieces of finished work the founder asked to be reflected
+(/contact form + contact_messages already built, the Partner Portal
+bilingual login fix, and the DEMOTEST/webhook-signature sandbox tests)
+don't correspond to any item in the founder's own 5-section list, so
+rather than inventing checklist rows for them, they're referenced as
+context inside the "why it matters" text of the related item (e.g. the
+sandbox test coverage is noted under "run one small real-card purchase
+after cutover," since that item is specifically about the *Live*-mode
+run-through the sandbox tests don't cover). Marking a Stripe Production
+Cutover item "done" before Live keys ever touch Production would make
+the checklist actively misleading about real launch readiness, which
+defeats its purpose.
+
+Nothing executes any checklist item automatically -- this task only
+built the tracking UI. In particular, the demo partner/`DEMOTEST`/test
+finance entries this checklist flags for removal are untouched, per the
+explicit instruction not to delete them as part of this change.

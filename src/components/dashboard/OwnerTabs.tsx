@@ -48,6 +48,7 @@ export function OwnerTabs({
     { href: `${base}/pricing`, label: 'Pricing' },
     { href: `${base}/orders`, label: 'Orders', badge: newOrderCount },
     { href: `${base}/suggestions`, label: 'Story Suggestions', badge: newSuggestionCount },
+    { href: `${base}/go-live`, label: 'Go-Live Checklist' },
   ];
 
   return (

@@ -561,6 +561,116 @@
     "errorTitle": "Couldn't start checkout",
     "errorGeneric": "Something went wrong. Please try again."
   },
+  "ownerGoLive": {
+    "title": "Go-Live Checklist",
+    "subtitle": "Every remaining step before Ownly is live for real nurseries and families, in one place. Check items off as you complete them — progress is saved automatically and stays the same in Arabic and English.",
+    "readinessLabel": "Launch readiness",
+    "readinessCount": "{done} of {total} done",
+    "sections": {
+      "legal_banking": "Legal & Banking (Prerequisites)",
+      "stripe_cutover": "Stripe Production Cutover",
+      "data_cleanup": "Data Cleanup (Before Public Launch)",
+      "email_domain": "Email, Domain & Support Verification",
+      "final_qa": "Final QA & Launch"
+    },
+    "status": {
+      "pending": "Pending",
+      "done": "Done",
+      "blocked": "Blocked"
+    },
+    "actions": {
+      "markDone": "Mark done",
+      "markPending": "Mark pending",
+      "markBlocked": "Mark blocked on Legal/Banking",
+      "notesPlaceholder": "Add a note (e.g. who's handling this, or a reference number)…",
+      "saveNote": "Save",
+      "saved": "Saved."
+    },
+    "whyLabel": "Why it matters",
+    "whatLabel": "What to do",
+    "items": {
+      "legal_trade_license": {
+        "title": "Finalize SPC Free Zone trade license",
+        "why": "Ownly can't legally invoice customers, hold a UAE business bank account, or register as the Stripe account holder without an active trade license.",
+        "what": "Complete the SPC Free Zone application and confirm the license is active, not just submitted."
+      },
+      "legal_wio_bank": {
+        "title": "Activate Wio Essential business bank account and link it for Stripe payouts",
+        "why": "Stripe needs a real UAE business bank account to settle Live-mode payouts into — this is the account real customer payments actually land in.",
+        "what": "Open and activate the Wio Essential account, then add it as the payout destination in the Stripe Dashboard (Settings → Payouts) once Live mode is enabled."
+      },
+      "legal_partner_terms": {
+        "title": "Update partner terms/contract entity details if needed",
+        "why": "contracts/Partner_Agreement.md may still reference a placeholder or pre-license entity name — partners are signing a real contract once this goes live.",
+        "what": "Review contracts/Partner_Agreement.md and confirm the legal entity name, address, and license number match the finalized trade license."
+      },
+      "stripe_live_keys": {
+        "title": "Switch Vercel Production env vars from Stripe Sandbox to Stripe Live keys",
+        "why": "Production currently has no Stripe keys configured at all (by design — see docs/NEEDS_FROM_ME.md) — real checkout cannot run until these are set.",
+        "what": "In Vercel, set STRIPE_SECRET_KEY, NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY, and STRIPE_WEBHOOK_SECRET on the Production environment only, using Live-mode values from the Stripe Dashboard."
+      },
+      "stripe_live_prices": {
+        "title": "Verify/recreate Live Prices & Products matching current plans and single-story pricing",
+        "why": "Sandbox Price IDs (e.g. price_1Uqqno… for Single Story) don't exist in Live mode — Stripe Test and Live are fully separate catalogs.",
+        "what": "Recreate each plan's Price objects in Live mode and update stripe_price_id_monthly/stripe_price_id_annual on the plans table, and stripe_price_id on single_story_pricing, to the new Live IDs."
+      },
+      "stripe_live_webhook": {
+        "title": "Register the Live Webhook endpoint and confirm checkout.session.completed + invoice.paid",
+        "why": "The sandbox webhook endpoint (we_1Uqqv0…) is scoped to Test mode only — Live events need their own endpoint and signing secret.",
+        "what": "In the Stripe Dashboard (Live mode), add a webhook endpoint pointing at https://ownlystories.com/api/billing/webhook, subscribe it to at least checkout.session.completed, invoice.paid, customer.subscription.updated, customer.subscription.deleted, and invoice.payment_failed, then set its signing secret as STRIPE_WEBHOOK_SECRET."
+      },
+      "stripe_live_test_purchase": {
+        "title": "Run one small real-card purchase after cutover to confirm the full flow",
+        "why": "Sandbox-level checks already passed — webhook signature verification, DEMOTEST referral attribution, and the 12%/6% commission math are all covered by automated tests (tests/unit/stripe-webhook-signature.test.ts, tests/unit/partner-commission.test.ts) — but none of that exercises real Live-mode Stripe infrastructure end to end.",
+        "what": "After the keys above are live, make one small real purchase and confirm: the receipt arrives, and quotas, partner_orders, platform_order_ledger, and sadaqah_ledger all got the expected rows, and a print order appears in the queue if applicable."
+      },
+      "cleanup_demo_records": {
+        "title": "Remove test/demo partner & customer records",
+        "why": "demo-partner@ownlystories.com, the DEMOTEST referral code, and their test orders are clearly-labeled sandbox fixtures — they shouldn't appear in a live partner list or revenue report.",
+        "what": "Once Live mode is confirmed working, remove the demo partner, the DEMOTEST code, and any test partner_orders/platform_order_ledger rows tied to them. Not done automatically by this checklist — see the safety note below."
+      },
+      "cleanup_finance_entries": {
+        "title": "Reset or verify owner_finance / P&L test entries so reports start clean",
+        "why": "The P&L report currently includes seed/test revenue and expense entries used to verify the report itself — a real launch shouldn't start with fake numbers in the founder's own financials.",
+        "what": "Review monthly_revenue_entries and owner_expenses for anything clearly a test fixture and remove it, while keeping the real fixed-cost templates (AED 1,020 compliance/accounting, AED 360 infra/AI)."
+      },
+      "email_dns_verified": {
+        "title": "Confirm ownlystories.com DNS & Resend status remain verified",
+        "why": "Every automated email (partner approvals, order notifications, the contact form) depends on this domain staying verified in Resend — DNS changes elsewhere (e.g. moving providers) could silently break sending.",
+        "what": "Already done: DKIM, SPF, and DMARC records were added to Vercel DNS and Resend reports ownlystories.com as verified, sending noreply@ownlystories.com with reply_to routed to the founder's inbox. Spot-check this again right before launch in case anything changed."
+      },
+      "email_contact_live_test": {
+        "title": "Send one live test message via /contact and confirm it lands in Gmail with the visitor's reply_to",
+        "why": "The contact form and its contact_messages table are built and unit-tested, but nobody has actually submitted a real message through the live production form yet.",
+        "what": "Submit a real message on /contact using a personal address, confirm it arrives in the founder's Gmail, and confirm hitting Reply addresses the visitor's email, not noreply@ownlystories.com."
+      },
+      "support_whatsapp_mobile": {
+        "title": "Confirm WhatsApp Business / contact link works on mobile",
+        "why": "The /contact page's WhatsApp CTA is the main support channel for families and nurseries — it needs to actually open a chat, not just render a link.",
+        "what": "On an actual phone, tap the WhatsApp button on /contact in both English and Arabic and confirm it opens a chat with the right number pre-filled."
+      },
+      "qa_supabase_backups": {
+        "title": "Confirm Supabase Pro backups are enabled",
+        "why": "Real customer and child data needs point-in-time recovery from day one — this isn't something to discover is missing after an incident.",
+        "what": "In the Supabase Dashboard, confirm the project is on a plan with daily backups + PITR enabled, and that at least one restore has been test-run on a non-production project."
+      },
+      "qa_pnl_report": {
+        "title": "Verify /owner/finance P&L report (with Sadaqah/Zakah clearly below Operating Net Profit)",
+        "why": "Sadaqah/Zakah obligations are a religious commitment, not an operating expense — mixing them into Operating Net Profit would misstate the actual business result.",
+        "what": "Open /owner/finance's P&L tab and confirm Sadaqah/Zakah appears as its own line clearly below Operating Net Profit, not netted into it, once the cleanup items above are done."
+      },
+      "qa_bilingual_smoke_test": {
+        "title": "Smoke-test both /en and /ar key flows",
+        "why": "The Partner Portal's bilingual login issue was already fixed separately — this is the final confirmation pass that nothing else regressed, in either language, right before real users arrive.",
+        "what": "Walk through home, pricing, /partner, /partner/apply, /contact, and a full checkout in both /en and /ar, checking layout, RTL mirroring, and that every action actually completes."
+      },
+      "qa_announce_launch": {
+        "title": "Announce launch (nurseries + organic social channels)",
+        "why": "Everything above is infrastructure — this is the step that actually turns it into a real launch.",
+        "what": "Once every item above is done, announce to the nursery pilot list and post across the organic social channels (TikTok, Instagram)."
+      }
+    }
+  },
   "ownerOrders": {
     "title": "{count, plural, one {# order} other {# orders}}",
     "subtitle": "Every paid, printing, shipped or cancelled print order across all tenants, newest paid orders first. Advance a status here to notify the customer automatically.",

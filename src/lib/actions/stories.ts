@@ -147,26 +147,25 @@ export async function createStoryAction(
   // longer has a special effect on the regeneration cap (migration 0055)
   // -- a free-trial story gets the same tiered cap as any other story
   // belonging to a not-yet-paying tenant. See regeneratePageAction below.
+  //
+  // The claim-check here is just a cheap short-circuit so a non-Founding
+  // Member tenant's story creation skips the RPC entirely -- the actual
+  // "has this tenant already used its free story?" check, the
+  // is_free_trial tag, and the story_created_at stamp all happen
+  // atomically inside claim_free_trial_story() (migration 0062), so two
+  // concurrent createStoryAction calls for the same tenant can't both
+  // win a free story the way a separate select-then-update from here
+  // used to allow.
   const { data: foundingMemberClaim } = await supabase
     .from('founding_member_claims')
     .select('tenant_id')
     .eq('tenant_id', context.tenantId)
     .maybeSingle();
   if (foundingMemberClaim) {
-    const { data: freeTrialAlreadyUsed } = await supabase
-      .from('stories')
-      .select('id')
-      .eq('tenant_id', context.tenantId)
-      .eq('is_free_trial', true)
-      .limit(1)
-      .maybeSingle();
-    if (!freeTrialAlreadyUsed) {
-      await supabase.from('stories').update({ is_free_trial: true }).eq('id', story.id);
-      // Marks founding_member_claims.story_created_at (migration 0058) --
-      // this, not the claim itself, is what counts against the public
-      // 20-spot cap: a tenant that claimed but never created their free
-      // story shouldn't count as a spot used. See get_founding_member_status().
-      await supabase.rpc('mark_founding_member_story_created', { target_tenant_id: context.tenantId });
+    const { data: grantedFreeTrial } = await supabase.rpc('claim_free_trial_story', {
+      target_story_id: story.id,
+    });
+    if (grantedFreeTrial) {
       await notifyOwnerOfFoundingMemberStoryCreated(context.tenantName);
     }
   }

@@ -7797,3 +7797,34 @@ partner's `referral_code` case-insensitively against the free-text
 `partner_code` column; anything that doesn't match a known partner still
 shows under "All codes", since that column was never validated against
 the partners list to begin with.
+
+## Partner portal: payable/unpayable orders split into sections with a stated reason
+
+Founder asked for the Partner Portal's own order list to show payable vs
+unpayable orders "in sections & clear ... so we are transparent" -- i.e.
+the partner should see the same reasoning the owner portal now has
+(payable-this-month threshold filtering, added in the previous entry),
+not just a flat list of orders with a `payout_status` badge.
+
+`PartnerDashboard.tsx`'s "Orders" card now groups a partner's own
+unbatched orders into up to four sections, each with a one-line stated
+reason: **Payable now** (past the hold period, combined total above the
+minimum payout -- same all-or-nothing rule `create_partner_payout_batch`,
+0070, actually uses, so it's never "some of these old orders are payable
+and others aren't"), **Below payout minimum** (past the hold period but
+the combined total hasn't cleared the threshold -- shows the running
+total vs. the minimum), **Accruing this month** (states the exact date it
+becomes eligible), and **Already batched or paid** (settled orders, kept
+separate from the three "not yet paid out" states). Added
+`getPartnerPayoutThresholdAction` (`partner-dashboard.ts`) to expose just
+`min_payout_usd_cents`/`min_payout_aed_minor` to the signed-in partner --
+`platform_finance_config`'s select policy is already `using (true))`
+(0064), so no new grant was needed, just a narrower column selection than
+the owner's own reads of that table (Sadaqah/Zakah figures stay out of
+what a partner's own action selects, even though RLS itself doesn't
+restrict them -- worth tightening that policy at some point, flagged here
+rather than silently fixed since it's pre-existing and out of this
+request's scope). New `partner.dashboard.{payableNowTitle,
+payableNowReason, belowMinimumTitle, belowMinimumReason, accruingTitle,
+accruingReason, settledTitle, settledReason}` keys added to both
+`en.json`/`ar.json`, verified 1:1 key parity.

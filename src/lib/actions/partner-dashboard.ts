@@ -34,6 +34,39 @@ export async function getMyPartnerOrdersAction(): Promise<{ orders: PartnerOrder
   return { orders: (data ?? []) as PartnerOrderRow[] };
 }
 
+export interface PartnerPayoutThreshold {
+  minPayoutUsdCents: number;
+  minPayoutAedMinor: number;
+}
+
+/**
+ * The minimum payout threshold, so the partner's own dashboard can show
+ * exactly why an order isn't payable yet (same two numbers the owner
+ * portal filters "Payable this month" by). platform_finance_config's
+ * select policy is `using (true)` (0064) -- any authenticated user can
+ * already read this row, so no new RPC/grant is needed -- this just
+ * selects only the two payout columns rather than the whole row (which
+ * also holds Sadaqah/Zakah figures that are none of a partner's
+ * business, even though RLS doesn't itself restrict them).
+ */
+export async function getPartnerPayoutThresholdAction(): Promise<
+  { threshold: PartnerPayoutThreshold } | { error: string }
+> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from('platform_finance_config')
+    .select('min_payout_usd_cents, min_payout_aed_minor')
+    .eq('id', true)
+    .maybeSingle();
+  if (error) return { error: errorMessage(error) };
+  return {
+    threshold: {
+      minPayoutUsdCents: data?.min_payout_usd_cents ?? 5000,
+      minPayoutAedMinor: data?.min_payout_aed_minor ?? 18400,
+    },
+  };
+}
+
 export interface PartnerCustomerRow {
   customer_ref: string;
   first_order_type: 'subscription_new' | 'subscription_renewal' | 'single_story';

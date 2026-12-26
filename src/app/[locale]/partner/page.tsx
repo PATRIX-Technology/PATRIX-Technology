@@ -6,6 +6,7 @@ import {
   getMyPartnerOrdersAction,
   getMyPartnerPayoutBatchesAction,
   getMyPartnerCustomersAction,
+  getPartnerPayoutThresholdAction,
 } from '@/lib/actions/partner-dashboard';
 import { Card, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -95,10 +96,11 @@ export default async function PartnerPortalPage({ params }: { params: { locale: 
     );
   }
 
-  const [ordersResult, batchesResult, customersResult] = await Promise.all([
+  const [ordersResult, batchesResult, customersResult, thresholdResult] = await Promise.all([
     getMyPartnerOrdersAction(),
     getMyPartnerPayoutBatchesAction(),
     getMyPartnerCustomersAction(),
+    getPartnerPayoutThresholdAction(),
   ]);
 
   return (
@@ -109,6 +111,9 @@ export default async function PartnerPortalPage({ params }: { params: { locale: 
         orders={'orders' in ordersResult ? ordersResult.orders : []}
         batches={'batches' in batchesResult ? batchesResult.batches : []}
         customers={'customers' in customersResult ? customersResult.customers : []}
+        threshold={
+          'threshold' in thresholdResult ? thresholdResult.threshold : { minPayoutUsdCents: 5000, minPayoutAedMinor: 18400 }
+        }
       />
     </div>
   );

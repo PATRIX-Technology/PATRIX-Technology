@@ -3,12 +3,36 @@
 import { useState } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
 import { updatePartnerPayoutDetailsAction } from '@/lib/actions/partner-dashboard';
-import type { PartnerOrderRow, PartnerPayoutBatchRow, PartnerCustomerRow } from '@/lib/actions/partner-dashboard';
+import type {
+  PartnerOrderRow,
+  PartnerPayoutBatchRow,
+  PartnerCustomerRow,
+  PartnerPayoutThreshold,
+} from '@/lib/actions/partner-dashboard';
 import type { PartnerContext } from '@/lib/domain/partner-session';
 import { Card, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/Input';
+import { AED_PER_USD } from '@/lib/domain/partner-commission';
+
+/** First instant of the current UTC calendar month -- mirrors the
+ * "fully completed calendar month" hold period the owner portal and
+ * create_partner_payout_batch (0070) both use. */
+function startOfCurrentMonthUtc(): Date {
+  const now = new Date();
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+}
+
+/** Combines a set of orders' commission into one AED total at the fixed
+ * peg -- same rule the minimum-payout threshold is evaluated against. */
+function combineToAedMinor(group: PartnerOrderRow[]): number {
+  let total = 0;
+  for (const o of group) {
+    total += o.currency === 'USD' ? o.commission_amount_minor * AED_PER_USD : o.commission_amount_minor;
+  }
+  return Math.round(total);
+}
 
 function formatMoney(minor: number, currency: string) {
   return `${currency} ${(minor / 100).toFixed(2)}`;
@@ -50,16 +74,51 @@ function subscriptionStatusTone(status: PartnerCustomerRow['subscription_status'
   return 'neutral' as const;
 }
 
+function OrdersTable({
+  orders,
+  locale,
+  orderTypeLabel,
+}: {
+  orders: PartnerOrderRow[];
+  locale: string;
+  orderTypeLabel: (type: PartnerOrderRow['order_type']) => string;
+}) {
+  return (
+    <div className="mt-3 overflow-x-auto">
+      <table className="w-full min-w-[640px] text-sm">
+        <tbody className="divide-y divide-[rgb(var(--color-border))]">
+          {orders.map((order) => (
+            <tr key={order.id}>
+              <td className="py-3 pe-4 text-ink-600">{formatDate(order.created_at, locale)}</td>
+              <td className="py-3 pe-4 text-ink-700">{orderTypeLabel(order.order_type)}</td>
+              <td className="py-3 pe-4 text-ink-600">{formatMoney(order.net_paid_amount_minor, order.currency)}</td>
+              <td className="py-3 pe-4 font-medium text-ink-800">
+                {formatMoney(order.commission_amount_minor, order.currency)}{' '}
+                <span className="text-xs text-ink-400">({(order.commission_rate * 100).toFixed(0)}%)</span>
+              </td>
+              <td className="py-3 pe-4">
+                <Badge tone={payoutStatusTone(order.payout_status)}>{order.payout_status}</Badge>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 export function PartnerDashboard({
   partner,
   orders,
   batches,
   customers,
+  threshold,
 }: {
   partner: PartnerContext;
   orders: PartnerOrderRow[];
   batches: PartnerPayoutBatchRow[];
   customers: PartnerCustomerRow[];
+  threshold: PartnerPayoutThreshold;
 }) {
   const t = useTranslations('partner.dashboard');
   const locale = useLocale();
@@ -91,6 +150,24 @@ export function PartnerDashboard({
       acc[o.currency] = (acc[o.currency] ?? 0) + o.commission_amount_minor;
       return acc;
     }, {});
+
+  // Payout eligibility is all-or-nothing for the whole past-hold pool --
+  // create_partner_payout_batch (0070) batches everything unbatched and
+  // past its hold period in one go, so it's never "some of these old
+  // orders are payable and others aren't": either the combined total
+  // clears the minimum, or none of it is payable yet.
+  const monthCutoff = startOfCurrentMonthUtc();
+  const unbatched = orders.filter((o) => o.payout_status === 'unbatched');
+  const pastHold = unbatched.filter((o) => new Date(o.created_at) < monthCutoff);
+  const accruingThisMonth = unbatched.filter((o) => new Date(o.created_at) >= monthCutoff);
+  const pastHoldAedMinor = combineToAedMinor(pastHold);
+  const isPayable = pastHold.length > 0 && pastHoldAedMinor >= threshold.minPayoutAedMinor;
+  const payableNow = isPayable ? pastHold : [];
+  const belowMinimum = !isPayable ? pastHold : [];
+  const settledOrders = orders.filter((o) => o.payout_status === 'batched' || o.payout_status === 'paid');
+  const nextMonthLabel = new Date(
+    Date.UTC(monthCutoff.getUTCFullYear(), monthCutoff.getUTCMonth() + 1, 1),
+  ).toLocaleDateString(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
   function handleExportOrders() {
     downloadCsv(
@@ -334,35 +411,51 @@ export function PartnerDashboard({
           )}
         </div>
         {orders.length === 0 && <p className="mt-3 text-sm text-ink-500">{t('noOrders')}</p>}
-        {orders.length > 0 && (
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full min-w-[720px] text-sm">
-              <thead>
-                <tr className="border-b border-[rgb(var(--color-border))] text-left text-xs uppercase tracking-wide text-ink-500">
-                  <th className="py-2 pe-4">{t('colDate')}</th>
-                  <th className="py-2 pe-4">{t('colType')}</th>
-                  <th className="py-2 pe-4">{t('colNetPaid')}</th>
-                  <th className="py-2 pe-4">{t('colCommission')}</th>
-                  <th className="py-2 pe-4">{t('colPayout')}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[rgb(var(--color-border))]">
-                {orders.map((order) => (
-                  <tr key={order.id}>
-                    <td className="py-3 pe-4 text-ink-600">{formatDate(order.created_at, locale)}</td>
-                    <td className="py-3 pe-4 text-ink-700">{orderTypeLabel(order.order_type)}</td>
-                    <td className="py-3 pe-4 text-ink-600">{formatMoney(order.net_paid_amount_minor, order.currency)}</td>
-                    <td className="py-3 pe-4 font-medium text-ink-800">
-                      {formatMoney(order.commission_amount_minor, order.currency)}{' '}
-                      <span className="text-xs text-ink-400">({(order.commission_rate * 100).toFixed(0)}%)</span>
-                    </td>
-                    <td className="py-3 pe-4">
-                      <Badge tone={payoutStatusTone(order.payout_status)}>{order.payout_status}</Badge>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+
+        {payableNow.length > 0 && (
+          <div className="mt-4 rounded-lg border-2 border-lagoon-500 bg-ink-100 p-3">
+            <p className="text-sm font-semibold text-ink-900">
+              {t('payableNowTitle')} ({payableNow.length})
+            </p>
+            <p className="mt-1 text-xs text-ink-500">
+              {t('payableNowReason', { total: formatMoney(pastHoldAedMinor, 'AED') })}
+            </p>
+            <OrdersTable orders={payableNow} locale={locale} orderTypeLabel={orderTypeLabel} />
+          </div>
+        )}
+
+        {belowMinimum.length > 0 && (
+          <div className="mt-4 rounded-lg border border-[rgb(var(--color-border))] p-3">
+            <p className="text-sm font-semibold text-ink-900">
+              {t('belowMinimumTitle')} ({belowMinimum.length})
+            </p>
+            <p className="mt-1 text-xs text-ink-500">
+              {t('belowMinimumReason', {
+                total: formatMoney(pastHoldAedMinor, 'AED'),
+                minimum: formatMoney(threshold.minPayoutAedMinor, 'AED'),
+              })}
+            </p>
+            <OrdersTable orders={belowMinimum} locale={locale} orderTypeLabel={orderTypeLabel} />
+          </div>
+        )}
+
+        {accruingThisMonth.length > 0 && (
+          <div className="mt-4 rounded-lg border border-[rgb(var(--color-border))] p-3">
+            <p className="text-sm font-semibold text-ink-900">
+              {t('accruingTitle')} ({accruingThisMonth.length})
+            </p>
+            <p className="mt-1 text-xs text-ink-500">{t('accruingReason', { month: nextMonthLabel })}</p>
+            <OrdersTable orders={accruingThisMonth} locale={locale} orderTypeLabel={orderTypeLabel} />
+          </div>
+        )}
+
+        {settledOrders.length > 0 && (
+          <div className="mt-4 rounded-lg border border-[rgb(var(--color-border))] p-3">
+            <p className="text-sm font-semibold text-ink-900">
+              {t('settledTitle')} ({settledOrders.length})
+            </p>
+            <p className="mt-1 text-xs text-ink-500">{t('settledReason')}</p>
+            <OrdersTable orders={settledOrders} locale={locale} orderTypeLabel={orderTypeLabel} />
           </div>
         )}
       </Card>

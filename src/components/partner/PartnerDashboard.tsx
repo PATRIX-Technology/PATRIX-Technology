@@ -18,6 +18,25 @@ function formatDate(value: string, locale: string) {
   return new Date(value).toLocaleDateString(locale, { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
+function csvCell(value: string | number): string {
+  const text = String(value);
+  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+/** Client-side only -- the rows are already loaded as props, so no
+ * server round-trip is needed to export them. See docs/DECISIONS.md
+ * on partner self-reconciliation CSV export. */
+function downloadCsv(filename: string, headers: string[], rows: (string | number)[][]) {
+  const csv = [headers, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
 function payoutStatusTone(status: PartnerOrderRow['payout_status'] | PartnerPayoutBatchRow['status']) {
   if (status === 'paid' || status === 'confirmed') return 'success' as const;
   if (status === 'batched' || status === 'sent' || status === 'pending') return 'info' as const;
@@ -72,6 +91,37 @@ export function PartnerDashboard({
       acc[o.currency] = (acc[o.currency] ?? 0) + o.commission_amount_minor;
       return acc;
     }, {});
+
+  function handleExportOrders() {
+    downloadCsv(
+      `ownly-partner-orders-${partner.referralCode}.csv`,
+      ['Date', 'Type', 'Net paid', 'Currency', 'Commission rate', 'Commission', 'Payout status'],
+      orders.map((o) => [
+        formatDate(o.created_at, locale),
+        orderTypeLabel(o.order_type),
+        (o.net_paid_amount_minor / 100).toFixed(2),
+        o.currency,
+        `${(o.commission_rate * 100).toFixed(0)}%`,
+        (o.commission_amount_minor / 100).toFixed(2),
+        o.payout_status,
+      ]),
+    );
+  }
+
+  function handleExportPayouts() {
+    downloadCsv(
+      `ownly-partner-payouts-${partner.referralCode}.csv`,
+      ['Period start', 'Period end', 'Total commission', 'Currency', 'Status', 'Paid at'],
+      batches.map((b) => [
+        formatDate(b.period_start, locale),
+        formatDate(b.period_end, locale),
+        (b.total_commission_minor / 100).toFixed(2),
+        b.currency,
+        b.status,
+        b.paid_at ? formatDate(b.paid_at, locale) : '',
+      ]),
+    );
+  }
 
   async function handleSave() {
     setSaving(true);
@@ -227,9 +277,16 @@ export function PartnerDashboard({
       </Card>
 
       <Card>
-        <CardTitle>
-          {t('payoutsTitle')} ({batches.length})
-        </CardTitle>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <CardTitle>
+            {t('payoutsTitle')} ({batches.length})
+          </CardTitle>
+          {batches.length > 0 && (
+            <Button size="sm" variant="secondary" onClick={handleExportPayouts}>
+              {t('exportCsv')}
+            </Button>
+          )}
+        </div>
         {batches.length === 0 && <p className="mt-3 text-sm text-ink-500">{t('noPayouts')}</p>}
         {batches.length > 0 && (
           <div className="mt-4 overflow-x-auto">
@@ -266,9 +323,16 @@ export function PartnerDashboard({
       </Card>
 
       <Card>
-        <CardTitle>
-          {t('ordersTitle')} ({orders.length})
-        </CardTitle>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <CardTitle>
+            {t('ordersTitle')} ({orders.length})
+          </CardTitle>
+          {orders.length > 0 && (
+            <Button size="sm" variant="secondary" onClick={handleExportOrders}>
+              {t('exportCsv')}
+            </Button>
+          )}
+        </div>
         {orders.length === 0 && <p className="mt-3 text-sm text-ink-500">{t('noOrders')}</p>}
         {orders.length > 0 && (
           <div className="mt-4 overflow-x-auto">

@@ -29,7 +29,13 @@ const SECTIONS: { key: string; itemIds: string[] }[] = [
   },
   {
     key: 'final_qa',
-    itemIds: ['qa_supabase_backups', 'qa_pnl_report', 'qa_bilingual_smoke_test', 'qa_announce_launch'],
+    itemIds: [
+      'qa_supabase_backups',
+      'qa_ai_spend_cap',
+      'qa_pnl_report',
+      'qa_bilingual_smoke_test',
+      'qa_announce_launch',
+    ],
   },
 ];
 

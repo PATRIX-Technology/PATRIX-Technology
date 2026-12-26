@@ -8002,3 +8002,29 @@ text/copy in `src/messages/{en,ar}.json`'s new `ownerStrategy` namespace --
 same "static point-in-time reference, not read live from the DB" framing
 as `/owner/pricing`, since this is a business-model diagram, not a live
 figures dashboard (`/owner/finance` already is that).
+
+## Go-Live checklist: AI image-generation spend cap mismatch (found, not fixed)
+
+While confirming Gemini's launch readiness for the founder, found the live
+database state (not just docs) tells a different story than
+`docs/NEEDS_FROM_ME.md` item 5: `global_spend_cap.monthly_cap_usd` is
+currently **$50**, not the **$500** the founder confirmed earlier, with
+$19.27 already spent this "period." Worse, `period_start` has sat at the
+same timestamp for 3 months -- there is no cron, no code path anywhere in
+the repo that ever resets it. `record_ai_spend()` (migration 0005) flips
+`kill_switch = true` platform-wide, permanently, the instant
+`current_period_spend_usd >= monthly_cap_usd`, and there is no
+owner-portal UI to undo that -- only a direct SQL update (per
+`docs/en/launch-runbook.md`'s incident-response section). Real image
+generation and content moderation themselves are confirmed healthy (94/95
+real jobs succeeded; `IMAGE_SAFETY_PROVIDER=vendor` correctly rejected the
+one real policy violation, a Christmas wreath, with zero manual
+intervention) -- this is purely a spend-cap configuration gap, not a
+Gemini integration problem.
+
+Added `qa_ai_spend_cap` to the Go-Live checklist (migration 0076, Final
+QA & Launch section) rather than silently fixing the number myself:
+deciding the founder's real monthly ceiling, and deciding how/whether to
+add an automated monthly reset, are founder calls, not something to guess
+at. Left `status='pending'` -- this is a genuine open risk, not something
+already resolved.

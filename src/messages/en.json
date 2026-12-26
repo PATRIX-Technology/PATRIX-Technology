@@ -735,6 +735,11 @@
         "why": "Real customer and child data needs point-in-time recovery from day one — this isn't something to discover is missing after an incident.",
         "what": "In the Supabase Dashboard, confirm the project is on a plan with daily backups + PITR enabled, and that at least one restore has been test-run on a non-production project."
       },
+      "qa_ai_spend_cap": {
+        "title": "Confirm the real AI image-generation spend cap matches your intended monthly budget",
+        "why": "The live cap is $50/month, not the $500 you confirmed earlier — and it never resets automatically (period_start has sat unreset for 3 months), so once real launch volume hits it, record_ai_spend() permanently kill-switches ALL real image generation platform-wide until someone manually edits the database — there's no owner-portal UI for this yet.",
+        "what": "Decide your real monthly ceiling, update global_spend_cap.monthly_cap_usd to match (currently only possible via a direct SQL update), and put a recurring process in place — manual or automated — to reset period_start/current_period_spend_usd each month."
+      },
       "qa_pnl_report": {
         "title": "Verify /owner/finance P&L report (with Sadaqah/Zakah clearly below Operating Net Profit)",
         "why": "Sadaqah/Zakah obligations are a religious commitment, not an operating expense — mixing them into Operating Net Profit would misstate the actual business result.",

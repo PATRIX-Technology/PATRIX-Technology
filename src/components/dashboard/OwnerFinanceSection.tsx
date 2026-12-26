@@ -180,12 +180,6 @@ export function OwnerFinanceSection({
             onChange={(e) => setConfig((c) => ({ ...c, zakah_haul_date: e.target.value || null }))}
           />
           <TextField
-            label="Payout hold period (days)"
-            type="number"
-            value={config.payout_hold_period_days.toString()}
-            onChange={(e) => setConfig((c) => ({ ...c, payout_hold_period_days: Number(e.target.value || '21') }))}
-          />
-          <TextField
             label="Min payout (USD cents)"
             type="number"
             value={config.min_payout_usd_cents.toString()}

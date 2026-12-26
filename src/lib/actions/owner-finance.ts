@@ -20,7 +20,6 @@ export interface PlatformFinanceConfig {
   sadaqah_currency: string;
   zakah_percent: number;
   zakah_haul_date: string | null;
-  payout_hold_period_days: number;
   min_payout_usd_cents: number;
   min_payout_aed_minor: number;
 }
@@ -31,9 +30,7 @@ export async function getPlatformFinanceConfigAction(): Promise<
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
     .from('platform_finance_config')
-    .select(
-      'sadaqah_accrual_minor, sadaqah_currency, zakah_percent, zakah_haul_date, payout_hold_period_days, min_payout_usd_cents, min_payout_aed_minor',
-    )
+    .select('sadaqah_accrual_minor, sadaqah_currency, zakah_percent, zakah_haul_date, min_payout_usd_cents, min_payout_aed_minor')
     .eq('id', true)
     .maybeSingle();
   if (error || !data) return { error: error ? errorMessage(error) : 'Finance config not found.' };

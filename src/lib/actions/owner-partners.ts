@@ -122,9 +122,11 @@ export async function setPartnerStatusAction(partnerId: string, status: 'active'
 
 export interface UnbatchedPartnerOrderSummaryRow {
   partner_id: string;
-  currency: string;
-  unbatched_order_count: number;
-  unbatched_commission_minor: number;
+  /** Keyed by currency, e.g. { AED: { count: 3, commission_minor: 5730 }, USD: {...} } --
+   * a payout batch combines every currency into one total (0070), so the
+   * owner needs to see all of a partner's unbatched currencies together,
+   * not one row per currency. */
+  by_currency: Record<string, { count: number; commission_minor: number }>;
   oldest_unbatched_at: string;
 }
 
@@ -137,14 +139,14 @@ interface PartnerOrderAdminRow {
 }
 
 /**
- * One row per (partner, currency) with at least one unbatched order --
- * what the owner sees to decide which payout batches are worth creating.
- * Via get_partner_orders_admin() (0066) rather than a raw table select --
- * table-level select on partner_orders is revoked from authenticated
- * entirely, so even the owner reads through this owner-gated RPC. No
- * username join here (RPC results can't use PostgREST's embed syntax);
- * the caller resolves partner_id -> username from its own already-loaded
- * partners list.
+ * One row per partner with at least one unbatched order, broken down by
+ * currency -- what the owner sees to decide which payout batches are
+ * worth creating. Via get_partner_orders_admin() (0066) rather than a
+ * raw table select -- table-level select on partner_orders is revoked
+ * from authenticated entirely, so even the owner reads through this
+ * owner-gated RPC. No username join here (RPC results can't use
+ * PostgREST's embed syntax); the caller resolves partner_id -> username
+ * from its own already-loaded partners list.
  */
 export async function listUnbatchedPartnerOrderSummaryAction(): Promise<
   { summary: UnbatchedPartnerOrderSummaryRow[] } | { error: string }
@@ -156,18 +158,17 @@ export async function listUnbatchedPartnerOrderSummaryAction(): Promise<
   const grouped = new Map<string, UnbatchedPartnerOrderSummaryRow>();
   for (const row of (data ?? []) as PartnerOrderAdminRow[]) {
     if (row.payout_status !== 'unbatched') continue;
-    const key = `${row.partner_id}:${row.currency}`;
-    const existing = grouped.get(key);
+    const existing = grouped.get(row.partner_id);
     if (existing) {
-      existing.unbatched_order_count += 1;
-      existing.unbatched_commission_minor += row.commission_amount_minor;
+      const currencyEntry = existing.by_currency[row.currency] ?? { count: 0, commission_minor: 0 };
+      currencyEntry.count += 1;
+      currencyEntry.commission_minor += row.commission_amount_minor;
+      existing.by_currency[row.currency] = currencyEntry;
       if (row.created_at < existing.oldest_unbatched_at) existing.oldest_unbatched_at = row.created_at;
     } else {
-      grouped.set(key, {
+      grouped.set(row.partner_id, {
         partner_id: row.partner_id,
-        currency: row.currency,
-        unbatched_order_count: 1,
-        unbatched_commission_minor: row.commission_amount_minor,
+        by_currency: { [row.currency]: { count: 1, commission_minor: row.commission_amount_minor } },
         oldest_unbatched_at: row.created_at,
       });
     }
@@ -250,28 +251,31 @@ export interface CreatePartnerPayoutBatchResult extends ActionResult {
 }
 
 /**
- * Reads the owner-configurable hold period / minimum payout threshold
- * live from platform_finance_config (0064) and passes them into
- * create_partner_payout_batch() -- the RPC itself does the actual
- * filtering/summing/threshold check, this is just the parameter plumbing.
+ * Reads the owner-configurable minimum payout threshold live from
+ * platform_finance_config (0064) and passes it into
+ * create_partner_payout_batch() (0070) along with the owner's chosen
+ * payout currency -- the RPC itself does the actual filtering (every
+ * unbatched order from a fully completed calendar month, in ANY
+ * currency), AED<->USD conversion at the fixed peg, summing, and
+ * threshold check. This is just the parameter plumbing.
  */
 export async function createPartnerPayoutBatchAction(
   partnerId: string,
-  currency: string,
+  payoutCurrency: string,
 ): Promise<CreatePartnerPayoutBatchResult> {
   const supabase = await createSupabaseServerClient();
   const { data: config } = await supabase
     .from('platform_finance_config')
-    .select('payout_hold_period_days, min_payout_usd_cents, min_payout_aed_minor')
+    .select('min_payout_usd_cents, min_payout_aed_minor')
     .eq('id', true)
     .maybeSingle();
 
-  const minPayoutMinor = currency.toUpperCase() === 'USD' ? config?.min_payout_usd_cents ?? 5000 : config?.min_payout_aed_minor ?? 18400;
+  const minPayoutMinor =
+    payoutCurrency.toUpperCase() === 'USD' ? config?.min_payout_usd_cents ?? 5000 : config?.min_payout_aed_minor ?? 18400;
 
   const { data, error } = await supabase.rpc('create_partner_payout_batch', {
     target_partner_id: partnerId,
-    target_currency: currency.toUpperCase(),
-    hold_period_days: config?.payout_hold_period_days ?? 21,
+    payout_currency: payoutCurrency.toUpperCase(),
     min_payout_minor: minPayoutMinor,
   });
   if (error) return { error: errorMessage(error) };
@@ -301,6 +305,9 @@ export interface AllPartnerPayoutBatchRow {
   period_start: string;
   period_end: string;
   total_commission_minor: number;
+  /** Original per-currency amounts before conversion into `currency`,
+   * e.g. { AED: 2682, USD: 480 } -- see 0070. */
+  source_breakdown_minor: Record<string, number>;
   status: 'pending' | 'sent' | 'confirmed';
   transfer_reference: string | null;
   paid_at: string | null;
@@ -313,7 +320,7 @@ export async function listAllPartnerPayoutBatchesAction(): Promise<
   const { data, error } = await supabase
     .from('partner_payout_batches')
     .select(
-      'id, partner_id, currency, period_start, period_end, total_commission_minor, status, transfer_reference, paid_at, partners(username)',
+      'id, partner_id, currency, period_start, period_end, total_commission_minor, source_breakdown_minor, status, transfer_reference, paid_at, partners(username)',
     )
     .order('created_at', { ascending: false });
   if (error) return { error: errorMessage(error) };
@@ -327,6 +334,7 @@ export async function listAllPartnerPayoutBatchesAction(): Promise<
       period_start: row.period_start,
       period_end: row.period_end,
       total_commission_minor: row.total_commission_minor,
+      source_breakdown_minor: (row.source_breakdown_minor as Record<string, number> | null) ?? {},
       status: row.status,
       transfer_reference: row.transfer_reference,
       paid_at: row.paid_at,

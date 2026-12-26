@@ -115,6 +115,7 @@ export function OwnerPartnersSection({
   const [orders, setOrders] = useState(initialOrders);
   const [batches, setBatches] = useState(initialBatches);
   const [referralCodeDrafts, setReferralCodeDrafts] = useState<Record<string, string>>({});
+  const [payoutCurrencyDrafts, setPayoutCurrencyDrafts] = useState<Record<string, 'AED' | 'USD'>>({});
   const [confirmDrafts, setConfirmDrafts] = useState<Record<string, { reference: string; fee: string }>>({});
   const [isPending, startTransition] = useTransition();
   const showToast = useToast();
@@ -211,13 +212,16 @@ export function OwnerPartnersSection({
   function handleExportBatches() {
     downloadCsv(
       'ownly-partner-payout-batches.csv',
-      ['Partner', 'Period start', 'Period end', 'Total commission', 'Currency', 'Status', 'Paid at', 'Transfer reference'],
+      ['Partner', 'Period start', 'Period end', 'Total commission', 'Currency', 'Source breakdown', 'Status', 'Paid at', 'Transfer reference'],
       batches.map((batch) => [
         batch.partner_username,
         formatDate(batch.period_start),
         formatDate(batch.period_end),
         (batch.total_commission_minor / 100).toFixed(2),
         batch.currency,
+        Object.entries(batch.source_breakdown_minor)
+          .map(([currency, minor]) => `${(minor / 100).toFixed(2)} ${currency}`)
+          .join(' + '),
         batch.status,
         batch.paid_at ? formatDate(batch.paid_at) : '',
         batch.transfer_reference ?? '',
@@ -438,33 +442,61 @@ export function OwnerPartnersSection({
       <Card>
         <CardTitle>Unbatched commission ({unbatchedSummary.length})</CardTitle>
         <p className="mt-2 text-sm text-ink-500">
-          Orders past the hold period clear automatically when you create a batch -- creating one too early
-          (or below the minimum payout threshold) is rejected by the database, not silently ignored.
+          A batch covers every unbatched order from a fully completed calendar month, converting all of it into
+          one payout currency -- AED and USD convert at the fixed peg (1 USD = 3.6725 AED), so there&apos;s a single
+          total to wire regardless of which currency each order was originally paid in. Creating one too early
+          (current month still in progress) or below the minimum payout threshold is rejected by the database,
+          not silently ignored.
         </p>
         {unbatchedSummary.length === 0 && <p className="mt-3 text-sm text-ink-500">Nothing accruing right now.</p>}
         {unbatchedSummary.length > 0 && (
           <div className="mt-4 space-y-2">
-            {unbatchedSummary.map((row) => (
-              <div
-                key={`${row.partner_id}:${row.currency}`}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[rgb(var(--color-border))] p-3"
-              >
-                <span className="text-sm text-ink-700">
-                  <span className="font-medium">
-                    {partners.find((p) => p.id === row.partner_id)?.username ?? row.partner_id}
-                  </span>{' '}
-                  · {row.unbatched_order_count} orders ·{' '}
-                  {formatMoney(row.unbatched_commission_minor, row.currency)} · oldest {formatDate(row.oldest_unbatched_at)}
-                </span>
-                <Button
-                  size="sm"
-                  disabled={isPending}
-                  onClick={() => handleCreateBatch(row.partner_id, row.currency)}
+            {unbatchedSummary.map((row) => {
+              const partner = partners.find((p) => p.id === row.partner_id);
+              const draftCurrency = payoutCurrencyDrafts[row.partner_id] ?? 'AED';
+              return (
+                <div
+                  key={row.partner_id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[rgb(var(--color-border))] p-3"
                 >
-                  Create payout batch
-                </Button>
-              </div>
-            ))}
+                  <span className="text-sm text-ink-700">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedPartnerId(row.partner_id)}
+                      className="focus-ring rounded font-medium text-lagoon-700 underline-offset-2 hover:underline"
+                    >
+                      {partner?.username ?? row.partner_id}
+                    </button>{' '}
+                    ·{' '}
+                    {Object.entries(row.by_currency)
+                      .map(([currency, v]) => `${v.count} order${v.count === 1 ? '' : 's'}, ${formatMoney(v.commission_minor, currency)}`)
+                      .join(' + ')}{' '}
+                    · oldest {formatDate(row.oldest_unbatched_at)}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <select
+                      aria-label={`Payout currency for ${partner?.username ?? row.partner_id}`}
+                      className="focus-ring rounded-lg border border-[rgb(var(--color-border))] bg-[rgb(var(--color-surface))] px-2 py-1.5 text-sm text-ink-900"
+                      value={draftCurrency}
+                      onChange={(e) =>
+                        setPayoutCurrencyDrafts((prev) => ({ ...prev, [row.partner_id]: e.target.value as 'AED' | 'USD' }))
+                      }
+                      disabled={isPending}
+                    >
+                      <option value="AED">Pay in AED</option>
+                      <option value="USD">Pay in USD</option>
+                    </select>
+                    <Button
+                      size="sm"
+                      disabled={isPending}
+                      onClick={() => handleCreateBatch(row.partner_id, draftCurrency)}
+                    >
+                      Create payout batch
+                    </Button>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         )}
       </Card>
@@ -487,6 +519,16 @@ export function OwnerPartnersSection({
                   <span className="font-medium">{batch.partner_username}</span> ·{' '}
                   {formatMoney(batch.total_commission_minor, batch.currency)} · {formatDate(batch.period_start)}–
                   {formatDate(batch.period_end)}
+                  {Object.keys(batch.source_breakdown_minor).length > 1 && (
+                    <span className="text-ink-400">
+                      {' '}
+                      (from{' '}
+                      {Object.entries(batch.source_breakdown_minor)
+                        .map(([currency, minor]) => formatMoney(minor, currency))
+                        .join(' + ')}
+                      )
+                    </span>
+                  )}
                 </span>
                 <Badge tone={batch.status === 'confirmed' ? 'success' : 'info'}>{batch.status}</Badge>
               </div>

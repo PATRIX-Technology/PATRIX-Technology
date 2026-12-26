@@ -7861,3 +7861,25 @@ namespace, which never actually had a `payoutMethodWio`/Wise/Payoneer
 key at all -- a latent bug in the old 3-option select, now moot since
 the new static line needs only the one key, which now exists). Verified
 1:1 key parity between `en.json`/`ar.json` after the change.
+
+## New owner-portal "Pricing" tab: static pricing-deck reference images
+
+Founder asked for 3 pricing-deck screenshots (exported from the
+marketing pricing slides, not read from any live table) to be visible
+somewhere in the owner portal for quick reference while managing the
+system: one for Family (B2C: Single Story/Family/Family Plus, with the
+Founding Partner discount), one for Nursery (B2B: Starter/Growth/Network,
+with the first-10-nurseries Founding Partner rate), and one for the 10%
+partner/influencer order discount.
+
+Added a new `/owner/pricing` page and a "Pricing" entry in
+`OwnerTabs.tsx` (between Finance and Orders) rather than folding these
+into an existing tab, since the founder asked for "all in 1 tab" and no
+existing tab fit all three. The page follows the same owner+MFA auth
+gate as every other `/owner/*` page (see `/owner/orders/page.tsx`); it
+reads nothing from Supabase itself -- it's a pure static reference, three
+`Card`s each rendering one image via `next/image` from
+`public/images/owner-pricing/{family,nursery,orders}.jpg`. Explicitly
+documented in the page's own comment that these are point-in-time
+exports: if a plan price changes, the fix is to re-export and replace
+the image file, not to edit this page's code.

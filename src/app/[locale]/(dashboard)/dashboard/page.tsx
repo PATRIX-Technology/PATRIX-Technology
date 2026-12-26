@@ -262,6 +262,7 @@ async function SamplesAndPlans({
           discountPercent={foundingMemberOk.discountPercent}
           alreadyClaimed={foundingMemberAlreadyClaimed}
           isGoogleUser={isGoogleUser}
+          locale={locale}
         />
       )}
       <Card>

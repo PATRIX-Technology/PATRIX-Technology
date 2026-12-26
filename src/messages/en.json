@@ -116,6 +116,7 @@
       "waitlistSuccessBody": "We'll email you at official launch with your 40% discount locked in.",
       "claimedTitle": "You're in as a Founding Member",
       "claimedBody": "1 free personalized story has been added to your account, and your {discountPercent}% annual discount will apply automatically at checkout.",
+      "claimedCta": "Create your free story now",
       "claimTitle": "Claim your Founding Member spot",
       "claimBody": "Only {remaining} spot{plural} left: 1 free personalized story — with your choice of a cartoon avatar or your child's own photo — plus {discountPercent}% off your first annual subscription.",
       "claimVerifyHint": "Signed in with Google? Just claim below. Otherwise, confirm your email and add a WhatsApp number so we can verify you.",

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
+import Link from 'next/link';
 import { claimFoundingMemberSpotAction } from '@/lib/actions/founding-member';
 import { TextField } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -19,6 +20,7 @@ export function FoundingMemberClaimCard({
   discountPercent,
   alreadyClaimed = false,
   isGoogleUser = false,
+  locale,
 }: {
   remaining: number;
   discountPercent: number;
@@ -27,6 +29,7 @@ export function FoundingMemberClaimCard({
    * needed (see claim_founding_member_spot, migration 0049) -- skip the
    * field entirely so claiming is a single click, not just an optional one. */
   isGoogleUser?: boolean;
+  locale: string;
 }) {
   const t = useTranslations('marketing.foundingMember');
   const [whatsapp, setWhatsapp] = useState('');
@@ -51,6 +54,16 @@ export function FoundingMemberClaimCard({
       <div className="rounded-xl2 border border-[rgb(var(--color-border))] bg-[rgb(var(--color-surface-raised))] p-6">
         <p className="font-display text-lg text-ink-900">{t('claimedTitle')} 🎉</p>
         <p className="mt-2 text-sm text-ink-600">{t('claimedBody', { discountPercent })}</p>
+        {/* This card only renders at all while the free story is still
+            unused (see showFoundingMemberCard in dashboard/page.tsx), so
+            reaching this branch always means "claimed, not yet created" --
+            no extra prop needed to gate the button. Links to the children
+            list rather than a specific child: it already has its own
+            empty state ("add a child first") for a tenant with none yet,
+            so this one link covers both cases. */}
+        <Link href={`/${locale}/dashboard/children`} className="mt-4 inline-block">
+          <Button size="lg">{t('claimedCta')}</Button>
+        </Link>
       </div>
     );
   }

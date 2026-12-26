@@ -1,6 +1,8 @@
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { getMfaStatus } from '@/lib/domain/mfa';
 import { getCurrentPartnerContext, getMyPartnerApplicationStatus } from '@/lib/domain/partner-session';
 import {
   getMyPartnerOrdersAction,
@@ -35,6 +37,20 @@ export default async function PartnerPortalPage({ params }: { params: { locale: 
         </Card>
       </div>
     );
+  }
+
+  // Partners can edit their own payout bank/Wise/Payoneer routing details
+  // (migration 0063) and earn real commission -- a compromised partner
+  // account is a direct fraud vector (redirecting a future payout), so
+  // MFA is mandatory here, same as the Owner Portal, not merely optional
+  // like the regular tenant dashboard. See docs/DECISIONS.md "MFA is
+  // mandatory for the Partner Portal".
+  const mfaGate = await getMfaStatus(supabase);
+  if (mfaGate.status === 'needs_enrollment') {
+    redirect(`/${params.locale}/partner/mfa-enroll`);
+  }
+  if (mfaGate.status === 'needs_challenge') {
+    redirect(`/${params.locale}/partner/mfa-challenge`);
   }
 
   const partner = await getCurrentPartnerContext(supabase);

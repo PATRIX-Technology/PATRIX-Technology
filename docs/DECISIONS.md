@@ -8057,3 +8057,46 @@ Closes the gap recorded in the previous entry. Three changes, migration
 
 `qa_ai_spend_cap` marked `done` on the live checklist now that the real
 number, the auto-reset, and the owner-facing control all exist.
+
+## MFA is mandatory for the Partner Portal
+
+Partners can edit their own payout bank/Wise/Payoneer routing details
+(`payout_method`, `payout_details` -- migration 0063) and earn real
+commission on every referred order. A compromised partner account (a
+reused or phished password) is a direct fraud vector: an attacker could
+silently redirect a future payout batch to their own account with no
+owner visibility until the money was already gone. The Partner Portal had
+no MFA at all before this -- plain email/password only, unlike every
+`/owner/*` route, which has required it since migration
+0031_require_aal2_for_platform_owner.sql.
+
+Two changes, mirroring the owner pattern exactly:
+
+1. **App-level gate**: `/partner/page.tsx` now calls the same
+   `getMfaStatus()` helper the Owner Portal uses (it was already
+   generic, not owner-specific -- no new MFA domain logic needed) and
+   redirects to new `/partner/mfa-enroll` / `/partner/mfa-challenge`
+   pages, which just reuse the existing `MfaEnrollForm`/`MfaChallengeForm`
+   components with a different `redirectTo`. Applied for ANY
+   authenticated visit to `/partner` -- including a pending applicant,
+   who has no payout details yet -- rather than only once approved, to
+   keep the gate simple and avoid an edge case where a partner reaches
+   the dashboard once, then later somehow skips enrollment.
+2. **Database-level enforcement (migration 0078)**: a page redirect alone
+   isn't defense in depth -- `partners_self_update`'s RLS policy had no
+   AAL check, so a valid aal1 access token could still call
+   `supabase.from('partners').update(...)` directly (e.g. straight
+   against PostgREST), bypassing the app's own redirect entirely. The
+   policy now requires `aal2` for the whole row, not just the payout
+   columns, since Postgres RLS can't apply a different predicate to some
+   columns of the same UPDATE -- matching `is_platform_owner()`'s own
+   aal2 requirement. Verified against real Postgres RLS in
+   `tests/integration/partner-mfa.test.ts`: an aal1 session is silently
+   blocked (0 rows affected, not an error -- RLS filters rows rather than
+   throwing), an aal2 session succeeds, and a different partner can never
+   touch another partner's row even at aal2.
+
+This also means the existing demo partner account
+(`demo-partner@ownlystories.com`) will be asked to enroll MFA on its next
+`/partner` sign-in -- expected, not a regression; the task's safety rule
+only protected it from deletion, not from a new security requirement.

@@ -103,7 +103,8 @@ export function PlanClaimCard({
   }
 
   const selectedPrice = priceFor(selectedPlan);
-  const intervalLabel = billingInterval === 'annual' ? shared('billingAnnual') : shared('billingMonthly');
+  const intervalLabel =
+    billingInterval === 'annual' ? shared('billingAnnual') : shared('billingMonthly');
 
   async function handleClaim() {
     setPending(true);
@@ -129,140 +130,205 @@ export function PlanClaimCard({
   const waLines = [
     t('whatsappPrefix'),
     '',
-    t('whatsappPlanLine', { plan: selectedPlan.name, interval: intervalLabel, price: selectedPrice.display }),
+    t('whatsappPlanLine', {
+      plan: selectedPlan.name,
+      interval: intervalLabel,
+      price: selectedPrice.display,
+    }),
   ];
   if (tenantName) waLines.push(`${t('whatsappAccountLabel')}: ${tenantName}`);
   waLines.push('', t('whatsappReachOutNote'));
   const whatsappHref = whatsappLink(waLines.join('\n'));
 
+  // Single Story: a one-time, pay-as-you-go story credit -- not a
+  // subscription, so it has no monthly/annual split and deliberately
+  // never takes a discount (the 40% Founding Member rate is a cap-of-20
+  // offer on the Family/Family Plus SUBSCRIPTION plans above, not on
+  // this). Still follows the same currency toggle as those plans and
+  // the same "claim via WhatsApp, no real checkout yet" pattern as the
+  // rest of this card -- but doesn't go through claimPlanAction /
+  // plan_claims, since that table's billing_interval column only
+  // accepts 'monthly' or 'annual' (see migration 0057), neither of
+  // which fits a one-time purchase.
+  const singleStoryPrice = formatCurrency(toDisplayCents(1500, currency), currency);
+  const singleStoryWhatsappHref = whatsappLink(
+    t('singleStory.whatsappMessage', { price: singleStoryPrice }),
+  );
+  const singleStoryFeatures = t.raw('singleStory.features') as string[];
+  const singleStoryCard = (
+    <div className="mt-4 rounded-xl2 border border-[rgb(var(--color-border))] p-4">
+      <CardTitle className="text-base">{t('singleStory.title')}</CardTitle>
+      <div className="mt-2 flex items-baseline gap-1">
+        <span className="font-display text-2xl text-lagoon-400">{singleStoryPrice}</span>
+        <span className="text-sm text-ink-500">{t('singleStory.priceSuffix')}</span>
+      </div>
+      <p className="mt-1 text-xs text-ink-500">{t('singleStory.caption')}</p>
+      <ul className="mt-3 space-y-1 text-xs text-ink-600">
+        {singleStoryFeatures.map((feature) => (
+          <li key={feature} className="flex items-start gap-1.5">
+            <span aria-hidden="true">•</span>
+            <span>{feature}</span>
+          </li>
+        ))}
+      </ul>
+      {singleStoryWhatsappHref && (
+        <a
+          href={singleStoryWhatsappHref}
+          target="_blank"
+          rel="noreferrer"
+          className="mt-3 inline-block text-sm font-medium text-lagoon-600"
+        >
+          {t('singleStory.whatsappCta')}
+        </a>
+      )}
+    </div>
+  );
+
   if (claimed) {
     return (
-      <div className="rounded-xl2 border border-lagoon-700/50 bg-lagoon-900/15 p-6">
-        <p className="font-display text-lg text-ink-900">
-          {t('claimedTitle', { plan: selectedPlan.name, interval: intervalLabel })}
-        </p>
-        <p className="mt-2 text-sm text-ink-600">{t('claimedBody')}</p>
-        {whatsappHref && (
-          <a
-            href={whatsappHref}
-            target="_blank"
-            rel="noreferrer"
-            className="mt-3 inline-block text-sm font-medium text-lagoon-600"
-          >
-            {t('whatsappCta')}
-          </a>
-        )}
-      </div>
+      <>
+        <div className="rounded-xl2 border border-lagoon-700/50 bg-lagoon-900/15 p-6">
+          <p className="font-display text-lg text-ink-900">
+            {t('claimedTitle', { plan: selectedPlan.name, interval: intervalLabel })}
+          </p>
+          <p className="mt-2 text-sm text-ink-600">{t('claimedBody')}</p>
+          {whatsappHref && (
+            <a
+              href={whatsappHref}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-3 inline-block text-sm font-medium text-lagoon-600"
+            >
+              {t('whatsappCta')}
+            </a>
+          )}
+        </div>
+        {singleStoryCard}
+      </>
     );
   }
 
   return (
-    <div className="rounded-xl2 border border-[rgb(var(--color-border))] bg-[rgb(var(--color-surface-raised))] p-6">
-      <p className="font-display text-lg text-ink-900">{t('title')}</p>
-      <p className="mt-1 text-sm text-ink-600">{t('body')}</p>
+    <>
+      <div className="rounded-xl2 border border-[rgb(var(--color-border))] bg-[rgb(var(--color-surface-raised))] p-6">
+        <p className="font-display text-lg text-ink-900">{t('title')}</p>
+        <p className="mt-1 text-sm text-ink-600">{t('body')}</p>
 
-      <div className="mt-4 flex flex-wrap items-center gap-3">
-        <div
-          role="group"
-          aria-label={shared('billingToggleLabel')}
-          className="inline-flex rounded-xl border border-[rgb(var(--color-border))] bg-[rgb(var(--color-surface))] p-1"
-        >
-          {(['annual', 'monthly'] as const).map((interval) => (
-            <button
-              key={interval}
-              type="button"
-              onClick={() => setBillingInterval(interval)}
-              aria-pressed={billingInterval === interval}
-              className={`focus-ring rounded-lg px-3 py-1 text-xs font-semibold transition-colors ${
-                billingInterval === interval ? 'bg-lagoon-600 text-white' : 'text-ink-500 hover:text-ink-800'
-              }`}
-            >
-              {interval === 'annual' ? shared('billingAnnual') : shared('billingMonthly')}
-            </button>
-          ))}
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <div
+            role="group"
+            aria-label={shared('billingToggleLabel')}
+            className="inline-flex rounded-xl border border-[rgb(var(--color-border))] bg-[rgb(var(--color-surface))] p-1"
+          >
+            {(['annual', 'monthly'] as const).map((interval) => (
+              <button
+                key={interval}
+                type="button"
+                onClick={() => setBillingInterval(interval)}
+                aria-pressed={billingInterval === interval}
+                className={`focus-ring rounded-lg px-3 py-1 text-xs font-semibold transition-colors ${
+                  billingInterval === interval
+                    ? 'bg-lagoon-600 text-white'
+                    : 'text-ink-500 hover:text-ink-800'
+                }`}
+              >
+                {interval === 'annual' ? shared('billingAnnual') : shared('billingMonthly')}
+              </button>
+            ))}
+          </div>
+
+          {billingInterval === 'annual' && discountPercent > 0 && (
+            // Fixed saffron chip, outside both toggle pills -- same fix
+            // applied to PricingPlans's own toggle (see its comment).
+            <span className="rounded-full bg-saffron-400 px-2 py-0.5 text-[11px] font-semibold text-ink-900">
+              {shared('annualSavingsBadge', { percent: discountPercent })}
+            </span>
+          )}
+
+          <div
+            role="group"
+            aria-label={shared('currencyToggleLabel')}
+            className="inline-flex rounded-xl border border-[rgb(var(--color-border))] bg-[rgb(var(--color-surface))] p-1"
+          >
+            {(['USD', 'AED'] as const).map((c) => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => setCurrency(c)}
+                aria-pressed={currency === c}
+                className={`focus-ring rounded-lg px-3 py-1 text-xs font-semibold uppercase tracking-wide transition-colors ${
+                  currency === c ? 'bg-lagoon-600 text-white' : 'text-ink-500 hover:text-ink-800'
+                }`}
+              >
+                {c}
+              </button>
+            ))}
+          </div>
         </div>
 
-        {billingInterval === 'annual' && discountPercent > 0 && (
-          // Fixed saffron chip, outside both toggle pills -- same fix
-          // applied to PricingPlans's own toggle (see its comment).
-          <span className="rounded-full bg-saffron-400 px-2 py-0.5 text-[11px] font-semibold text-ink-900">
-            {shared('annualSavingsBadge', { percent: discountPercent })}
-          </span>
-        )}
-
         <div
-          role="group"
-          aria-label={shared('currencyToggleLabel')}
-          className="inline-flex rounded-xl border border-[rgb(var(--color-border))] bg-[rgb(var(--color-surface))] p-1"
+          role="radiogroup"
+          aria-label={t('choosePlanLabel')}
+          className="mt-4 grid gap-3 sm:grid-cols-2"
         >
-          {(['USD', 'AED'] as const).map((c) => (
-            <button
-              key={c}
-              type="button"
-              onClick={() => setCurrency(c)}
-              aria-pressed={currency === c}
-              className={`focus-ring rounded-lg px-3 py-1 text-xs font-semibold uppercase tracking-wide transition-colors ${
-                currency === c ? 'bg-lagoon-600 text-white' : 'text-ink-500 hover:text-ink-800'
-              }`}
-            >
-              {c}
-            </button>
-          ))}
+          {plans.map((plan) => {
+            const price = priceFor(plan);
+            const isSelected = plan.key === selectedPlan.key;
+            return (
+              <button
+                key={plan.key}
+                type="button"
+                role="radio"
+                aria-checked={isSelected}
+                onClick={() => setSelectedPlanKey(plan.key)}
+                className={`focus-ring rounded-xl2 border p-4 text-start transition-colors ${
+                  isSelected
+                    ? 'border-lagoon-500 bg-lagoon-900/15 ring-1 ring-lagoon-500'
+                    : 'border-[rgb(var(--color-border))] hover:border-lagoon-700'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <CardTitle className="text-base">{plan.name}</CardTitle>
+                  {isSelected && <Badge tone="success">{t('selectedBadge')}</Badge>}
+                </div>
+                <div className="mt-2 flex items-baseline gap-1">
+                  <span className="font-display text-2xl text-lagoon-400">{price.display}</span>
+                  <span className="text-sm text-ink-500">{price.perYearOrMonth}</span>
+                </div>
+                <p className="mt-1 text-xs text-ink-500">
+                  {shared('storiesPerMonth', { count: plan.stories_per_month })}
+                </p>
+              </button>
+            );
+          })}
         </div>
-      </div>
 
-      <div role="radiogroup" aria-label={t('choosePlanLabel')} className="mt-4 grid gap-3 sm:grid-cols-2">
-        {plans.map((plan) => {
-          const price = priceFor(plan);
-          const isSelected = plan.key === selectedPlan.key;
-          return (
-            <button
-              key={plan.key}
-              type="button"
-              role="radio"
-              aria-checked={isSelected}
-              onClick={() => setSelectedPlanKey(plan.key)}
-              className={`focus-ring rounded-xl2 border p-4 text-start transition-colors ${
-                isSelected
-                  ? 'border-lagoon-500 bg-lagoon-900/15 ring-1 ring-lagoon-500'
-                  : 'border-[rgb(var(--color-border))] hover:border-lagoon-700'
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <CardTitle className="text-base">{plan.name}</CardTitle>
-                {isSelected && <Badge tone="success">{t('selectedBadge')}</Badge>}
-              </div>
-              <div className="mt-2 flex items-baseline gap-1">
-                <span className="font-display text-2xl text-lagoon-400">{price.display}</span>
-                <span className="text-sm text-ink-500">{price.perYearOrMonth}</span>
-              </div>
-              <p className="mt-1 text-xs text-ink-500">
-                {shared('storiesPerMonth', { count: plan.stories_per_month })}
-              </p>
-            </button>
-          );
-        })}
-      </div>
-
-      {error && (
-        <p role="alert" className="mt-3 text-sm text-coral-600">
-          {error}
-        </p>
-      )}
-
-      <div className="mt-4 flex flex-wrap items-center gap-3">
-        <Button onClick={handleClaim} isLoading={pending} disabled={pending}>
-          {hasDiscount
-            ? t('claimAnnualCta', { percent: discountPercent, price: selectedPrice.display })
-            : t('choosePlanCta', { price: selectedPrice.display })}
-        </Button>
-        {whatsappHref && (
-          <a href={whatsappHref} target="_blank" rel="noreferrer" className="text-sm font-medium text-lagoon-600">
-            {t('whatsappAltCta')}
-          </a>
+        {error && (
+          <p role="alert" className="mt-3 text-sm text-coral-600">
+            {error}
+          </p>
         )}
+
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <Button onClick={handleClaim} isLoading={pending} disabled={pending}>
+            {hasDiscount
+              ? t('claimAnnualCta', { percent: discountPercent, price: selectedPrice.display })
+              : t('choosePlanCta', { price: selectedPrice.display })}
+          </Button>
+          {whatsappHref && (
+            <a
+              href={whatsappHref}
+              target="_blank"
+              rel="noreferrer"
+              className="text-sm font-medium text-lagoon-600"
+            >
+              {t('whatsappAltCta')}
+            </a>
+          )}
+        </div>
+        <p className="mt-3 text-xs text-ink-500">{t('trustNote')}</p>
       </div>
-      <p className="mt-3 text-xs text-ink-500">{t('trustNote')}</p>
-    </div>
+      {singleStoryCard}
+    </>
   );
 }

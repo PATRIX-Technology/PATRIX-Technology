@@ -301,7 +301,20 @@
       "whatsappReachOutNote": "Please reach out to complete onboarding.",
       "whatsappCta": "Message us on WhatsApp now for faster onboarding",
       "whatsappAltCta": "Prefer WhatsApp? Message us directly instead",
-      "trustNote": "No payment required today — self-serve checkout and Stripe billing go live at official launch."
+      "trustNote": "No payment required today — self-serve checkout and Stripe billing go live at official launch.",
+      "singleStory": {
+        "title": "Single Story (One-Time Purchase)",
+        "priceSuffix": "/ story",
+        "caption": "One-time purchase — no subscription, no renewal",
+        "features": [
+          "1 personalized story credit",
+          "1 story suggestion",
+          "No renewal, pay-as-you-go (one-time purchase, no subscription)",
+          "Bilingual English & Arabic support"
+        ],
+        "whatsappCta": "Message us on WhatsApp to buy",
+        "whatsappMessage": "Hi Ownly! I'd like to buy a Single Story — {price}."
+      }
     },
     "orders": {
       "pageTitle": "Orders",

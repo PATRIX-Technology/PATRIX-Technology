@@ -15,6 +15,7 @@ import {
   getMonthlyPnlReportAction,
   listMonthlyExpenseTemplatesAction,
   listMonthlyRevenueEntriesAction,
+  getCorporateTaxSettingsAction,
 } from '@/lib/actions/owner-finance';
 import { getGlobalSpendCapAction } from '@/lib/actions/owner-ai-spend';
 
@@ -67,7 +68,10 @@ export default async function OwnerFinancePage(props: { params: Promise<{ locale
     listMonthlyExpenseTemplatesAction(),
     listMonthlyRevenueEntriesAction(),
   ]);
-  const spendCapResult = await getGlobalSpendCapAction();
+  const [spendCapResult, corporateTaxSettingsResult] = await Promise.all([
+    getGlobalSpendCapAction(),
+    getCorporateTaxSettingsAction(),
+  ]);
 
   if ('error' in configResult) {
     return (
@@ -105,6 +109,9 @@ export default async function OwnerFinancePage(props: { params: Promise<{ locale
           'entries' in revenueEntriesResult
             ? revenueEntriesResult.entries.filter((e) => e.month === currentMonthStr)
             : []
+        }
+        initialCorporateTaxSettings={
+          'settings' in corporateTaxSettingsResult ? corporateTaxSettingsResult.settings : null
         }
       />
     </div>

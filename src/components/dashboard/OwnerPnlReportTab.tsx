@@ -57,7 +57,10 @@ function monthOptions(): { value: string; label: string }[] {
 
 function currentQuarter(): { year: number; quarter: 1 | 2 | 3 | 4 } {
   const now = new Date();
-  return { year: now.getUTCFullYear(), quarter: (Math.floor(now.getUTCMonth() / 3) + 1) as 1 | 2 | 3 | 4 };
+  return {
+    year: now.getUTCFullYear(),
+    quarter: (Math.floor(now.getUTCMonth() / 3) + 1) as 1 | 2 | 3 | 4,
+  };
 }
 
 export function OwnerPnlReportTab({
@@ -78,7 +81,12 @@ export function OwnerPnlReportTab({
   const [message, setMessage] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  const [newRevenue, setNewRevenue] = useState({ amount: '', currency: 'AED', sourceLabel: '', note: '' });
+  const [newRevenue, setNewRevenue] = useState({
+    amount: '',
+    currency: 'AED',
+    sourceLabel: '',
+    note: '',
+  });
   const [quarterYear, setQuarterYear] = useState(currentQuarter().year);
   const [quarter, setQuarter] = useState<1 | 2 | 3 | 4>(currentQuarter().quarter);
   const [quarterlyReport, setQuarterlyReport] = useState<QuarterlyPnlReportRow | null>(null);
@@ -90,7 +98,8 @@ export function OwnerPnlReportTab({
       listMonthlyRevenueEntriesAction(),
     ]);
     if ('report' in reportResult) setReport(reportResult.report);
-    if ('entries' in entriesResult) setRevenueEntries(entriesResult.entries.filter((e) => e.month === monthStart));
+    if ('entries' in entriesResult)
+      setRevenueEntries(entriesResult.entries.filter((e) => e.month === monthStart));
   }
 
   useEffect(() => {
@@ -130,7 +139,12 @@ export function OwnerPnlReportTab({
     });
   }
 
-  function handleUpdateTemplate(id: string, input: Partial<Pick<MonthlyExpenseTemplateRow, 'default_amount_minor' | 'is_variable' | 'active'>>) {
+  function handleUpdateTemplate(
+    id: string,
+    input: Partial<
+      Pick<MonthlyExpenseTemplateRow, 'default_amount_minor' | 'is_variable' | 'active'>
+    >,
+  ) {
     startTransition(async () => {
       const result = await updateMonthlyExpenseTemplateAction(id, input);
       if (result.error) {
@@ -162,19 +176,60 @@ export function OwnerPnlReportTab({
       ...report.fixedCosts.map((f) => [f.category, f.currency, (f.amount_minor / 100).toFixed(2)]),
       [],
       ['VARIABLE COSTS'],
-      ...report.variableCosts.map((v) => [v.category, v.currency, (v.amount_minor / 100).toFixed(2)]),
-      ...report.otherCosts.map((v) => [`${v.category} (uncategorized)`, v.currency, (v.amount_minor / 100).toFixed(2)]),
-      ...Object.entries(report.partnerCommissionByCurrency).map(([c, m]) => ['Partner commission', c, (m / 100).toFixed(2)]),
+      ...report.variableCosts.map((v) => [
+        v.category,
+        v.currency,
+        (v.amount_minor / 100).toFixed(2),
+      ]),
+      ...report.otherCosts.map((v) => [
+        `${v.category} (uncategorized)`,
+        v.currency,
+        (v.amount_minor / 100).toFixed(2),
+      ]),
+      ...Object.entries(report.partnerCommissionByCurrency).map(([c, m]) => [
+        'Partner commission',
+        c,
+        (m / 100).toFixed(2),
+      ]),
       [],
       ['SUMMARY (combined, fixed AED/USD peg)', 'AED', 'USD'],
-      ['Total revenue', (report.totalRevenueAedMinor / 100).toFixed(2), (report.totalRevenueUsdMinor / 100).toFixed(2)],
-      ['Total fixed', (report.totalFixedAedMinor / 100).toFixed(2), (report.totalFixedUsdMinor / 100).toFixed(2)],
-      ['Total variable', (report.totalVariableAedMinor / 100).toFixed(2), (report.totalVariableUsdMinor / 100).toFixed(2)],
-      ['Operating profit', (report.operatingProfitAedMinor / 100).toFixed(2), (report.operatingProfitUsdMinor / 100).toFixed(2)],
+      [
+        'Total revenue',
+        (report.totalRevenueAedMinor / 100).toFixed(2),
+        (report.totalRevenueUsdMinor / 100).toFixed(2),
+      ],
+      [
+        'Total fixed',
+        (report.totalFixedAedMinor / 100).toFixed(2),
+        (report.totalFixedUsdMinor / 100).toFixed(2),
+      ],
+      [
+        'Total variable',
+        (report.totalVariableAedMinor / 100).toFixed(2),
+        (report.totalVariableUsdMinor / 100).toFixed(2),
+      ],
+      [
+        'Operating profit',
+        (report.operatingProfitAedMinor / 100).toFixed(2),
+        (report.operatingProfitUsdMinor / 100).toFixed(2),
+      ],
+      [
+        'Corporate Tax provision',
+        (report.corporateTaxProvisionAedMinor / 100).toFixed(2),
+        (report.corporateTaxProvisionUsdMinor / 100).toFixed(2),
+      ],
       [],
       ['NON-OPERATING (see Sadaqah/Zakah -- never counted above)'],
-      ['Sadaqah disbursed', (report.sadaqahDisbursedAedMinor / 100).toFixed(2), (report.sadaqahDisbursedUsdMinor / 100).toFixed(2)],
-      ['Final net retained', (report.finalNetRetainedAedMinor / 100).toFixed(2), (report.finalNetRetainedUsdMinor / 100).toFixed(2)],
+      [
+        'Sadaqah disbursed',
+        (report.sadaqahDisbursedAedMinor / 100).toFixed(2),
+        (report.sadaqahDisbursedUsdMinor / 100).toFixed(2),
+      ],
+      [
+        'Final net retained',
+        (report.finalNetRetainedAedMinor / 100).toFixed(2),
+        (report.finalNetRetainedUsdMinor / 100).toFixed(2),
+      ],
     ];
     downloadCsv(`ownly-pnl-${report.monthStart}.csv`, [], lines);
   }
@@ -185,14 +240,49 @@ export function OwnerPnlReportTab({
       [`Q${quarterlyReport.quarter} ${quarterlyReport.year}`],
       [],
       ['SUMMARY (combined, fixed AED/USD peg)', 'AED', 'USD'],
-      ['Total revenue', (quarterlyReport.totalRevenueAedMinor / 100).toFixed(2), (quarterlyReport.totalRevenueUsdMinor / 100).toFixed(2)],
-      ['Total fixed', (quarterlyReport.totalFixedAedMinor / 100).toFixed(2), (quarterlyReport.totalFixedUsdMinor / 100).toFixed(2)],
-      ['Total variable', (quarterlyReport.totalVariableAedMinor / 100).toFixed(2), (quarterlyReport.totalVariableUsdMinor / 100).toFixed(2)],
-      ['Operating profit', (quarterlyReport.operatingProfitAedMinor / 100).toFixed(2), (quarterlyReport.operatingProfitUsdMinor / 100).toFixed(2)],
-      ['Sadaqah disbursed', (quarterlyReport.sadaqahDisbursedAedMinor / 100).toFixed(2), (quarterlyReport.sadaqahDisbursedUsdMinor / 100).toFixed(2)],
-      ['Final net retained', (quarterlyReport.finalNetRetainedAedMinor / 100).toFixed(2), (quarterlyReport.finalNetRetainedUsdMinor / 100).toFixed(2)],
+      [
+        'Total revenue',
+        (quarterlyReport.totalRevenueAedMinor / 100).toFixed(2),
+        (quarterlyReport.totalRevenueUsdMinor / 100).toFixed(2),
+      ],
+      [
+        'Total fixed',
+        (quarterlyReport.totalFixedAedMinor / 100).toFixed(2),
+        (quarterlyReport.totalFixedUsdMinor / 100).toFixed(2),
+      ],
+      [
+        'Total variable',
+        (quarterlyReport.totalVariableAedMinor / 100).toFixed(2),
+        (quarterlyReport.totalVariableUsdMinor / 100).toFixed(2),
+      ],
+      [
+        'Operating profit',
+        (quarterlyReport.operatingProfitAedMinor / 100).toFixed(2),
+        (quarterlyReport.operatingProfitUsdMinor / 100).toFixed(2),
+      ],
+      [
+        'Corporate Tax provision',
+        (quarterlyReport.corporateTaxProvisionAedMinor / 100).toFixed(2),
+        (quarterlyReport.corporateTaxProvisionUsdMinor / 100).toFixed(2),
+      ],
+      [
+        'Sadaqah disbursed',
+        (quarterlyReport.sadaqahDisbursedAedMinor / 100).toFixed(2),
+        (quarterlyReport.sadaqahDisbursedUsdMinor / 100).toFixed(2),
+      ],
+      [
+        'Final net retained',
+        (quarterlyReport.finalNetRetainedAedMinor / 100).toFixed(2),
+        (quarterlyReport.finalNetRetainedUsdMinor / 100).toFixed(2),
+      ],
       [],
-      ['BY MONTH', 'Revenue (AED)', 'Revenue (USD)', 'Operating profit (AED)', 'Operating profit (USD)'],
+      [
+        'BY MONTH',
+        'Revenue (AED)',
+        'Revenue (USD)',
+        'Operating profit (AED)',
+        'Operating profit (USD)',
+      ],
       ...quarterlyReport.months.map((m) => [
         m.monthStart,
         (m.totalRevenueAedMinor / 100).toFixed(2),
@@ -237,10 +327,10 @@ export function OwnerPnlReportTab({
           </div>
         </div>
         <p className="mt-2 text-sm text-ink-500">
-          Revenue is every paid order this month (direct or partner-referred) plus any manual entry below. Fixed
-          and variable costs are pre-filled from your recurring templates further down -- edit a category here or
-          in the template and it sticks for this month going forward. Partner commission (12%/6%) is pulled
-          automatically, never entered by hand.
+          Revenue is every paid order this month (direct or partner-referred) plus any manual entry
+          below. Fixed and variable costs are pre-filled from your recurring templates further down
+          -- edit a category here or in the template and it sticks for this month going forward.
+          Partner commission (12%/6%) is pulled automatically, never entered by hand.
         </p>
 
         {!report && <p className="mt-3 text-sm text-coral-600">Could not load this month.</p>}
@@ -262,19 +352,25 @@ export function OwnerPnlReportTab({
                   {report.fixedCosts.map((f, i) => (
                     <tr key={`fixed-${i}`}>
                       <td className="py-2 pe-4 text-ink-600">{f.category} (fixed)</td>
-                      <td className="py-2 pe-4 text-coral-700">-{money(f.amount_minor, f.currency)}</td>
+                      <td className="py-2 pe-4 text-coral-700">
+                        -{money(f.amount_minor, f.currency)}
+                      </td>
                     </tr>
                   ))}
                   {report.variableCosts.map((v, i) => (
                     <tr key={`var-${i}`}>
                       <td className="py-2 pe-4 text-ink-600">{v.category} (variable)</td>
-                      <td className="py-2 pe-4 text-coral-700">-{money(v.amount_minor, v.currency)}</td>
+                      <td className="py-2 pe-4 text-coral-700">
+                        -{money(v.amount_minor, v.currency)}
+                      </td>
                     </tr>
                   ))}
                   {report.otherCosts.map((v, i) => (
                     <tr key={`other-${i}`}>
                       <td className="py-2 pe-4 text-ink-600">{v.category} (uncategorized)</td>
-                      <td className="py-2 pe-4 text-coral-700">-{money(v.amount_minor, v.currency)}</td>
+                      <td className="py-2 pe-4 text-coral-700">
+                        -{money(v.amount_minor, v.currency)}
+                      </td>
                     </tr>
                   ))}
                   {Object.entries(report.partnerCommissionByCurrency).map(([c, m]) => (
@@ -290,19 +386,22 @@ export function OwnerPnlReportTab({
             <div className="mt-4 flex flex-wrap gap-3">
               <div className="rounded-lg bg-ink-100 px-4 py-2">
                 <p className="text-xl font-semibold text-ink-900">
-                  {money(report.totalRevenueAedMinor, 'AED')} / {money(report.totalRevenueUsdMinor, 'USD')}
+                  {money(report.totalRevenueAedMinor, 'AED')} /{' '}
+                  {money(report.totalRevenueUsdMinor, 'USD')}
                 </p>
                 <p className="text-xs text-ink-500">Total revenue</p>
               </div>
               <div className="rounded-lg bg-ink-100 px-4 py-2">
                 <p className="text-xl font-semibold text-ink-900">
-                  {money(report.totalFixedAedMinor, 'AED')} / {money(report.totalFixedUsdMinor, 'USD')}
+                  {money(report.totalFixedAedMinor, 'AED')} /{' '}
+                  {money(report.totalFixedUsdMinor, 'USD')}
                 </p>
                 <p className="text-xs text-ink-500">Total fixed</p>
               </div>
               <div className="rounded-lg bg-ink-100 px-4 py-2">
                 <p className="text-xl font-semibold text-ink-900">
-                  {money(report.totalVariableAedMinor, 'AED')} / {money(report.totalVariableUsdMinor, 'USD')}
+                  {money(report.totalVariableAedMinor, 'AED')} /{' '}
+                  {money(report.totalVariableUsdMinor, 'USD')}
                 </p>
                 <p className="text-xs text-ink-500">Total variable</p>
               </div>
@@ -310,7 +409,8 @@ export function OwnerPnlReportTab({
                 <p
                   className={`text-xl font-semibold ${report.operatingProfitAedMinor >= 0 ? 'text-lagoon-700' : 'text-coral-700'}`}
                 >
-                  {money(report.operatingProfitAedMinor, 'AED')} / {money(report.operatingProfitUsdMinor, 'USD')}
+                  {money(report.operatingProfitAedMinor, 'AED')} /{' '}
+                  {money(report.operatingProfitUsdMinor, 'USD')}
                 </p>
                 <p className="text-xs text-ink-500">Operating net profit</p>
               </div>
@@ -323,7 +423,19 @@ export function OwnerPnlReportTab({
               <div className="mt-2 flex flex-wrap gap-3">
                 <div className="rounded-lg bg-ink-100 px-4 py-2">
                   <p className="text-lg font-semibold text-ink-900">
-                    {money(report.sadaqahDisbursedAedMinor, 'AED')} / {money(report.sadaqahDisbursedUsdMinor, 'USD')}
+                    {report.corporateTaxEnabled ? '-' : ''}
+                    {money(report.corporateTaxProvisionAedMinor, 'AED')} /{' '}
+                    {money(report.corporateTaxProvisionUsdMinor, 'USD')}
+                  </p>
+                  <p className="text-xs text-ink-500">
+                    Corporate Tax provision
+                    {!report.corporateTaxEnabled && ' (disabled -- see Overview tab)'}
+                  </p>
+                </div>
+                <div className="rounded-lg bg-ink-100 px-4 py-2">
+                  <p className="text-lg font-semibold text-ink-900">
+                    {money(report.sadaqahDisbursedAedMinor, 'AED')} /{' '}
+                    {money(report.sadaqahDisbursedUsdMinor, 'USD')}
                   </p>
                   <p className="text-xs text-ink-500">Sadaqah disbursed this month</p>
                 </div>
@@ -331,14 +443,17 @@ export function OwnerPnlReportTab({
                   <p
                     className={`text-lg font-semibold ${report.finalNetRetainedAedMinor >= 0 ? 'text-lagoon-700' : 'text-coral-700'}`}
                   >
-                    {money(report.finalNetRetainedAedMinor, 'AED')} / {money(report.finalNetRetainedUsdMinor, 'USD')}
+                    {money(report.finalNetRetainedAedMinor, 'AED')} /{' '}
+                    {money(report.finalNetRetainedUsdMinor, 'USD')}
                   </p>
-                  <p className="text-xs text-ink-500">Final net retained (after Sadaqah actually sent)</p>
+                  <p className="text-xs text-ink-500">
+                    Final net retained (after tax provision + Sadaqah actually sent)
+                  </p>
                 </div>
               </div>
               <p className="mt-2 text-xs text-ink-400">
-                Zakah stays a separate, informational-only estimate (see the Zakah card above) -- it&apos;s never
-                subtracted here since it isn&apos;t a ledger entry.
+                Zakah stays a separate, informational-only estimate (see the Zakah card above) --
+                it&apos;s never subtracted here since it isn&apos;t a ledger entry.
               </p>
             </div>
           </>
@@ -348,8 +463,8 @@ export function OwnerPnlReportTab({
       <Card>
         <CardTitle>Manual revenue entries ({revenueEntries.length})</CardTitle>
         <p className="mt-2 text-sm text-ink-500">
-          For a real sale this month that Stripe never saw -- a manual invoice, a bank transfer. Adds on top of
-          whatever the order ledger already captured; leave empty if nothing applies.
+          For a real sale this month that Stripe never saw -- a manual invoice, a bank transfer.
+          Adds on top of whatever the order ledger already captured; leave empty if nothing applies.
         </p>
         <div className="mt-4 flex flex-wrap items-end gap-3">
           <TextField
@@ -382,7 +497,10 @@ export function OwnerPnlReportTab({
             value={newRevenue.note}
             onChange={(e) => setNewRevenue((f) => ({ ...f, note: e.target.value }))}
           />
-          <Button onClick={handleAddRevenue} disabled={isPending || !newRevenue.sourceLabel || !newRevenue.amount}>
+          <Button
+            onClick={handleAddRevenue}
+            disabled={isPending || !newRevenue.sourceLabel || !newRevenue.amount}
+          >
             Add
           </Button>
         </div>
@@ -394,10 +512,16 @@ export function OwnerPnlReportTab({
                 className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[rgb(var(--color-border))] p-3"
               >
                 <span className="text-sm text-ink-700">
-                  <span className="font-medium">{money(r.amount_minor, r.currency)}</span> -- {r.source_label}
+                  <span className="font-medium">{money(r.amount_minor, r.currency)}</span> --{' '}
+                  {r.source_label}
                   {r.note ? ` (${r.note})` : ''}
                 </span>
-                <Button variant="ghost" size="sm" onClick={() => handleDeleteRevenue(r.id)} disabled={isPending}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => handleDeleteRevenue(r.id)}
+                  disabled={isPending}
+                >
                   Delete
                 </Button>
               </div>
@@ -409,9 +533,10 @@ export function OwnerPnlReportTab({
       <Card>
         <CardTitle>Recurring expense templates</CardTitle>
         <p className="mt-2 text-sm text-ink-500">
-          Pre-fills each month&apos;s Fixed/Variable costs above so you don&apos;t retype the same categories --
-          change a default here and it applies to any month that doesn&apos;t already have its own row for that
-          category (a month you&apos;ve already edited is never overwritten).
+          Pre-fills each month&apos;s Fixed/Variable costs above so you don&apos;t retype the same
+          categories -- change a default here and it applies to any month that doesn&apos;t already
+          have its own row for that category (a month you&apos;ve already edited is never
+          overwritten).
         </p>
         <div className="mt-4 space-y-2">
           {templates.map((t) => (
@@ -430,7 +555,9 @@ export function OwnerPnlReportTab({
                   step="0.01"
                   value={(t.default_amount_minor / 100).toString()}
                   onChange={(e) =>
-                    handleUpdateTemplate(t.id, { default_amount_minor: Math.round(Number(e.target.value || '0') * 100) })
+                    handleUpdateTemplate(t.id, {
+                      default_amount_minor: Math.round(Number(e.target.value || '0') * 100),
+                    })
                   }
                   disabled={isPending}
                 />
@@ -499,24 +626,29 @@ export function OwnerPnlReportTab({
             )}
           </div>
         </div>
-        {!quarterlyReport && <p className="mt-3 text-sm text-ink-500">Pick a quarter and load it.</p>}
+        {!quarterlyReport && (
+          <p className="mt-3 text-sm text-ink-500">Pick a quarter and load it.</p>
+        )}
         {quarterlyReport && (
           <div className="mt-4 flex flex-wrap gap-3">
             <div className="rounded-lg bg-ink-100 px-4 py-2">
               <p className="text-xl font-semibold text-ink-900">
-                {money(quarterlyReport.totalRevenueAedMinor, 'AED')} / {money(quarterlyReport.totalRevenueUsdMinor, 'USD')}
+                {money(quarterlyReport.totalRevenueAedMinor, 'AED')} /{' '}
+                {money(quarterlyReport.totalRevenueUsdMinor, 'USD')}
               </p>
               <p className="text-xs text-ink-500">Total revenue</p>
             </div>
             <div className="rounded-lg bg-ink-100 px-4 py-2">
               <p className="text-xl font-semibold text-ink-900">
-                {money(quarterlyReport.totalFixedAedMinor, 'AED')} / {money(quarterlyReport.totalFixedUsdMinor, 'USD')}
+                {money(quarterlyReport.totalFixedAedMinor, 'AED')} /{' '}
+                {money(quarterlyReport.totalFixedUsdMinor, 'USD')}
               </p>
               <p className="text-xs text-ink-500">Total fixed</p>
             </div>
             <div className="rounded-lg bg-ink-100 px-4 py-2">
               <p className="text-xl font-semibold text-ink-900">
-                {money(quarterlyReport.totalVariableAedMinor, 'AED')} / {money(quarterlyReport.totalVariableUsdMinor, 'USD')}
+                {money(quarterlyReport.totalVariableAedMinor, 'AED')} /{' '}
+                {money(quarterlyReport.totalVariableUsdMinor, 'USD')}
               </p>
               <p className="text-xs text-ink-500">Total variable</p>
             </div>
@@ -524,13 +656,22 @@ export function OwnerPnlReportTab({
               <p
                 className={`text-xl font-semibold ${quarterlyReport.operatingProfitAedMinor >= 0 ? 'text-lagoon-700' : 'text-coral-700'}`}
               >
-                {money(quarterlyReport.operatingProfitAedMinor, 'AED')} / {money(quarterlyReport.operatingProfitUsdMinor, 'USD')}
+                {money(quarterlyReport.operatingProfitAedMinor, 'AED')} /{' '}
+                {money(quarterlyReport.operatingProfitUsdMinor, 'USD')}
               </p>
               <p className="text-xs text-ink-500">Operating net profit</p>
             </div>
             <div className="rounded-lg bg-ink-100 px-4 py-2">
               <p className="text-lg font-semibold text-ink-900">
-                {money(quarterlyReport.sadaqahDisbursedAedMinor, 'AED')} / {money(quarterlyReport.sadaqahDisbursedUsdMinor, 'USD')}
+                {money(quarterlyReport.corporateTaxProvisionAedMinor, 'AED')} /{' '}
+                {money(quarterlyReport.corporateTaxProvisionUsdMinor, 'USD')}
+              </p>
+              <p className="text-xs text-ink-500">Corporate Tax provision (non-operating)</p>
+            </div>
+            <div className="rounded-lg bg-ink-100 px-4 py-2">
+              <p className="text-lg font-semibold text-ink-900">
+                {money(quarterlyReport.sadaqahDisbursedAedMinor, 'AED')} /{' '}
+                {money(quarterlyReport.sadaqahDisbursedUsdMinor, 'USD')}
               </p>
               <p className="text-xs text-ink-500">Sadaqah disbursed (non-operating)</p>
             </div>
@@ -538,7 +679,8 @@ export function OwnerPnlReportTab({
               <p
                 className={`text-lg font-semibold ${quarterlyReport.finalNetRetainedAedMinor >= 0 ? 'text-lagoon-700' : 'text-coral-700'}`}
               >
-                {money(quarterlyReport.finalNetRetainedAedMinor, 'AED')} / {money(quarterlyReport.finalNetRetainedUsdMinor, 'USD')}
+                {money(quarterlyReport.finalNetRetainedAedMinor, 'AED')} /{' '}
+                {money(quarterlyReport.finalNetRetainedUsdMinor, 'USD')}
               </p>
               <p className="text-xs text-ink-500">Final net retained</p>
             </div>

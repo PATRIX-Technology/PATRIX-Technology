@@ -8256,3 +8256,58 @@ Verified visually (both /en and /ar, RTL mirroring confirmed) via a
 throwaway unauthenticated preview route with mocked data, screenshotted,
 then deleted -- never committed, same convention as every other visual QA
 pass this session.
+
+## /owner/finance: real compliance-cost figure + UAE Corporate Tax provision
+
+Closing the two gaps the earlier Net Profit audit (above) found:
+
+1. The `monthly_expense_templates` "Fixed Compliance & Accounting (SPC +
+   Wio Essential + accounting)" row's `default_amount_minor` went from
+   102000 (AED 1,020/mo, a bundled guess) to 133333 (AED 1,333.33/mo) --
+   `docs/en/budget.md`'s own separate annual estimates for the same two
+   components, business licence renewal (AED 7,000/yr) and bookkeeping/
+   VAT/Corporate-Tax filing (AED 9,000/yr), amortized (migration 0082).
+   The row's `note` column now carries that breakdown explicitly rather
+   than renaming the category (keeps existing P&L report rows/CSV exports
+   keyed on the same category string). Still doesn't separately price Wio
+   Essential's own account fees -- noted in the same breakdown text as a
+   known gap to revisit once real invoices exist. Only changes the
+   template's *default* -- any month with its own already-applied
+   `owner_expenses` row for this category is untouched, same as any other
+   template edit.
+
+2. UAE Corporate Tax (9% on profit above an annual threshold, AED 375,000
+   by default -- both editable) is now provisioned via a new singleton
+   table, `corporate_tax_settings` (same pattern as `global_spend_cap`,
+   0005: one fixed-UUID row, owner-only RLS), **disabled by default** --
+   an owner decision to make once Corporate Tax registration (the
+   `legal_corporate_tax_registration` Go-Live item) is actually confirmed,
+   not something this change turns on unilaterally. `owner-finance.ts`
+   adds `computeCorporateTaxProvisionAedMinor()`, a shared helper used by
+   both `getMonthlyPnlAction` (the Overview tab's headline "Net profit",
+   which is now always post-provision so it's never overstated by
+   omitting tax) and `computeMonthlyPnlReport`/`getQuarterlyPnlReportAction`
+   (the richer P&L Report tab, where `operatingProfitAedMinor` stays
+   pre-tax by name/convention and `finalNetRetainedAedMinor` now subtracts
+   the provision alongside Sadaqah disbursed). The monthly figure
+   pro-rates the annual threshold (/12) since every report here is
+   monthly -- a labeled estimate, not a real cumulative-annual
+   calculation; true liability depends on actual annual taxable profit
+   and belongs with the accountant at year-end, which both the settings
+   card's copy and the table comment say explicitly. A new "UAE Corporate
+   Tax provision" card on the Overview tab lets the owner toggle it and
+   edit the rate/threshold, reusing the existing `refreshPnl()` pattern to
+   pick up the change immediately; the P&L Report tab/CSV exports pick it
+   up automatically on their next fetch since they compute server-side
+   from the same settings row every time.
+
+Confirmed unchanged by this work, per the user's explicit follow-up ask:
+`/owner/go-live`'s Legal/Banking section still lists all 6 items including
+the 3 new ones (`legal_corporate_tax_registration`,
+`legal_accountant_appointment`, `legal_documents_drive`) -- verified live
+in the DB and in `OwnerGoLiveSection.tsx`'s `SECTIONS` array. `/owner/
+ai-usage` reads live Supabase data only: `getGlobalSpendCapAction()` and
+`getRecentImageJobSummaryAction()` both query real tables
+(`global_spend_cap`, `story_jobs`) with no mock/static data anywhere in
+the shipped page or action code -- the only mock data that ever existed
+was in the throwaway QA preview route, deleted before commit.

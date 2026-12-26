@@ -2,8 +2,22 @@ import 'server-only';
 import { whatsappLink } from '@/lib/config/contact';
 
 /** Where every notification email goes -- currently just the founder's
- * own inbox; see docs/DECISIONS.md "Book-a-demo section". */
+ * own inbox; see docs/DECISIONS.md "Book-a-demo section". Also the
+ * default reply_to for every automated email sendEmail sends (see
+ * below) -- so a partner or customer who replies to a "noreply@"
+ * address lands in this real inbox at zero mailbox cost, instead of
+ * needing an actual noreply@ mailbox set up anywhere. */
 const NOTIFICATION_RECIPIENT = 'yousefhawwari@gmail.com';
+
+/**
+ * The sender address for every automated transactional email. Defaults
+ * to the verified ownlystories.com domain (see docs/DECISIONS.md
+ * "Resend custom domain + reply-to routing"); overridable via
+ * RESEND_FROM_EMAIL so sending can fall back to Resend's shared
+ * onboarding@resend.dev domain with zero code change if the custom
+ * domain's DNS records aren't verified yet in a given environment.
+ */
+const FROM_ADDRESS = process.env.RESEND_FROM_EMAIL || 'Ownly <noreply@ownlystories.com>';
 
 /**
  * Sends a plain-text email via Resend's HTTP API directly (no SDK — a
@@ -15,8 +29,20 @@ const NOTIFICATION_RECIPIENT = 'yousefhawwari@gmail.com';
  * triggered it. See docs/NEEDS_FROM_ME.md for what a free Resend
  * account needs. The single-recipient `to` string also accepts a
  * comma-separated list, matching Resend's own API.
+ *
+ * Every send carries a reply_to -- the founder's own inbox by default,
+ * since the `from` address above isn't a real monitored mailbox (so a
+ * reply to a customer/partner-facing email still reaches a human, at
+ * zero mailbox-hosting cost); callers that want replies routed
+ * somewhere else (e.g. the contact form routing a visitor's reply back
+ * to the visitor) pass `replyTo` explicitly.
  */
-export async function sendEmail(to: string, subject: string, body: string): Promise<void> {
+export async function sendEmail(
+  to: string,
+  subject: string,
+  body: string,
+  options?: { replyTo?: string },
+): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) return;
 
@@ -28,12 +54,11 @@ export async function sendEmail(to: string, subject: string, body: string): Prom
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        // Resend's own shared sending domain -- works with zero setup
-        // on a free account, no custom domain verification needed.
-        from: 'Ownly <onboarding@resend.dev>',
+        from: FROM_ADDRESS,
         to,
         subject,
         text: body,
+        reply_to: options?.replyTo ?? NOTIFICATION_RECIPIENT,
       }),
     });
   } catch {

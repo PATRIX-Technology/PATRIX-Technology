@@ -4,6 +4,12 @@
  */
 export const WHATSAPP_NUMBER = '971555990694';
 
+/** Public contact address shown on the Contact Us page. Not a monitored
+ * mailbox -- the contact form's own notification email (see
+ * submitContactMessageAction) sets reply_to to the visitor's address,
+ * not this one, so a reply from the founder still reaches them. */
+export const CONTACT_EMAIL = 'hello@ownlystories.com';
+
 /** Official Ownly TikTok account -- linked from the site footer. */
 export const TIKTOK_URL = 'https://www.tiktok.com/@ownlystories';
 

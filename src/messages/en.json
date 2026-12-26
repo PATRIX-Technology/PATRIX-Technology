@@ -434,7 +434,14 @@
     "body": "Have a question, an issue with a story, or need help with your nursery's account? Message us on WhatsApp and we'll get back to you.",
     "whatsappCta": "Chat on WhatsApp",
     "unavailable": "WhatsApp contact isn't set up yet - check back soon.",
-    "responseTime": "We usually reply within a few hours during UAE business hours."
+    "responseTime": "We usually reply within a few hours during UAE business hours.",
+    "form": {
+      "intro": "Prefer email? Send us a message and we'll reply directly to your address.",
+      "name": "Your name",
+      "email": "Your email",
+      "message": "Message",
+      "submit": "Send message"
+    }
   },
   "staffPage": {
     "title": "Staff",

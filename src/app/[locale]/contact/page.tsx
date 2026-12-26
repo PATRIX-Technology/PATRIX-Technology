@@ -3,7 +3,8 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { HomeLink } from '@/components/brand/HomeLink';
 import { Logo } from '@/components/brand/Logo';
-import { whatsappLink } from '@/lib/config/contact';
+import { whatsappLink, CONTACT_EMAIL } from '@/lib/config/contact';
+import { ContactForm } from '@/components/marketing/ContactForm';
 
 export default function ContactPage({ params }: { params: { locale: string } }) {
   const t = useTranslations('contactPage');
@@ -31,7 +32,16 @@ export default function ContactPage({ params }: { params: { locale: string } }) 
           </p>
         )}
 
+        <a href={`mailto:${CONTACT_EMAIL}`} className="focus-ring mt-4 inline-block text-sm text-lagoon-600 hover:text-lagoon-500">
+          {CONTACT_EMAIL}
+        </a>
+
         <p className="mt-6 text-xs text-ink-500">{t('responseTime')}</p>
+
+        <div className="mt-8 border-t border-[rgb(var(--color-border))] pt-6">
+          <p className="mb-4 text-sm text-ink-600">{t('form.intro')}</p>
+          <ContactForm locale={params.locale} />
+        </div>
 
         <HomeLink
           locale={params.locale}

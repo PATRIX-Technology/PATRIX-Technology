@@ -7883,3 +7883,38 @@ reads nothing from Supabase itself -- it's a pure static reference, three
 documented in the page's own comment that these are point-in-time
 exports: if a plan price changes, the fix is to re-export and replace
 the image file, not to edit this page's code.
+
+## Resend custom domain + reply-to routing
+
+Audited the repo's Resend usage: every transactional email (partner
+approval/rejection, print-order status, paid-order/signup/founding-member
+notifications, demo requests) already ran through one shared helper,
+`src/lib/notifications/email.ts`'s `sendEmail`/`sendNotificationEmail` --
+but every send used Resend's own shared `onboarding@resend.dev` sender,
+with no `reply_to` at all. There was no `/contact` form -- the existing
+`/contact` page (`src/app/[locale]/contact/page.tsx`) was WhatsApp-only.
+
+Added `ownlystories.com` as a verified sending domain in Resend (DKIM +
+SPF records, added to Vercel DNS -- the domain's nameservers are
+`ns1/ns2.vercel-dns.com`, confirmed no existing Cloudflare proxy or
+conflicting SPF/TXT record at the zone; also added a `_dmarc` TXT record,
+`p=none` monitoring policy, since Resend doesn't require one but it's
+standard deliverability practice). `sendEmail`'s `from` is now
+`Ownly <noreply@ownlystories.com>`, overridable via `RESEND_FROM_EMAIL`
+so sending can fall back to the old shared sender with zero code change
+if a given environment's DNS isn't verified. Every send now carries a
+`reply_to`, defaulting to the founder's own inbox (not a real noreply@
+mailbox -- this is how a partner/customer's reply reaches a human at zero
+mailbox-hosting cost) unless the caller overrides it.
+
+Added the public contact flow the founder asked for: `hello@ownlystories.com`
+(display-only, `src/lib/config/contact.ts`'s `CONTACT_EMAIL` -- not a
+monitored mailbox) shown on `/contact` alongside the existing WhatsApp CTA,
+backed by a new form (`ContactForm.tsx` -> `submitContactMessageAction`,
+`src/lib/actions/contact.ts`) that mirrors `submitDemoRequestAction`'s
+shape exactly: writes to a new `contact_messages` table (migration 0074,
+same insert-only RLS shape as `demo_requests`), then best-effort emails the
+founder with `reply_to` set to the *visitor's* email -- so replying from
+Gmail goes straight back to them. Spam defence: the same per-IP rate limit
+as the demo-request form, plus a new honeypot field (`company`, visually
+hidden) that silently no-ops a bot's submission.

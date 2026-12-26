@@ -123,9 +123,8 @@ export function PartnerDashboard({
   const t = useTranslations('partner.dashboard');
   const locale = useLocale();
   const [displayName, setDisplayName] = useState(partner.displayName);
-  const [payoutMethod, setPayoutMethod] = useState(partner.payoutMethod);
+  const payoutMethod = 'wio_swift' as const;
   const details = partner.payoutDetails as Record<string, string | undefined>;
-  const [payoutEmail, setPayoutEmail] = useState(details.email ?? '');
   const [accountHolderName, setAccountHolderName] = useState(details.accountHolderName ?? '');
   const [bankName, setBankName] = useState(details.bankName ?? '');
   const [swiftBic, setSwiftBic] = useState(details.swiftBic ?? '');
@@ -203,10 +202,12 @@ export function PartnerDashboard({
   async function handleSave() {
     setSaving(true);
     setSaveMessage(null);
-    const payoutDetails =
-      payoutMethod === 'wio_swift'
-        ? { accountHolderName: accountHolderName.trim(), bankName: bankName.trim(), swiftBic: swiftBic.trim().toUpperCase(), ibanLast4: ibanLast4.trim().slice(-4) }
-        : { email: payoutEmail.trim() };
+    const payoutDetails = {
+      accountHolderName: accountHolderName.trim(),
+      bankName: bankName.trim(),
+      swiftBic: swiftBic.trim().toUpperCase(),
+      ibanLast4: ibanLast4.trim().slice(-4),
+    };
     const result = await updatePartnerPayoutDetailsAction({ displayName, payoutMethod, payoutDetails });
     setSaving(false);
     setSaveMessage(result.error ? result.error : t('saved'));
@@ -288,62 +289,38 @@ export function PartnerDashboard({
             disabled={saving}
           />
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium text-ink-700" htmlFor="partnerPayoutMethod">
-              {t('payoutMethodLabel')}
-            </label>
-            <select
-              id="partnerPayoutMethod"
-              className="focus-ring rounded-lg border border-[rgb(var(--color-border))] bg-[rgb(var(--color-surface))] px-3 py-2 text-ink-900"
-              value={payoutMethod}
-              onChange={(e) => setPayoutMethod(e.target.value as typeof payoutMethod)}
-              disabled={saving}
-            >
-              <option value="wio_swift">{t('payoutMethodWio')}</option>
-              <option value="wise">{t('payoutMethodWise')}</option>
-              <option value="payoneer">{t('payoutMethodPayoneer')}</option>
-            </select>
+            <label className="text-sm font-medium text-ink-700">{t('payoutMethodLabel')}</label>
+            <p className="text-sm text-ink-900">{t('payoutMethodWio')}</p>
           </div>
         </div>
 
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          {payoutMethod === 'wio_swift' ? (
-            <>
-              <TextField
-                label={t('accountHolderNameLabel')}
-                value={accountHolderName}
-                onChange={(e) => setAccountHolderName(e.target.value)}
-                disabled={saving}
-              />
-              <TextField
-                label={t('bankNameLabel')}
-                value={bankName}
-                onChange={(e) => setBankName(e.target.value)}
-                disabled={saving}
-              />
-              <TextField
-                label={t('swiftBicLabel')}
-                value={swiftBic}
-                onChange={(e) => setSwiftBic(e.target.value)}
-                disabled={saving}
-              />
-              <TextField
-                label={t('ibanLast4Label')}
-                hint={t('ibanLast4Hint')}
-                value={ibanLast4}
-                maxLength={4}
-                onChange={(e) => setIbanLast4(e.target.value.replace(/[^0-9]/g, ''))}
-                disabled={saving}
-              />
-            </>
-          ) : (
-            <TextField
-              label={payoutMethod === 'wise' ? t('wiseEmailLabel') : t('payoneerEmailLabel')}
-              type="email"
-              value={payoutEmail}
-              onChange={(e) => setPayoutEmail(e.target.value)}
-              disabled={saving}
-            />
-          )}
+          <TextField
+            label={t('accountHolderNameLabel')}
+            value={accountHolderName}
+            onChange={(e) => setAccountHolderName(e.target.value)}
+            disabled={saving}
+          />
+          <TextField
+            label={t('bankNameLabel')}
+            value={bankName}
+            onChange={(e) => setBankName(e.target.value)}
+            disabled={saving}
+          />
+          <TextField
+            label={t('swiftBicLabel')}
+            value={swiftBic}
+            onChange={(e) => setSwiftBic(e.target.value)}
+            disabled={saving}
+          />
+          <TextField
+            label={t('ibanLast4Label')}
+            hint={t('ibanLast4Hint')}
+            value={ibanLast4}
+            maxLength={4}
+            onChange={(e) => setIbanLast4(e.target.value.replace(/[^0-9]/g, ''))}
+            disabled={saving}
+          />
         </div>
         {saveMessage && <p className="mt-3 text-sm text-ink-600">{saveMessage}</p>}
         <div className="mt-4">

@@ -16,7 +16,7 @@ export interface SubmitPartnerApplicationInput {
   fullName: string;
   desiredUsername: string;
   pitch?: string;
-  payoutMethod?: 'wise' | 'payoneer' | 'wio_swift';
+  payoutMethod?: 'wio_swift';
 }
 
 export interface SubmitPartnerApplicationResult extends ActionResult {

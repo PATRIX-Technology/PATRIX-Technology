@@ -129,7 +129,7 @@ export async function getMyPartnerPayoutBatchesAction(): Promise<
 
 export interface UpdatePartnerPayoutDetailsInput {
   displayName?: string;
-  payoutMethod?: 'wise' | 'payoneer' | 'wio_swift';
+  payoutMethod?: 'wio_swift';
   payoutDetails?: Record<string, unknown>;
 }
 

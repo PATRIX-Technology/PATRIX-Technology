@@ -6,7 +6,7 @@ export interface PartnerContext {
   username: string;
   displayName: string;
   referralCode: string;
-  payoutMethod: 'wise' | 'payoneer' | 'wio_swift';
+  payoutMethod: 'wio_swift';
   payoutDetails: Record<string, unknown>;
   status: 'active' | 'paused';
 }

@@ -7828,3 +7828,36 @@ request's scope). New `partner.dashboard.{payableNowTitle,
 payableNowReason, belowMinimumTitle, belowMinimumReason, accruingTitle,
 accruingReason, settledTitle, settledReason}` keys added to both
 `en.json`/`ar.json`, verified 1:1 key parity.
+
+## Wio is now the only partner payout method -- Wise and Payoneer dropped
+
+Founder decision: Wio (a UAE-regulated digital bank, multi-currency
+including USD, with international SWIFT transfers from the Wio Business
+app) covers paying partners outside the UAE just as well as Wise or
+Payoneer would have, so there's no reason to carry three payout rails
+and three sets of partner-facing fields/copy for one program. Wise and
+Payoneer are removed, not just hidden.
+
+Both `partners.payout_method` and `partner_applications.payout_method`
+had a `check (payout_method in ('wise', 'payoneer', 'wio_swift'))`
+constraint (0063); confirmed zero existing rows used `wise`/`payoneer`
+(the one live partner row was already `wio_swift`) before tightening it
+in `0073_wio_only_payout.sql` to `check (payout_method in ('wio_swift'))`
+on both tables -- a pure constraint change, no data migration needed.
+
+`PartnerApplyForm.tsx` and `PartnerDashboard.tsx`'s payout-method
+`<select>`s (three options each) are now a single static line stating
+Wio is the payout method, since there's nothing left to choose; the
+"email for Wise/Payoneer" conditional branch in `PartnerDashboard.tsx`'s
+payout-details form is gone too -- the SWIFT/IBAN fields always render.
+`payoutMethod` narrowed from `'wise' | 'payoneer' | 'wio_swift'` to the
+single-value `'wio_swift'` in `partner-apply.ts`, `partner-dashboard.ts`,
+and `partner-session.ts`'s `PartnerContext`. Removed the now-dead
+`payoutMethodWise`/`payoutMethodPayoneer`/`wiseEmailLabel`/
+`payoneerEmailLabel` keys from `partner.dashboard` in both `en.json`/
+`ar.json`; added the previously-missing `partner.apply.payoutMethodWio`
+key to both (the apply form's static Wio line reads from the `apply`
+namespace, which never actually had a `payoutMethodWio`/Wise/Payoneer
+key at all -- a latent bug in the old 3-option select, now moot since
+the new static line needs only the one key, which now exists). Verified
+1:1 key parity between `en.json`/`ar.json` after the change.

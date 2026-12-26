@@ -7,14 +7,16 @@ import { TextField, Label } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Card, CardTitle } from '@/components/ui/Card';
 
-const PAYOUT_METHODS = ['wio_swift', 'wise', 'payoneer'] as const;
-
 /**
  * Public self-registration form at /partner/apply. Grants nothing by
  * itself -- every submission is reviewed by the founder before any
  * account or referral code becomes active, per the Phase 2 instruction
  * "requiring owner approval before any partner account or referral code
  * becomes active". See submitPartnerApplicationAction / 0063_partner_portal.sql.
+ *
+ * Wio (UAE, multi-currency incl. USD, SWIFT) is the only payout method --
+ * Wise/Payoneer were deliberately dropped (founder decision) rather than
+ * left as unused options, so there's nothing to pick here.
  */
 export function PartnerApplyForm() {
   const t = useTranslations('partner.apply');
@@ -22,7 +24,7 @@ export function PartnerApplyForm() {
   const [fullName, setFullName] = useState('');
   const [desiredUsername, setDesiredUsername] = useState('');
   const [pitch, setPitch] = useState('');
-  const [payoutMethod, setPayoutMethod] = useState<(typeof PAYOUT_METHODS)[number]>('wio_swift');
+  const payoutMethod = 'wio_swift' as const;
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
@@ -82,20 +84,8 @@ export function PartnerApplyForm() {
           disabled={pending}
         />
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="payoutMethod">{t('payoutMethodLabel')}</Label>
-          <select
-            id="payoutMethod"
-            className="focus-ring rounded-lg border border-[rgb(var(--color-border))] bg-[rgb(var(--color-surface))] px-3 py-2 text-ink-900"
-            value={payoutMethod}
-            onChange={(e) => setPayoutMethod(e.target.value as (typeof PAYOUT_METHODS)[number])}
-            disabled={pending}
-          >
-            {PAYOUT_METHODS.map((m) => (
-              <option key={m} value={m}>
-                {t(m === 'wio_swift' ? 'payoutMethodWio' : m === 'wise' ? 'payoutMethodWise' : 'payoutMethodPayoneer')}
-              </option>
-            ))}
-          </select>
+          <Label>{t('payoutMethodLabel')}</Label>
+          <p className="text-sm text-ink-700">{t('payoutMethodWio')}</p>
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="pitch">{t('pitchLabel')}</Label>

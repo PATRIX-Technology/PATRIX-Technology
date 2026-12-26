@@ -92,8 +92,8 @@ export interface PartnerRow {
 
 /**
  * payout_details only ever holds non-secret routing hints the partner
- * typed into their own dashboard (an account holder name, a Wise/
- * Payoneer email, the LAST 4 digits of an IBAN -- never a full account
+ * typed into their own dashboard (an account holder name, a bank name,
+ * a SWIFT/BIC code, the LAST 4 digits of an IBAN -- never a full account
  * number or any credential; see partners.payout_details' column
  * comment in 0063_partner_portal.sql). Safe for the owner to read here
  * since it's exactly what's needed to coordinate the real transfer

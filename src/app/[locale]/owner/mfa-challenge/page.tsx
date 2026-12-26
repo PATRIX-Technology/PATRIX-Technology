@@ -2,7 +2,8 @@ import { redirect } from 'next/navigation';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { MfaChallengeForm } from '@/components/auth/MfaChallengeForm';
 
-export default async function MfaChallengePage({ params }: { params: { locale: string } }) {
+export default async function MfaChallengePage(props: { params: Promise<{ locale: string }> }) {
+  const params = await props.params;
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase.auth.getUser();
   if (!data.user) {

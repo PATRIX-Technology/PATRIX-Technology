@@ -6,7 +6,8 @@ import { AddChildDialog } from '@/components/children/AddChildDialog';
 import { CsvImportDialog } from '@/components/children/CsvImportDialog';
 import { ChildrenListWithBulkConsent } from '@/components/children/ChildrenListWithBulkConsent';
 
-export default async function ChildrenPage({ params }: { params: { locale: string } }) {
+export default async function ChildrenPage(props: { params: Promise<{ locale: string }> }) {
+  const params = await props.params;
   const supabase = await createSupabaseServerClient();
   const context = await getCurrentTenantContext(supabase);
   const t = await getTranslations('children');
@@ -38,8 +39,11 @@ export default async function ChildrenPage({ params }: { params: { locale: strin
   }
   const themeOptionsByKey = new Map<string, ThemeOptionDraft>();
   for (const row of templateRows ?? []) {
-    const existing: ThemeOptionDraft =
-      themeOptionsByKey.get(row.theme_key) ?? { themeKey: row.theme_key, category: row.category, reviewed: true };
+    const existing: ThemeOptionDraft = themeOptionsByKey.get(row.theme_key) ?? {
+      themeKey: row.theme_key,
+      category: row.category,
+      reviewed: true,
+    };
     if (row.locale === 'en') existing.titleEn = row.title;
     if (row.locale === 'ar') existing.titleAr = row.title;
     // Always check the Arabic row specifically -- matches

@@ -12,7 +12,8 @@ import type { ReferralSummary } from '@/types/database';
  * one click away, on every dashboard page, rather than buried in
  * Settings — this is a growth lever, worth surfacing prominently.
  */
-export default async function InvitePage({ params }: { params: { locale: string } }) {
+export default async function InvitePage(props: { params: Promise<{ locale: string }> }) {
+  const params = await props.params;
   const supabase = await createSupabaseServerClient();
   const context = await getCurrentTenantContext(supabase);
   if (!context) return null;
@@ -71,15 +72,21 @@ export default async function InvitePage({ params }: { params: { locale: string 
         <CardTitle>{t('yourStats')}</CardTitle>
         <div className="mt-4 grid grid-cols-3 gap-4 text-center">
           <div>
-            <p className="font-display text-2xl text-ink-900">{referralSummary?.pending_count ?? 0}</p>
+            <p className="font-display text-2xl text-ink-900">
+              {referralSummary?.pending_count ?? 0}
+            </p>
             <p className="text-xs text-ink-500">{t('pendingLabel')}</p>
           </div>
           <div>
-            <p className="font-display text-2xl text-ink-900">{referralSummary?.rewarded_count ?? 0}</p>
+            <p className="font-display text-2xl text-ink-900">
+              {referralSummary?.rewarded_count ?? 0}
+            </p>
             <p className="text-xs text-ink-500">{t('rewardedLabel')}</p>
           </div>
           <div>
-            <p className="font-display text-2xl text-saffron-300">{referralSummary?.total_stories_earned ?? 0}</p>
+            <p className="font-display text-2xl text-saffron-300">
+              {referralSummary?.total_stories_earned ?? 0}
+            </p>
             <p className="text-xs text-ink-500">{t('storiesEarnedLabel')}</p>
           </div>
         </div>

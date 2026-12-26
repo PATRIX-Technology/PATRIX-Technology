@@ -12,7 +12,10 @@ import { MfaEnrollForm } from '@/components/auth/MfaEnrollForm';
  * it would create a redirect loop — same reasoning already documented
  * for why the owner MFA pages don't share a layout with /owner.
  */
-export default async function DashboardMfaEnrollPage({ params }: { params: { locale: string } }) {
+export default async function DashboardMfaEnrollPage(props: {
+  params: Promise<{ locale: string }>;
+}) {
+  const params = await props.params;
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase.auth.getUser();
   if (!data.user) {

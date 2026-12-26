@@ -6,6 +6,7 @@ import { redirect } from 'next/navigation';
  * anyone who still lands on it (an old bookmark, a direct link) to the
  * family variant rather than 404ing.
  */
-export default function OwnerUsersIndexPage({ params }: { params: { locale: string } }) {
+export default async function OwnerUsersIndexPage(props: { params: Promise<{ locale: string }> }) {
+  const params = await props.params;
   redirect(`/${params.locale}/owner/users/family`);
 }

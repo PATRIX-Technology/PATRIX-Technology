@@ -1,3 +1,4 @@
+import { use } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Card } from '@/components/ui/Card';
@@ -12,31 +13,43 @@ const TABS: LegalTab[] = ['tos', 'privacy', 'pdpl', 'cookies'];
 // its job. Tab state lives in the URL (?tab=) rather than client state,
 // so each policy is independently linkable (the sign-up forms deep-link
 // straight to #privacy) and no client JS is needed to render any of it.
-export default function LegalPage({
-  params,
-  searchParams,
-}: {
-  params: { locale: string };
-  searchParams: { tab?: string };
+export default function LegalPage(props: {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<{ tab?: string }>;
 }) {
+  const searchParams = use(props.searchParams);
+  const params = use(props.params);
   const t = useTranslations('legalPage');
-  const activeTab: LegalTab = TABS.includes(searchParams.tab as LegalTab) ? (searchParams.tab as LegalTab) : 'tos';
+  const activeTab: LegalTab = TABS.includes(searchParams.tab as LegalTab)
+    ? (searchParams.tab as LegalTab)
+    : 'tos';
   const contactHref = `/${params.locale}/contact`;
 
   return (
     <main className="min-h-screen px-4 py-12">
       <div className="mx-auto max-w-3xl">
-        <HomeLink locale={params.locale} className="focus-ring mb-8 inline-flex items-center gap-2.5 font-display text-lg text-ink-900">
+        <HomeLink
+          locale={params.locale}
+          className="focus-ring mb-8 inline-flex items-center gap-2.5 font-display text-lg text-ink-900"
+        >
           <Logo size={24} />
           <span>{t('title')}</span>
         </HomeLink>
 
         <p className="mb-2 text-ink-600">
-          <InterpolatedBody body={t.raw('intro')} contactHref={contactHref} contactLabel={t('contactLinkLabel')} />
+          <InterpolatedBody
+            body={t.raw('intro')}
+            contactHref={contactHref}
+            contactLabel={t('contactLinkLabel')}
+          />
         </p>
         <p className="mb-8 text-sm text-ink-500">{t('lastUpdated')}</p>
 
-        <div className="mb-8 inline-flex flex-wrap gap-1 rounded-xl border border-[rgb(var(--color-border))] p-1" role="tablist" aria-label={t('title')}>
+        <div
+          className="mb-8 inline-flex flex-wrap gap-1 rounded-xl border border-[rgb(var(--color-border))] p-1"
+          role="tablist"
+          aria-label={t('title')}
+        >
           {TABS.map((tab) => (
             <Link
               key={tab}
@@ -63,7 +76,11 @@ export default function LegalPage({
                 <h2 className="mb-1.5 font-display text-base text-ink-900">{section.heading}</h2>
                 <p className="text-sm leading-relaxed text-ink-600">
                   {section.body.includes('{contact}') ? (
-                    <InterpolatedBody body={section.body} contactHref={contactHref} contactLabel={t('contactLinkLabel')} />
+                    <InterpolatedBody
+                      body={section.body}
+                      contactHref={contactHref}
+                      contactLabel={t('contactLinkLabel')}
+                    />
                   ) : (
                     section.body
                   )}
@@ -89,7 +106,15 @@ function ContactLink({ href, label }: { href: string; label: string }) {
 // values skip next-intl's own ICU interpolation), so a body containing
 // it is split and re-joined around a real link rather than left as
 // unreadable template syntax.
-function InterpolatedBody({ body, contactHref, contactLabel }: { body: string; contactHref: string; contactLabel: string }) {
+function InterpolatedBody({
+  body,
+  contactHref,
+  contactLabel,
+}: {
+  body: string;
+  contactHref: string;
+  contactLabel: string;
+}) {
   const [before, after] = body.split('{contact}');
   return (
     <>

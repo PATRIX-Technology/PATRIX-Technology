@@ -25,11 +25,10 @@ import { Badge } from '@/components/ui/Badge';
 // so this ceiling is mostly headroom rather than a real constraint here.
 export const maxDuration = 60;
 
-export default async function ChildDetailPage({
-  params,
-}: {
-  params: { locale: string; childId: string };
+export default async function ChildDetailPage(props: {
+  params: Promise<{ locale: string; childId: string }>;
 }) {
+  const params = await props.params;
   const supabase = await createSupabaseServerClient();
   const context = await getCurrentTenantContext(supabase);
   const t = await getTranslations();
@@ -55,7 +54,14 @@ export default async function ChildDetailPage({
 
   const templatesByTheme = new Map<
     string,
-    { id: string; theme_key: string; titleEn: string; titleAr: string; category: string; reviewed: boolean }
+    {
+      id: string;
+      theme_key: string;
+      titleEn: string;
+      titleAr: string;
+      category: string;
+      reviewed: boolean;
+    }
   >();
   for (const row of templateRows ?? []) {
     const entry = templatesByTheme.get(row.theme_key) ?? {
@@ -104,7 +110,10 @@ export default async function ChildDetailPage({
   // docs/DECISIONS.md "Arabic gender-agreement audit of the story
   // templates" for why that distinction matters here specifically.
   const titleByThemeKey = new Map(
-    templates.map((tpl) => [tpl.theme_key, child.preferred_language === 'ar' ? tpl.titleAr : tpl.titleEn]),
+    templates.map((tpl) => [
+      tpl.theme_key,
+      child.preferred_language === 'ar' ? tpl.titleAr : tpl.titleEn,
+    ]),
   );
 
   const { data: tenant } = await supabase
@@ -143,12 +152,18 @@ export default async function ChildDetailPage({
   const photoUploadAvailable =
     photoOptionAvailable && (context.tenantType === 'family' || hasPhotoConsent);
 
-  const photoUrl = child.photo_asset_path ? await getSignedAssetUrl(supabase, child.photo_asset_path) : null;
+  const photoUrl = child.photo_asset_path
+    ? await getSignedAssetUrl(supabase, child.photo_asset_path)
+    : null;
 
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-4">
-        <AvatarPreview config={parseAvatarConfig(child.avatar_config)} animated className="h-16 w-16" />
+        <AvatarPreview
+          config={parseAvatarConfig(child.avatar_config)}
+          animated
+          className="h-16 w-16"
+        />
         <div className="flex-1">
           <h1 className="font-display text-2xl text-ink-900">
             {[child.first_name, child.last_name].filter(Boolean).join(' ')}
@@ -158,7 +173,9 @@ export default async function ChildDetailPage({
               </span>
             )}
           </h1>
-          <p className="text-sm text-ink-500">{child.class_name ?? t('children.noClassAssigned')}</p>
+          <p className="text-sm text-ink-500">
+            {child.class_name ?? t('children.noClassAssigned')}
+          </p>
         </div>
         <EditChildDialog
           locale={params.locale}
@@ -246,7 +263,9 @@ export default async function ChildDetailPage({
               <Badge tone="info">{t(`stories.status.${story.status}`)}</Badge>
             </li>
           ))}
-          {(!stories || stories.length === 0) && <p className="py-4 text-sm text-ink-500">{t('stories.noStoriesYet')}</p>}
+          {(!stories || stories.length === 0) && (
+            <p className="py-4 text-sm text-ink-500">{t('stories.noStoriesYet')}</p>
+          )}
         </ul>
       </Card>
     </div>

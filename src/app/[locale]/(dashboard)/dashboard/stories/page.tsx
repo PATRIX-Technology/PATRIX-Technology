@@ -4,9 +4,13 @@ import { getCurrentTenantContext } from '@/lib/domain/session';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { DownloadButton } from '@/components/stories/DownloadButton';
 import { SuggestTemplateDialog } from '@/components/stories/SuggestTemplateDialog';
-import { StoriesListWithBulkOrder, type ChildFolder } from '@/components/stories/StoriesListWithBulkOrder';
+import {
+  StoriesListWithBulkOrder,
+  type ChildFolder,
+} from '@/components/stories/StoriesListWithBulkOrder';
 
-export default async function StoriesPage({ params }: { params: { locale: string } }) {
+export default async function StoriesPage(props: { params: Promise<{ locale: string }> }) {
+  const params = await props.params;
   const supabase = await createSupabaseServerClient();
   const context = await getCurrentTenantContext(supabase);
   const t = await getTranslations('stories');
@@ -42,10 +46,14 @@ export default async function StoriesPage({ params }: { params: { locale: string
     .in('theme_key', [...new Set((stories ?? []).map((s) => s.theme_key))])
     .in('locale', ['en', 'ar']);
   const titleEnByThemeKey = new Map(
-    (templateRows ?? []).filter((row) => row.locale === 'en').map((row) => [row.theme_key, row.title]),
+    (templateRows ?? [])
+      .filter((row) => row.locale === 'en')
+      .map((row) => [row.theme_key, row.title]),
   );
   const titleArByThemeKey = new Map(
-    (templateRows ?? []).filter((row) => row.locale === 'ar').map((row) => [row.theme_key, row.title]),
+    (templateRows ?? [])
+      .filter((row) => row.locale === 'ar')
+      .map((row) => [row.theme_key, row.title]),
   );
 
   // One folder per child, so a nursery with several stories per kid isn't
@@ -53,12 +61,16 @@ export default async function StoriesPage({ params }: { params: { locale: string
   // appear at all — a folder implies "there's something inside it".
   const childFolders = new Map<string, ChildFolder>();
   for (const story of stories ?? []) {
-    const child = story.children as unknown as { first_name: string; arabic_first_name: string | null } | null;
+    const child = story.children as unknown as {
+      first_name: string;
+      arabic_first_name: string | null;
+    } | null;
     // Arabic-locale viewers see the child's Arabic name first, same as the
     // Children list -- falls back to the English name when no Arabic name
     // is on file, rather than showing nothing.
     const childNameIsArabic = params.locale === 'ar' && Boolean(child?.arabic_first_name);
-    const childName = (childNameIsArabic ? child?.arabic_first_name : child?.first_name) || t('noChildName');
+    const childName =
+      (childNameIsArabic ? child?.arabic_first_name : child?.first_name) || t('noChildName');
     const fallbackTitle = story.theme_key.replace(/_/g, ' ');
     const storyRow = {
       id: story.id,
@@ -70,9 +82,17 @@ export default async function StoriesPage({ params }: { params: { locale: string
     };
     const existing = childFolders.get(story.child_id);
     if (existing) existing.stories.push(storyRow);
-    else childFolders.set(story.child_id, { childId: story.child_id, childName, childNameIsArabic, stories: [storyRow] });
+    else
+      childFolders.set(story.child_id, {
+        childId: story.child_id,
+        childName,
+        childNameIsArabic,
+        stories: [storyRow],
+      });
   }
-  const sortedFolders = [...childFolders.values()].sort((a, b) => a.childName.localeCompare(b.childName));
+  const sortedFolders = [...childFolders.values()].sort((a, b) =>
+    a.childName.localeCompare(b.childName),
+  );
 
   return (
     <div>
@@ -97,7 +117,11 @@ export default async function StoriesPage({ params }: { params: { locale: string
       {!stories || stories.length === 0 ? (
         <EmptyState title={t('emptyTitle')} body={t('emptyBody')} />
       ) : (
-        <StoriesListWithBulkOrder locale={params.locale} folders={sortedFolders} tenantType={context.tenantType} />
+        <StoriesListWithBulkOrder
+          locale={params.locale}
+          folders={sortedFolders}
+          tenantType={context.tenantType}
+        />
       )}
     </div>
   );

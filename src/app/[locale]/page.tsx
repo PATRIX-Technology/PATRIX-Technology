@@ -1,3 +1,4 @@
+import { use } from 'react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -56,12 +57,14 @@ const USE_CASE_ICONS: Record<string, JSX.Element> = {
   ),
 };
 
-export default function MarketingHome({ params }: { params: { locale: string } }) {
+export default function MarketingHome(props: { params: Promise<{ locale: string }> }) {
+  const params = use(props.params);
   const t = useTranslations('marketing');
   const nav = useTranslations('nav');
   const brand = useTranslations('brand');
   const locale = params.locale;
-  const heroImage = locale === 'ar' ? '/images/marketing/hero-ar.jpg' : '/images/marketing/hero-en.jpg';
+  const heroImage =
+    locale === 'ar' ? '/images/marketing/hero-ar.jpg' : '/images/marketing/hero-en.jpg';
   const sampleManifest = loadSampleStoryManifest();
 
   const whatsappHref = whatsappLink(t('topBar.whatsappMessage'));
@@ -92,9 +95,15 @@ export default function MarketingHome({ params }: { params: { locale: string } }
           anyway is what keeps this safe if that ever changes. */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(structuredData).replace(/</g, '\\u003c'),
+        }}
       />
-      <TopContactBar text={t('topBar.text')} whatsappCta={t('topBar.whatsappCta')} whatsappHref={whatsappHref} />
+      <TopContactBar
+        text={t('topBar.text')}
+        whatsappCta={t('topBar.whatsappCta')}
+        whatsappHref={whatsappHref}
+      />
       <header className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-4 sm:gap-3 sm:px-6 sm:py-6">
         <div className="flex items-center gap-2 sm:gap-3">
           <HomeLink
@@ -111,7 +120,10 @@ export default function MarketingHome({ params }: { params: { locale: string } }
           <LocaleSwitcher locale={locale as Locale} />
         </div>
         <nav className="hidden items-center gap-6 text-sm text-ink-600 sm:flex">
-          <Link href={`/${locale}/family/sign-up`} className="focus-ring rounded hover:text-ink-800">
+          <Link
+            href={`/${locale}/family/sign-up`}
+            className="focus-ring rounded hover:text-ink-800"
+          >
             {nav('forFamilies')}
           </Link>
           <Link href={`/${locale}/contact`} className="focus-ring rounded hover:text-ink-800">
@@ -215,7 +227,9 @@ export default function MarketingHome({ params }: { params: { locale: string } }
             <span className="text-xs font-semibold uppercase tracking-wide text-lagoon-600">
               {t('nurseries.eyebrow')}
             </span>
-            <h2 className="mt-2 font-display text-2xl text-ink-900 md:text-3xl">{t('nurseries.title')}</h2>
+            <h2 className="mt-2 font-display text-2xl text-ink-900 md:text-3xl">
+              {t('nurseries.title')}
+            </h2>
             <p className="mt-3 text-ink-600">{t('nurseries.body')}</p>
             <ul className="mt-5 flex flex-col gap-2 text-sm text-ink-700">
               <li className="flex items-center gap-2">
@@ -267,7 +281,9 @@ export default function MarketingHome({ params }: { params: { locale: string } }
 
       <section className="mx-auto max-w-5xl px-6 pb-16">
         <div className="text-center">
-          <h2 className="font-display text-2xl text-ink-900 md:text-3xl">{t('sampleStories.title')}</h2>
+          <h2 className="font-display text-2xl text-ink-900 md:text-3xl">
+            {t('sampleStories.title')}
+          </h2>
           <p className="mx-auto mt-3 max-w-2xl text-ink-600">{t('sampleStories.body')}</p>
         </div>
         <div className="mt-10 flex justify-center">
@@ -357,7 +373,10 @@ export default function MarketingHome({ params }: { params: { locale: string } }
 
       <footer className="border-t border-[rgb(var(--color-border))] px-6 py-10">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 text-sm text-ink-500 sm:flex-row">
-          <HomeLink locale={locale} className="focus-ring flex items-center gap-2 rounded font-display text-ink-700">
+          <HomeLink
+            locale={locale}
+            className="focus-ring flex items-center gap-2 rounded font-display text-ink-700"
+          >
             <Logo size={20} variant="flat" />
             {brand('name')}
           </HomeLink>
@@ -368,7 +387,10 @@ export default function MarketingHome({ params }: { params: { locale: string } }
             <Link href={`/${locale}/contact`} className="focus-ring rounded hover:text-ink-700">
               {nav('contact')}
             </Link>
-            <Link href={`/${locale}/partner/apply`} className="focus-ring rounded hover:text-ink-700">
+            <Link
+              href={`/${locale}/partner/apply`}
+              className="focus-ring rounded hover:text-ink-700"
+            >
               {nav('becomePartner')}
             </Link>
             <a
@@ -378,7 +400,13 @@ export default function MarketingHome({ params }: { params: { locale: string } }
               aria-label={nav('tiktokAriaLabel')}
               className="focus-ring rounded hover:text-ink-700"
             >
-              <svg viewBox="0 0 448 512" width="18" height="18" fill="currentColor" aria-hidden="true">
+              <svg
+                viewBox="0 0 448 512"
+                width="18"
+                height="18"
+                fill="currentColor"
+                aria-hidden="true"
+              >
                 <path d="M448,209.91a210.06,210.06,0,0,1-122.77-39.25V349.38A162.55,162.55,0,1,1,185,188.31V278.2a74.62,74.62,0,1,0,52.23,71.18V0l88,0a121.18,121.18,0,0,0,1.86,22.17h0A122.18,122.18,0,0,0,381,102.39a121.43,121.43,0,0,0,67,20.14Z" />
               </svg>
             </a>
@@ -389,7 +417,13 @@ export default function MarketingHome({ params }: { params: { locale: string } }
               aria-label={nav('instagramAriaLabel')}
               className="focus-ring rounded hover:text-ink-700"
             >
-              <svg viewBox="0 0 448 512" width="18" height="18" fill="currentColor" aria-hidden="true">
+              <svg
+                viewBox="0 0 448 512"
+                width="18"
+                height="18"
+                fill="currentColor"
+                aria-hidden="true"
+              >
                 <path d="M224.1,141c-63.6,0-114.9,51.3-114.9,114.9s51.3,114.9,114.9,114.9S339,319.5,339,255.9S287.7,141,224.1,141Zm0,189.6c-41.1,0-74.7-33.5-74.7-74.7s33.5-74.7,74.7-74.7,74.7,33.5,74.7,74.7S265.2,330.6,224.1,330.6ZM346.8,109.8a26.8,26.8,0,1,0,26.8,26.8A26.8,26.8,0,0,0,346.8,109.8ZM398.8,80c-28.5-28.5-67.9-44.7-109.9-44.7H159.4C72.3,35.3,0,107.6,0,194.7v129.5c0,42,16.1,81.4,44.7,109.9,28.5,28.5,67.9,44.7,109.9,44.7h129.5c42,0,81.4-16.1,109.9-44.7,28.5-28.5,44.7-67.9,44.7-109.9V194.7C438.6,152.7,422.5,113.3,398.8,80ZM398.8,324.2c0,30.5-12,58.1-33,79.1s-48.6,33-79.1,33H159.4c-30.5,0-58.1-12-79.1-33s-33-48.6-33-79.1V194.7c0-30.5,12-58.1,33-79.1s48.6-33,79.1-33h159.4c30.5,0,58.1,12,79.1,33s33,48.6,33,79.1Z" />
               </svg>
             </a>

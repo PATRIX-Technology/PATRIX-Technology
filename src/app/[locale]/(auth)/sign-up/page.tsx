@@ -1,3 +1,4 @@
+import { use } from 'react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { SignUpForm } from '@/components/auth/SignUpForm';
@@ -9,13 +10,12 @@ import { GoogleAuthButton } from '@/components/auth/GoogleAuthButton';
 import { AuthDivider } from '@/components/auth/AuthDivider';
 import { flags } from '@/lib/flags';
 
-export default function SignUpPage({
-  params,
-  searchParams,
-}: {
-  params: { locale: string };
-  searchParams: { ref?: string; authError?: string; googleNoAccount?: string };
+export default function SignUpPage(props: {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<{ ref?: string; authError?: string; googleNoAccount?: string }>;
 }) {
+  const searchParams = use(props.searchParams);
+  const params = use(props.params);
   const t = useTranslations('auth.signUp');
   const tPhone = useTranslations('auth.phone');
   const tAccountType = useTranslations('auth.accountType');
@@ -26,7 +26,11 @@ export default function SignUpPage({
   const refQuery = referralCode ? `?ref=${referralCode}` : '';
 
   return (
-    <AuthShell locale={params.locale} eyebrow={marketing('hero.eyebrow')} tagline={brand('tagline')}>
+    <AuthShell
+      locale={params.locale}
+      eyebrow={marketing('hero.eyebrow')}
+      tagline={brand('tagline')}
+    >
       <AccountTypeTabs
         active="org"
         orgHref={`/${params.locale}/sign-up${refQuery}`}
@@ -41,14 +45,21 @@ export default function SignUpPage({
           {searchParams.googleNoAccount ? tGoogle('noAccount') : tGoogle('error')}
         </p>
       )}
-      <GoogleAuthButton flow="org" locale={params.locale} label={tGoogle('continueWith')} referralCode={referralCode} />
+      <GoogleAuthButton
+        flow="org"
+        locale={params.locale}
+        label={tGoogle('continueWith')}
+        referralCode={referralCode}
+      />
       <AuthDivider label={tGoogle('orDivider')} />
       {flags.phoneAuth ? (
         <AuthMethodTabs
           emailLabel={tPhone('emailTab')}
           phoneLabel={tPhone('phoneTab')}
           emailContent={<SignUpForm locale={params.locale} referralCode={referralCode} />}
-          phoneContent={<PhoneNurserySignUpForm locale={params.locale} referralCode={referralCode} />}
+          phoneContent={
+            <PhoneNurserySignUpForm locale={params.locale} referralCode={referralCode} />
+          }
         />
       ) : (
         <SignUpForm locale={params.locale} referralCode={referralCode} />

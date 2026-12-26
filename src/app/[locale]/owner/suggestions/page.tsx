@@ -9,14 +9,24 @@ import type { StorySuggestionStatus } from '@/types/database';
 
 // New ideas first (what actually needs the founder's attention), then
 // everything else by recency within its own status.
-const STATUS_ORDER: Record<StorySuggestionStatus, number> = { new: 0, reviewed: 1, added: 2, declined: 3 };
+const STATUS_ORDER: Record<StorySuggestionStatus, number> = {
+  new: 0,
+  reviewed: 1,
+  added: 2,
+  declined: 3,
+};
 
-export default async function OwnerSuggestionsPage({ params }: { params: { locale: string } }) {
+export default async function OwnerSuggestionsPage(props: { params: Promise<{ locale: string }> }) {
+  const params = await props.params;
   const supabase = await createSupabaseServerClient();
 
   const { data: userData } = await supabase.auth.getUser();
   const { data: profile } = userData.user
-    ? await supabase.from('profiles').select('is_platform_owner').eq('id', userData.user.id).maybeSingle()
+    ? await supabase
+        .from('profiles')
+        .select('is_platform_owner')
+        .eq('id', userData.user.id)
+        .maybeSingle()
     : { data: null };
 
   if (!userData.user || !profile?.is_platform_owner) {
@@ -45,7 +55,8 @@ export default async function OwnerSuggestionsPage({ params }: { params: { local
 
   const sorted = [...(suggestions ?? [])].sort((a, b) => {
     const statusDiff =
-      STATUS_ORDER[a.status as StorySuggestionStatus] - STATUS_ORDER[b.status as StorySuggestionStatus];
+      STATUS_ORDER[a.status as StorySuggestionStatus] -
+      STATUS_ORDER[b.status as StorySuggestionStatus];
     if (statusDiff !== 0) return statusDiff;
     return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
   });
@@ -59,7 +70,11 @@ export default async function OwnerSuggestionsPage({ params }: { params: { local
         <Badge tone="success">Two-factor verified this session</Badge>
       </div>
 
-      <OwnerTabs locale={params.locale} newSuggestionCount={newCount} newOrderCount={paidOrderCount ?? 0} />
+      <OwnerTabs
+        locale={params.locale}
+        newSuggestionCount={newCount}
+        newOrderCount={paidOrderCount ?? 0}
+      />
 
       <Card>
         <div className="flex items-center justify-between">
@@ -67,9 +82,9 @@ export default async function OwnerSuggestionsPage({ params }: { params: { local
           {newCount > 0 && <Badge tone="warning">{newCount} new</Badge>}
         </div>
         <p className="mt-2 text-sm text-ink-500">
-          Ideas nurseries and families suggested from the Stories page, newest unreviewed ones first.
-          Marking one &quot;added&quot; is just a note for you — building the actual template still
-          happens in a session.
+          Ideas nurseries and families suggested from the Stories page, newest unreviewed ones
+          first. Marking one &quot;added&quot; is just a note for you — building the actual template
+          still happens in a session.
         </p>
         <ul className="mt-4 divide-y divide-[rgb(var(--color-border))]">
           {sorted.map((suggestion) => {

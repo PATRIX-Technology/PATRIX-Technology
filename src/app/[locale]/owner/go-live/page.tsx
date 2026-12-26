@@ -7,12 +7,17 @@ import { OwnerTabs } from '@/components/dashboard/OwnerTabs';
 import { OwnerGoLiveSection } from '@/components/dashboard/OwnerGoLiveSection';
 import { listGoLiveChecklistItemsAction } from '@/lib/actions/go-live-checklist';
 
-export default async function OwnerGoLivePage({ params }: { params: { locale: string } }) {
+export default async function OwnerGoLivePage(props: { params: Promise<{ locale: string }> }) {
+  const params = await props.params;
   const supabase = await createSupabaseServerClient();
 
   const { data: userData } = await supabase.auth.getUser();
   const { data: profile } = userData.user
-    ? await supabase.from('profiles').select('is_platform_owner').eq('id', userData.user.id).maybeSingle()
+    ? await supabase
+        .from('profiles')
+        .select('is_platform_owner')
+        .eq('id', userData.user.id)
+        .maybeSingle()
     : { data: null };
 
   if (!userData.user || !profile?.is_platform_owner) {

@@ -3,7 +3,10 @@ import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { getMfaStatus } from '@/lib/domain/mfa';
-import { getCurrentPartnerContext, getMyPartnerApplicationStatus } from '@/lib/domain/partner-session';
+import {
+  getCurrentPartnerContext,
+  getMyPartnerApplicationStatus,
+} from '@/lib/domain/partner-session';
 import {
   getMyPartnerOrdersAction,
   getMyPartnerPayoutBatchesAction,
@@ -15,7 +18,8 @@ import { Button } from '@/components/ui/Button';
 import { SignInForm } from '@/components/auth/SignInForm';
 import { PartnerDashboard } from '@/components/partner/PartnerDashboard';
 
-export default async function PartnerPortalPage({ params }: { params: { locale: string } }) {
+export default async function PartnerPortalPage(props: { params: Promise<{ locale: string }> }) {
+  const params = await props.params;
   const t = await getTranslations('partner.portal');
   const supabase = await createSupabaseServerClient();
   const { data: userData } = await supabase.auth.getUser();
@@ -63,7 +67,9 @@ export default async function PartnerPortalPage({ params }: { params: { locale: 
           <Card>
             <CardTitle>{t('pendingTitle')}</CardTitle>
             <p className="mt-2 text-sm text-ink-600">
-              {t('pendingBody', { date: new Date(application.createdAt).toLocaleDateString(params.locale) })}
+              {t('pendingBody', {
+                date: new Date(application.createdAt).toLocaleDateString(params.locale),
+              })}
             </p>
           </Card>
         </div>
@@ -75,7 +81,9 @@ export default async function PartnerPortalPage({ params }: { params: { locale: 
         <div className="mx-auto max-w-lg space-y-6 p-6 text-center md:p-10">
           <Card>
             <CardTitle>{t('rejectedTitle')}</CardTitle>
-            <p className="mt-2 text-sm text-ink-600">{application.rejectionReason ?? t('rejectedFallback')}</p>
+            <p className="mt-2 text-sm text-ink-600">
+              {application.rejectionReason ?? t('rejectedFallback')}
+            </p>
             <div className="mt-4">
               <Link href={`/${params.locale}/partner/apply`}>
                 <Button variant="secondary">{t('applyAgain')}</Button>
@@ -128,7 +136,9 @@ export default async function PartnerPortalPage({ params }: { params: { locale: 
         batches={'batches' in batchesResult ? batchesResult.batches : []}
         customers={'customers' in customersResult ? customersResult.customers : []}
         threshold={
-          'threshold' in thresholdResult ? thresholdResult.threshold : { minPayoutUsdCents: 5000, minPayoutAedMinor: 18400 }
+          'threshold' in thresholdResult
+            ? thresholdResult.threshold
+            : { minPayoutUsdCents: 5000, minPayoutAedMinor: 18400 }
         }
       />
     </div>

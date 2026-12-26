@@ -1,3 +1,4 @@
+import { use } from 'react';
 import { useTranslations } from 'next-intl';
 import { SignInForm } from '@/components/auth/SignInForm';
 import { PhoneSignInForm } from '@/components/auth/PhoneSignInForm';
@@ -9,13 +10,12 @@ import { AuthDivider } from '@/components/auth/AuthDivider';
 import { flags } from '@/lib/flags';
 import Link from 'next/link';
 
-export default function SignInPage({
-  params,
-  searchParams,
-}: {
-  params: { locale: string };
-  searchParams: { authError?: string };
+export default function SignInPage(props: {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<{ authError?: string }>;
 }) {
+  const searchParams = use(props.searchParams);
+  const params = use(props.params);
   const t = useTranslations('auth.signIn');
   const tPhone = useTranslations('auth.phone');
   const tAccountType = useTranslations('auth.accountType');
@@ -24,7 +24,11 @@ export default function SignInPage({
   const brand = useTranslations('brand');
 
   return (
-    <AuthShell locale={params.locale} eyebrow={marketing('hero.eyebrow')} tagline={brand('tagline')}>
+    <AuthShell
+      locale={params.locale}
+      eyebrow={marketing('hero.eyebrow')}
+      tagline={brand('tagline')}
+    >
       <h1 className="mb-6 font-display text-2xl text-ink-900">{t('title')}</h1>
       {searchParams.authError && (
         <p role="alert" className="mb-4 text-sm text-coral-600">
@@ -43,7 +47,10 @@ export default function SignInPage({
       ) : (
         <SignInForm locale={params.locale} />
       )}
-      <Link href={`/${params.locale}/forgot-password`} className="mt-3 inline-block text-sm font-medium text-lagoon-600">
+      <Link
+        href={`/${params.locale}/forgot-password`}
+        className="mt-3 inline-block text-sm font-medium text-lagoon-600"
+      >
         {t('forgotPassword')}
       </Link>
       <p className="mt-6 text-sm text-ink-500">{t('noAccount')}</p>

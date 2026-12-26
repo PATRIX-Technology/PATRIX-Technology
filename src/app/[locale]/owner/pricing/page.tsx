@@ -17,29 +17,37 @@ const PRICING_REFERENCES = [
   {
     key: 'family',
     title: 'Family (B2C)',
-    subtitle: 'Single Story, Family, and Family Plus plans — including the Founding Partner discount.',
+    subtitle:
+      'Single Story, Family, and Family Plus plans — including the Founding Partner discount.',
     src: '/images/owner-pricing/family.jpg',
   },
   {
     key: 'nursery',
     title: 'Nursery (B2B)',
-    subtitle: 'Starter/Growth/Network nursery plans — including the first-10-nurseries Founding Partner rate.',
+    subtitle:
+      'Starter/Growth/Network nursery plans — including the first-10-nurseries Founding Partner rate.',
     src: '/images/owner-pricing/nursery.jpg',
   },
   {
     key: 'orders',
     title: 'Orders (partner referral discount)',
-    subtitle: 'The 10% discount applied to a Family/Family Plus order placed through an approved partner or influencer.',
+    subtitle:
+      'The 10% discount applied to a Family/Family Plus order placed through an approved partner or influencer.',
     src: '/images/owner-pricing/orders.jpg',
   },
 ] as const;
 
-export default async function OwnerPricingPage({ params }: { params: { locale: string } }) {
+export default async function OwnerPricingPage(props: { params: Promise<{ locale: string }> }) {
+  const params = await props.params;
   const supabase = await createSupabaseServerClient();
 
   const { data: userData } = await supabase.auth.getUser();
   const { data: profile } = userData.user
-    ? await supabase.from('profiles').select('is_platform_owner').eq('id', userData.user.id).maybeSingle()
+    ? await supabase
+        .from('profiles')
+        .select('is_platform_owner')
+        .eq('id', userData.user.id)
+        .maybeSingle()
     : { data: null };
 
   if (!userData.user || !profile?.is_platform_owner) {
@@ -64,8 +72,8 @@ export default async function OwnerPricingPage({ params }: { params: { locale: s
       <OwnerTabs locale={params.locale} newSuggestionCount={0} />
 
       <p className="text-sm text-ink-500">
-        Static reference snapshots of the pricing deck, for quick lookup -- not read from the database, so update the
-        image files directly if a price changes.
+        Static reference snapshots of the pricing deck, for quick lookup -- not read from the
+        database, so update the image files directly if a price changes.
       </p>
 
       {PRICING_REFERENCES.map((ref) => (

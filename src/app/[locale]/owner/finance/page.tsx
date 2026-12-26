@@ -18,12 +18,17 @@ import {
 } from '@/lib/actions/owner-finance';
 import { getGlobalSpendCapAction } from '@/lib/actions/owner-ai-spend';
 
-export default async function OwnerFinancePage({ params }: { params: { locale: string } }) {
+export default async function OwnerFinancePage(props: { params: Promise<{ locale: string }> }) {
+  const params = await props.params;
   const supabase = await createSupabaseServerClient();
 
   const { data: userData } = await supabase.auth.getUser();
   const { data: profile } = userData.user
-    ? await supabase.from('profiles').select('is_platform_owner').eq('id', userData.user.id).maybeSingle()
+    ? await supabase
+        .from('profiles')
+        .select('is_platform_owner')
+        .eq('id', userData.user.id)
+        .maybeSingle()
     : { data: null };
 
   if (!userData.user || !profile?.is_platform_owner) {
@@ -67,7 +72,9 @@ export default async function OwnerFinancePage({ params }: { params: { locale: s
   if ('error' in configResult) {
     return (
       <div className="mx-auto max-w-6xl space-y-6 p-6 md:p-10">
-        <p className="text-sm text-coral-600">Could not load finance config: {configResult.error}</p>
+        <p className="text-sm text-coral-600">
+          Could not load finance config: {configResult.error}
+        </p>
       </div>
     );
   }
@@ -91,9 +98,13 @@ export default async function OwnerFinancePage({ params }: { params: { locale: s
         initialAllOrders={'orders' in allOrdersResult ? allOrdersResult.orders : []}
         initialReportMonth={currentMonthStr}
         initialMonthlyReport={'report' in monthlyReportResult ? monthlyReportResult.report : null}
-        initialMonthlyExpenseTemplates={'templates' in templatesResult ? templatesResult.templates : []}
+        initialMonthlyExpenseTemplates={
+          'templates' in templatesResult ? templatesResult.templates : []
+        }
         initialMonthlyRevenueEntries={
-          'entries' in revenueEntriesResult ? revenueEntriesResult.entries.filter((e) => e.month === currentMonthStr) : []
+          'entries' in revenueEntriesResult
+            ? revenueEntriesResult.entries.filter((e) => e.month === currentMonthStr)
+            : []
         }
       />
     </div>

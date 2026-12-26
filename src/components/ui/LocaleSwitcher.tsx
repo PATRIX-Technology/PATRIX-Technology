@@ -8,7 +8,7 @@ const LOCALE_LABEL: Record<Locale, string> = { en: 'EN', ar: 'AR' };
 
 /**
  * Every route lives under a `[locale]` segment with `localePrefix:
- * 'always'` (see src/middleware.ts) — no cookie or client-side state
+ * 'always'` (see src/proxy.ts) — no cookie or client-side state
  * decides the language, the URL is the single source of truth, and
  * every string in the app already has a matching Arabic translation
  * (src/messages/ar.json is 1:1 with en.json). So "switching the app's

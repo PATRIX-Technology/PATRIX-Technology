@@ -248,6 +248,47 @@ export async function notifyCustomerOfOrderStatusChange(params: {
 }
 
 /**
+ * Notifies the founder the moment any tenant actually pays -- a new
+ * subscription, a renewal, or a Single Story purchase -- so he can reach
+ * out to the customer directly while Ownly is still pre-stable (founder's
+ * own framing: "I want to track everything now ... to contact them
+ * directly until we have a stable project"). Distinct from
+ * notifyOwnerOfPaidPrintOrderBatch (a physical book order) and from
+ * notifyOwnerOfNewSignup (account creation, no payment yet) -- this is
+ * the actual revenue event. Fires from the Stripe webhook for
+ * checkout.session.completed (single_story, subscription_new) and
+ * invoice.paid (subscription_renewal).
+ */
+export async function notifyOwnerOfPaidOrder(params: {
+  tenantName: string;
+  orderType: 'single_story' | 'subscription_new' | 'subscription_renewal';
+  amountMinor: number;
+  currency: string;
+  customerEmail?: string | null;
+  customerPhone?: string | null;
+  referralCode?: string | null;
+}): Promise<void> {
+  const orderTypeLabel = {
+    single_story: 'Single Story purchase',
+    subscription_new: 'New subscription',
+    subscription_renewal: 'Subscription renewal',
+  }[params.orderType];
+  const amount = `${(params.amountMinor / 100).toFixed(2)} ${params.currency.toUpperCase()}`;
+
+  const body = [
+    `${orderTypeLabel}: ${amount}`,
+    `Organisation: ${params.tenantName}`,
+    params.customerEmail ? `Email: ${params.customerEmail}` : null,
+    params.customerPhone ? `Phone: ${params.customerPhone}` : null,
+    params.referralCode ? `Referred by partner code: ${params.referralCode}` : null,
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  await sendNotificationEmail(`${orderTypeLabel} — ${params.tenantName} (${amount})`, body);
+}
+
+/**
  * Notifies an applicant their Partner Program application was approved,
  * with the referral code the owner just issued (approve_partner_application,
  * 0063) -- the only place a partner first learns their own code, since

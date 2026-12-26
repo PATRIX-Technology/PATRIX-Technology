@@ -4,7 +4,7 @@ import { getStripeClient, getStripeWebhookSecret } from '@/lib/billing/stripe';
 import { createSupabaseServiceRoleClient } from '@/lib/supabase/service-role';
 import { extractCheckoutMetadata, subscriptionFromStripe } from '@/lib/domain/billing';
 import { flags } from '@/lib/flags';
-import { notifyOwnerOfPaidPrintOrderBatch } from '@/lib/notifications/email';
+import { notifyOwnerOfPaidOrder, notifyOwnerOfPaidPrintOrderBatch } from '@/lib/notifications/email';
 import { getPrintOrderDeliveryFeeMinor, type PrintOrderCurrency } from '@/lib/domain/print-orders';
 import {
   PARTNER_COMMISSION_RATE_NEW_OR_SINGLE_STORY,
@@ -137,6 +137,7 @@ async function handleEvent(
           const amountMinor = session.amount_total ?? 0;
           const currency = (session.currency ?? 'aed').toUpperCase();
 
+          let referralCode: string | null = null;
           if (partnerId) {
             const { error: partnerOrderError } = await serviceClient.rpc('record_partner_order', {
               partner_id_in: partnerId,
@@ -151,6 +152,13 @@ async function handleEvent(
               stripe_checkout_session_id_in: session.id,
             });
             if (partnerOrderError) throw partnerOrderError;
+
+            const { data: partnerRow } = await serviceClient
+              .from('partners')
+              .select('referral_code')
+              .eq('id', partnerId)
+              .maybeSingle();
+            referralCode = partnerRow?.referral_code ?? null;
           }
 
           const { error: sadaqahError } = await serviceClient.rpc('accrue_sadaqah', {
@@ -159,6 +167,17 @@ async function handleEvent(
             tenant_id_in: tenantId,
           });
           if (sadaqahError) throw sadaqahError;
+
+          const { data: singleStoryTenant } = await serviceClient.from('tenants').select('name').eq('id', tenantId).maybeSingle();
+          await notifyOwnerOfPaidOrder({
+            tenantName: singleStoryTenant?.name ?? 'Unknown organisation',
+            orderType: 'single_story',
+            amountMinor,
+            currency,
+            customerEmail: session.customer_details?.email,
+            customerPhone: session.customer_details?.phone,
+            referralCode,
+          });
 
           break;
         }
@@ -317,6 +336,7 @@ async function handleEvent(
       // no separate Invoice fetch needed; amount_subtotal is the
       // pre-discount gross, for bookkeeping only.
       const partnerId = session.metadata?.partner_id;
+      let newSubscriptionReferralCode: string | null = null;
       if (partnerId) {
         const { error: partnerOrderError } = await serviceClient.rpc('record_partner_order', {
           partner_id_in: partnerId,
@@ -331,6 +351,13 @@ async function handleEvent(
           stripe_subscription_id_in: subscriptionId,
         });
         if (partnerOrderError) throw partnerOrderError;
+
+        const { data: partnerRow } = await serviceClient
+          .from('partners')
+          .select('referral_code')
+          .eq('id', partnerId)
+          .maybeSingle();
+        newSubscriptionReferralCode = partnerRow?.referral_code ?? null;
       }
 
       // Sadaqah accrues on every paid subscription event, new or renewal
@@ -342,6 +369,17 @@ async function handleEvent(
         tenant_id_in: tenantId,
       });
       if (sadaqahNewError) throw sadaqahNewError;
+
+      const { data: newSubTenant } = await serviceClient.from('tenants').select('name').eq('id', tenantId).maybeSingle();
+      await notifyOwnerOfPaidOrder({
+        tenantName: newSubTenant?.name ?? 'Unknown organisation',
+        orderType: 'subscription_new',
+        amountMinor: session.amount_total ?? 0,
+        currency: session.currency ?? 'aed',
+        customerEmail: session.customer_details?.email,
+        customerPhone: session.customer_details?.phone,
+        referralCode: newSubscriptionReferralCode,
+      });
 
       break;
     }
@@ -369,6 +407,7 @@ async function handleEvent(
       }
 
       const partnerId = subscription.metadata?.partner_id;
+      let renewalReferralCode: string | null = null;
       if (partnerId) {
         const { error: partnerOrderError } = await serviceClient.rpc('record_partner_order', {
           partner_id_in: partnerId,
@@ -383,6 +422,13 @@ async function handleEvent(
           stripe_subscription_id_in: subscriptionId,
         });
         if (partnerOrderError) throw partnerOrderError;
+
+        const { data: partnerRow } = await serviceClient
+          .from('partners')
+          .select('referral_code')
+          .eq('id', partnerId)
+          .maybeSingle();
+        renewalReferralCode = partnerRow?.referral_code ?? null;
       }
 
       const { error: sadaqahRenewalError } = await serviceClient.rpc('accrue_sadaqah', {
@@ -391,6 +437,16 @@ async function handleEvent(
         tenant_id_in: tenantId,
       });
       if (sadaqahRenewalError) throw sadaqahRenewalError;
+
+      const { data: renewalTenant } = await serviceClient.from('tenants').select('name').eq('id', tenantId).maybeSingle();
+      await notifyOwnerOfPaidOrder({
+        tenantName: renewalTenant?.name ?? 'Unknown organisation',
+        orderType: 'subscription_renewal',
+        amountMinor: invoice.amount_paid,
+        currency: invoice.currency,
+        customerEmail: invoice.customer_email,
+        referralCode: renewalReferralCode,
+      });
 
       break;
     }

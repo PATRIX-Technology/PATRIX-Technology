@@ -13,12 +13,17 @@ import {
 } from '@/lib/actions/owner-partners';
 import { getPlatformFinanceConfigAction } from '@/lib/actions/owner-finance';
 
-export default async function OwnerPartnersPage({ params }: { params: { locale: string } }) {
+export default async function OwnerPartnersPage(props: { params: Promise<{ locale: string }> }) {
+  const params = await props.params;
   const supabase = await createSupabaseServerClient();
 
   const { data: userData } = await supabase.auth.getUser();
   const { data: profile } = userData.user
-    ? await supabase.from('profiles').select('is_platform_owner').eq('id', userData.user.id).maybeSingle()
+    ? await supabase
+        .from('profiles')
+        .select('is_platform_owner')
+        .eq('id', userData.user.id)
+        .maybeSingle()
     : { data: null };
 
   if (!userData.user || !profile?.is_platform_owner) {
@@ -55,7 +60,9 @@ export default async function OwnerPartnersPage({ params }: { params: { locale: 
         initialPartners={'partners' in partners ? partners.partners : []}
         initialOrders={'orders' in orders ? orders.orders : []}
         initialBatches={'batches' in batches ? batches.batches : []}
-        minPayoutAedMinor={'config' in financeConfig ? financeConfig.config.min_payout_aed_minor : 18400}
+        minPayoutAedMinor={
+          'config' in financeConfig ? financeConfig.config.min_payout_aed_minor : 18400
+        }
       />
 
       <OwnerPartnerCodesSection />

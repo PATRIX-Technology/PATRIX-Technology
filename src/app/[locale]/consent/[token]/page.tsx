@@ -3,11 +3,10 @@ import { getConsentInfo } from '@/lib/actions/consent-public';
 import { Card } from '@/components/ui/Card';
 import { ConsentResponseForm } from '@/components/consent/ConsentResponseForm';
 
-export default async function ConsentPage({
-  params,
-}: {
-  params: { locale: string; token: string };
+export default async function ConsentPage(props: {
+  params: Promise<{ locale: string; token: string }>;
 }) {
+  const params = await props.params;
   const t = await getTranslations('consent');
   const info = await getConsentInfo(params.token);
 

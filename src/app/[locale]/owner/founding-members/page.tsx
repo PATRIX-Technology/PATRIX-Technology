@@ -15,12 +15,19 @@ function formatDateTime(value: string) {
   });
 }
 
-export default async function OwnerFoundingMembersPage({ params }: { params: { locale: string } }) {
+export default async function OwnerFoundingMembersPage(props: {
+  params: Promise<{ locale: string }>;
+}) {
+  const params = await props.params;
   const supabase = await createSupabaseServerClient();
 
   const { data: userData } = await supabase.auth.getUser();
   const { data: profile } = userData.user
-    ? await supabase.from('profiles').select('is_platform_owner').eq('id', userData.user.id).maybeSingle()
+    ? await supabase
+        .from('profiles')
+        .select('is_platform_owner')
+        .eq('id', userData.user.id)
+        .maybeSingle()
     : { data: null };
 
   if (!userData.user || !profile?.is_platform_owner) {
@@ -40,9 +47,14 @@ export default async function OwnerFoundingMembersPage({ params }: { params: { l
   const [{ data: claims }, { count: newSuggestionCount }] = await Promise.all([
     supabase
       .from('founding_member_claims')
-      .select('tenant_id, whatsapp_number, verification_method, claimed_at, story_created_at, tenants(name, created_at)')
+      .select(
+        'tenant_id, whatsapp_number, verification_method, claimed_at, story_created_at, tenants(name, created_at)',
+      )
       .order('claimed_at', { ascending: false }),
-    supabase.from('story_template_suggestions').select('id', { count: 'exact', head: true }).eq('status', 'new'),
+    supabase
+      .from('story_template_suggestions')
+      .select('id', { count: 'exact', head: true })
+      .eq('status', 'new'),
   ]);
 
   const rows = (claims ?? []) as unknown as Array<{
@@ -96,11 +108,13 @@ export default async function OwnerFoundingMembersPage({ params }: { params: { l
           Founding spots — {createdCount} story created ({rows.length} claimed)
         </CardTitle>
         <p className="mt-2 text-sm text-ink-500">
-          Who created their free Founding Member story — that&apos;s what &quot;Story created&quot; checks off
-          below, and the only thing that counts against the public 20-spot cap (see <code>migration 0058</code>).
-          Claiming (see <code>claim_founding_member_spot</code>) reserves a spot but doesn&apos;t use it until the
-          story is actually created — so a tenant can show up here as claimed but still pending. Google sign-in
-          skips the WhatsApp-verification step; everyone else verifies with a confirmed email + WhatsApp number.
+          Who created their free Founding Member story — that&apos;s what &quot;Story created&quot;
+          checks off below, and the only thing that counts against the public 20-spot cap (see{' '}
+          <code>migration 0058</code>). Claiming (see <code>claim_founding_member_spot</code>)
+          reserves a spot but doesn&apos;t use it until the story is actually created — so a tenant
+          can show up here as claimed but still pending. Google sign-in skips the
+          WhatsApp-verification step; everyone else verifies with a confirmed email + WhatsApp
+          number.
         </p>
 
         <div className="mt-4 overflow-x-auto">
@@ -120,15 +134,21 @@ export default async function OwnerFoundingMembersPage({ params }: { params: { l
                 const tenant = Array.isArray(row.tenants) ? row.tenants[0] : row.tenants;
                 return (
                   <tr key={row.tenant_id}>
-                    <td className="py-3 pe-4 font-medium text-ink-800">{tenant?.name ?? row.tenant_id}</td>
+                    <td className="py-3 pe-4 font-medium text-ink-800">
+                      {tenant?.name ?? row.tenant_id}
+                    </td>
                     <td className="py-3 pe-4">
                       <Badge tone={row.story_created_at ? 'success' : 'warning'}>
-                        {row.story_created_at ? `Yes — ${formatDateTime(row.story_created_at)}` : 'Pending'}
+                        {row.story_created_at
+                          ? `Yes — ${formatDateTime(row.story_created_at)}`
+                          : 'Pending'}
                       </Badge>
                     </td>
                     <td className="py-3 pe-4">
                       <Badge tone={row.verification_method === 'google_oauth' ? 'info' : 'neutral'}>
-                        {row.verification_method === 'google_oauth' ? 'Google sign-in' : 'Email + WhatsApp'}
+                        {row.verification_method === 'google_oauth'
+                          ? 'Google sign-in'
+                          : 'Email + WhatsApp'}
                       </Badge>
                     </td>
                     <td className="py-3 pe-4 text-ink-600">{row.whatsapp_number ?? '—'}</td>

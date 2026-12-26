@@ -15,12 +15,17 @@ function formatDateTime(value: string) {
   });
 }
 
-export default async function OwnerPlanClaimsPage({ params }: { params: { locale: string } }) {
+export default async function OwnerPlanClaimsPage(props: { params: Promise<{ locale: string }> }) {
+  const params = await props.params;
   const supabase = await createSupabaseServerClient();
 
   const { data: userData } = await supabase.auth.getUser();
   const { data: profile } = userData.user
-    ? await supabase.from('profiles').select('is_platform_owner').eq('id', userData.user.id).maybeSingle()
+    ? await supabase
+        .from('profiles')
+        .select('is_platform_owner')
+        .eq('id', userData.user.id)
+        .maybeSingle()
     : { data: null };
 
   if (!userData.user || !profile?.is_platform_owner) {
@@ -40,10 +45,15 @@ export default async function OwnerPlanClaimsPage({ params }: { params: { locale
   const [{ data: claims }, { count: newSuggestionCount }] = await Promise.all([
     supabase
       .from('plan_claims')
-      .select('id, tenant_id, plan_key, billing_interval, currency, discount_percent, claimed_at, tenants(name)')
+      .select(
+        'id, tenant_id, plan_key, billing_interval, currency, discount_percent, claimed_at, tenants(name)',
+      )
       .order('claimed_at', { ascending: false })
       .limit(200),
-    supabase.from('story_template_suggestions').select('id', { count: 'exact', head: true }).eq('status', 'new'),
+    supabase
+      .from('story_template_suggestions')
+      .select('id', { count: 'exact', head: true })
+      .eq('status', 'new'),
   ]);
 
   const rows = (claims ?? []) as unknown as Array<{
@@ -91,9 +101,10 @@ export default async function OwnerPlanClaimsPage({ params }: { params: { locale
       <Card>
         <CardTitle>Plans chosen ({rows.length})</CardTitle>
         <p className="mt-2 text-sm text-ink-500">
-          Signed-up families who tapped to claim a plan on their dashboard home (PlanClaimCard), one tap, no
-          form, since self-serve Stripe checkout for Family/Family Plus isn&apos;t live yet. Follow up to
-          complete onboarding — many will also message you directly on WhatsApp with the same details.
+          Signed-up families who tapped to claim a plan on their dashboard home (PlanClaimCard), one
+          tap, no form, since self-serve Stripe checkout for Family/Family Plus isn&apos;t live yet.
+          Follow up to complete onboarding — many will also message you directly on WhatsApp with
+          the same details.
         </p>
 
         <div className="mt-4 overflow-x-auto">
@@ -115,7 +126,9 @@ export default async function OwnerPlanClaimsPage({ params }: { params: { locale
                 return (
                   <tr key={row.id}>
                     <td className="py-3 pe-4 font-medium text-ink-800">{tenant?.name ?? '—'}</td>
-                    <td className="py-3 pe-4 capitalize text-ink-700">{row.plan_key.replace(/_/g, ' ')}</td>
+                    <td className="py-3 pe-4 capitalize text-ink-700">
+                      {row.plan_key.replace(/_/g, ' ')}
+                    </td>
                     <td className="py-3 pe-4">
                       <Badge tone={row.billing_interval === 'annual' ? 'success' : 'neutral'}>
                         {row.billing_interval === 'annual' ? 'Annual' : 'Monthly'}

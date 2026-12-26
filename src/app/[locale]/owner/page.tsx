@@ -6,13 +6,18 @@ import { Card, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { OwnerTabs } from '@/components/dashboard/OwnerTabs';
 
-export default async function OwnerDashboardPage({ params }: { params: { locale: string } }) {
+export default async function OwnerDashboardPage(props: { params: Promise<{ locale: string }> }) {
+  const params = await props.params;
   const supabase = await createSupabaseServerClient();
   const context = await getCurrentTenantContext(supabase);
 
   const { data: userData } = await supabase.auth.getUser();
   const { data: profile } = userData.user
-    ? await supabase.from('profiles').select('is_platform_owner, mfa_enrolled').eq('id', userData.user.id).maybeSingle()
+    ? await supabase
+        .from('profiles')
+        .select('is_platform_owner, mfa_enrolled')
+        .eq('id', userData.user.id)
+        .maybeSingle()
     : { data: null };
 
   if (!userData.user || !profile?.is_platform_owner) {
@@ -29,20 +34,28 @@ export default async function OwnerDashboardPage({ params }: { params: { locale:
     redirect(`/${params.locale}/owner/mfa-challenge`);
   }
 
-  const [{ data: tenants }, { data: templates }, { data: globalCap }, { count: newSuggestionCount }, { count: paidOrderCount }] =
-    await Promise.all([
-      supabase.from('tenants').select('id, name, status, created_at').order('created_at', { ascending: false }),
-      supabase
-        .from('story_theme_templates')
-        .select('theme_key, locale, native_review_status')
-        .order('theme_key'),
-      supabase.from('global_spend_cap').select('*').maybeSingle(),
-      supabase
-        .from('story_template_suggestions')
-        .select('id', { count: 'exact', head: true })
-        .eq('status', 'new'),
-      supabase.from('print_orders').select('id', { count: 'exact', head: true }).eq('status', 'paid'),
-    ]);
+  const [
+    { data: tenants },
+    { data: templates },
+    { data: globalCap },
+    { count: newSuggestionCount },
+    { count: paidOrderCount },
+  ] = await Promise.all([
+    supabase
+      .from('tenants')
+      .select('id, name, status, created_at')
+      .order('created_at', { ascending: false }),
+    supabase
+      .from('story_theme_templates')
+      .select('theme_key, locale, native_review_status')
+      .order('theme_key'),
+    supabase.from('global_spend_cap').select('*').maybeSingle(),
+    supabase
+      .from('story_template_suggestions')
+      .select('id', { count: 'exact', head: true })
+      .eq('status', 'new'),
+    supabase.from('print_orders').select('id', { count: 'exact', head: true }).eq('status', 'paid'),
+  ]);
 
   const draftArabicTemplates = (templates ?? []).filter(
     (t) => t.locale === 'ar' && t.native_review_status === 'draft',
@@ -55,7 +68,11 @@ export default async function OwnerDashboardPage({ params }: { params: { locale:
         <Badge tone="success">Two-factor verified this session</Badge>
       </div>
 
-      <OwnerTabs locale={params.locale} newSuggestionCount={newSuggestionCount ?? 0} newOrderCount={paidOrderCount ?? 0} />
+      <OwnerTabs
+        locale={params.locale}
+        newSuggestionCount={newSuggestionCount ?? 0}
+        newOrderCount={paidOrderCount ?? 0}
+      />
 
       <Card>
         <CardTitle>Tenants ({(tenants ?? []).length})</CardTitle>
@@ -63,16 +80,21 @@ export default async function OwnerDashboardPage({ params }: { params: { locale:
           {(tenants ?? []).map((tenant) => (
             <li key={tenant.id} className="flex items-center justify-between py-3">
               <span className="font-medium text-ink-800">{tenant.name}</span>
-              <Badge tone={tenant.status === 'active' ? 'success' : 'neutral'}>{tenant.status}</Badge>
+              <Badge tone={tenant.status === 'active' ? 'success' : 'neutral'}>
+                {tenant.status}
+              </Badge>
             </li>
           ))}
         </ul>
       </Card>
 
       <Card>
-        <CardTitle>Arabic templates awaiting native review ({draftArabicTemplates.length})</CardTitle>
+        <CardTitle>
+          Arabic templates awaiting native review ({draftArabicTemplates.length})
+        </CardTitle>
         <p className="mt-2 text-sm text-ink-500">
-          These themes cannot be used to generate a real child&apos;s story until marked as reviewed.
+          These themes cannot be used to generate a real child&apos;s story until marked as
+          reviewed.
         </p>
         <ul className="mt-4 space-y-2">
           {draftArabicTemplates.map((tpl) => (

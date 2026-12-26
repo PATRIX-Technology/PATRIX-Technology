@@ -14,11 +14,10 @@ import { DownloadButton } from '@/components/stories/DownloadButton';
 import { PrintOrderDialog } from '@/components/stories/PrintOrderDialog';
 import type { StoryStatus } from '@/types/database';
 
-export default async function StoryDetailPage({
-  params,
-}: {
-  params: { locale: string; storyId: string };
+export default async function StoryDetailPage(props: {
+  params: Promise<{ locale: string; storyId: string }>;
 }) {
+  const params = await props.params;
   const supabase = await createSupabaseServerClient();
   const context = await getCurrentTenantContext(supabase);
   const t = await getTranslations('stories');
@@ -104,7 +103,9 @@ export default async function StoryDetailPage({
     .eq('locale', story.locale)
     .maybeSingle();
 
-  const assetPaths = (pages ?? []).map((p) => p.image_asset_path).filter((p): p is string => Boolean(p));
+  const assetPaths = (pages ?? [])
+    .map((p) => p.image_asset_path)
+    .filter((p): p is string => Boolean(p));
   const signedUrls = await getSignedAssetUrls(supabase, assetPaths);
 
   const allGenerated = (pages ?? []).every((p) => p.image_status === 'GENERATED');
@@ -122,12 +123,17 @@ export default async function StoryDetailPage({
   const stillGenerating = (pages ?? []).some(
     (p) => p.image_status !== 'GENERATED' && p.image_status !== 'FAILED',
   );
-  const child = story.children as unknown as { first_name: string; arabic_first_name: string | null } | null;
+  const child = story.children as unknown as {
+    first_name: string;
+    arabic_first_name: string | null;
+  } | null;
   // Same rule as story creation: an Arabic story shows the Arabic name,
   // never the Latin one, and vice versa — see docs/DECISIONS.md "Arabic
   // name is required, not a silent fallback".
   const childName =
-    (story.locale === 'ar' ? child?.arabic_first_name : child?.first_name) ?? child?.first_name ?? 'Unknown';
+    (story.locale === 'ar' ? child?.arabic_first_name : child?.first_name) ??
+    child?.first_name ??
+    'Unknown';
   const storyTitle = templateRow?.title ?? story.theme_key.replace(/_/g, ' ');
   const status = story.status as StoryStatus;
 
@@ -143,7 +149,10 @@ export default async function StoryDetailPage({
           </Badge>
           {stillGenerating && <p className="mt-2 text-sm text-ink-500">{t('generationNote')}</p>}
           <p className="mt-2 text-xs text-ink-500">
-            {t('pageCountNote', { interior: (pages ?? []).length, total: (pages ?? []).length + 2 })}
+            {t('pageCountNote', {
+              interior: (pages ?? []).length,
+              total: (pages ?? []).length + 2,
+            })}
           </p>
         </div>
         {status === 'APPROVED' && (
@@ -199,7 +208,9 @@ export default async function StoryDetailPage({
               )}
             </div>
             <div className="flex-1">
-              <p className="mb-2 text-sm font-medium text-ink-500">{t('pageLabel', { number: page.page_number })}</p>
+              <p className="mb-2 text-sm font-medium text-ink-500">
+                {t('pageLabel', { number: page.page_number })}
+              </p>
               <div className="mb-3">
                 <p className="text-ink-800">{page.text}</p>
                 {story.bilingual && page.text_ar && (

@@ -6,12 +6,17 @@ import { Badge } from '@/components/ui/Badge';
 import { OwnerTabs } from '@/components/dashboard/OwnerTabs';
 import { OwnerStrategySection } from '@/components/dashboard/OwnerStrategySection';
 
-export default async function OwnerStrategyPage({ params }: { params: { locale: string } }) {
+export default async function OwnerStrategyPage(props: { params: Promise<{ locale: string }> }) {
+  const params = await props.params;
   const supabase = await createSupabaseServerClient();
 
   const { data: userData } = await supabase.auth.getUser();
   const { data: profile } = userData.user
-    ? await supabase.from('profiles').select('is_platform_owner').eq('id', userData.user.id).maybeSingle()
+    ? await supabase
+        .from('profiles')
+        .select('is_platform_owner')
+        .eq('id', userData.user.id)
+        .maybeSingle()
     : { data: null };
 
   if (!userData.user || !profile?.is_platform_owner) {

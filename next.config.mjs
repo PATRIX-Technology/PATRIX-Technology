@@ -13,9 +13,10 @@ const nextConfig = {
   // crash: force-dynamic". Marking it external skips webpack bundling
   // for this package on the server, so plain require() loads it
   // (and its WASM file) exactly like a normal Node.js script would.
-  experimental: {
-    serverComponentsExternalPackages: ['harfbuzzjs'],
-  },
+  // Moved out of `experimental` in Next 15+ (now a stable top-level
+  // option) -- same harfbuzzjs reasoning as before, see the comment
+  // above this config.
+  serverExternalPackages: ['harfbuzzjs'],
   images: {
     remotePatterns: [
       {
@@ -72,7 +73,9 @@ const nextConfig = {
         // directory rather than extension, since Next's header-matching
         // regex can't reliably key off a file extension.
         source: '/:dir(images|videos|brand|icons)/:path*',
-        headers: [{ key: 'Cache-Control', value: 'public, max-age=604800, stale-while-revalidate=86400' }],
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=604800, stale-while-revalidate=86400' },
+        ],
       },
     ];
   },

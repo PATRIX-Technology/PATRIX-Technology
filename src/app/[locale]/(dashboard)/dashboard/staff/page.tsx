@@ -5,7 +5,8 @@ import { Card, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { InviteStaffForm } from '@/components/dashboard/InviteStaffForm';
 
-export default async function StaffPage({ params }: { params: { locale: string } }) {
+export default async function StaffPage(props: { params: Promise<{ locale: string }> }) {
+  const params = await props.params;
   const supabase = await createSupabaseServerClient();
   const context = await getCurrentTenantContext(supabase);
   const t = await getTranslations('staffPage');
@@ -41,13 +42,16 @@ export default async function StaffPage({ params }: { params: { locale: string }
       <Card>
         <ul className="space-y-1.5 text-sm text-ink-600">
           <li>
-            <span className="font-medium text-ink-800">{t('roleOwnerLabel')}</span> — {t('roleOwnerDesc')}
+            <span className="font-medium text-ink-800">{t('roleOwnerLabel')}</span> —{' '}
+            {t('roleOwnerDesc')}
           </li>
           <li>
-            <span className="font-medium text-ink-800">{t('roleAdminLabel')}</span> — {t('roleAdminDesc')}
+            <span className="font-medium text-ink-800">{t('roleAdminLabel')}</span> —{' '}
+            {t('roleAdminDesc')}
           </li>
           <li>
-            <span className="font-medium text-ink-800">{t('roleStaffLabel')}</span> — {t('roleStaffDesc')}
+            <span className="font-medium text-ink-800">{t('roleStaffLabel')}</span> —{' '}
+            {t('roleStaffDesc')}
           </li>
         </ul>
       </Card>
@@ -71,8 +75,13 @@ export default async function StaffPage({ params }: { params: { locale: string }
           </thead>
           <tbody>
             {(members ?? []).map((member) => (
-              <tr key={member.user_id} className="border-b border-[rgb(var(--color-border))] last:border-0">
-                <td className="p-4">{(member.profiles as unknown as { full_name: string } | null)?.full_name}</td>
+              <tr
+                key={member.user_id}
+                className="border-b border-[rgb(var(--color-border))] last:border-0"
+              >
+                <td className="p-4">
+                  {(member.profiles as unknown as { full_name: string } | null)?.full_name}
+                </td>
                 <td className="p-4">
                   <Badge tone="info">{member.role.replace('nursery_', '')}</Badge>
                 </td>
@@ -82,7 +91,10 @@ export default async function StaffPage({ params }: { params: { locale: string }
               </tr>
             ))}
             {(pendingInvites ?? []).map((invite) => (
-              <tr key={invite.id} className="border-b border-[rgb(var(--color-border))] last:border-0">
+              <tr
+                key={invite.id}
+                className="border-b border-[rgb(var(--color-border))] last:border-0"
+              >
                 <td className="p-4 text-ink-500">{invite.email}</td>
                 <td className="p-4">
                   <Badge tone="info">{invite.role.replace('nursery_', '')}</Badge>

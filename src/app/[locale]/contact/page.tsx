@@ -1,3 +1,4 @@
+import { use } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -6,7 +7,8 @@ import { Logo } from '@/components/brand/Logo';
 import { whatsappLink, CONTACT_EMAIL } from '@/lib/config/contact';
 import { ContactForm } from '@/components/marketing/ContactForm';
 
-export default function ContactPage({ params }: { params: { locale: string } }) {
+export default function ContactPage(props: { params: Promise<{ locale: string }> }) {
+  const params = use(props.params);
   const t = useTranslations('contactPage');
   const brand = useTranslations('brand');
   const link = whatsappLink();
@@ -32,7 +34,10 @@ export default function ContactPage({ params }: { params: { locale: string } }) 
           </p>
         )}
 
-        <a href={`mailto:${CONTACT_EMAIL}`} className="focus-ring mt-4 inline-block text-sm text-lagoon-600 hover:text-lagoon-500">
+        <a
+          href={`mailto:${CONTACT_EMAIL}`}
+          className="focus-ring mt-4 inline-block text-sm text-lagoon-600 hover:text-lagoon-500"
+        >
           {CONTACT_EMAIL}
         </a>
 

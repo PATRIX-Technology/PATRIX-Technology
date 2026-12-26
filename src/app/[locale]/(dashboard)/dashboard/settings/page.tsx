@@ -10,7 +10,8 @@ import { SettingsForm } from '@/components/dashboard/SettingsForm';
 import { LogoUpload } from '@/components/dashboard/LogoUpload';
 import { ChangePasswordForm } from '@/components/dashboard/ChangePasswordForm';
 
-export default async function SettingsPage({ params }: { params: { locale: string } }) {
+export default async function SettingsPage(props: { params: Promise<{ locale: string }> }) {
+  const params = await props.params;
   const supabase = await createSupabaseServerClient();
   const context = await getCurrentTenantContext(supabase);
   if (!context) return null;
@@ -18,12 +19,21 @@ export default async function SettingsPage({ params }: { params: { locale: strin
   const t = await getTranslations('dashboard.settings');
   const tSecurity = await getTranslations('dashboard.security');
 
-  const { data: tenant } = await supabase.from('tenants').select('*').eq('id', context.tenantId).single();
+  const { data: tenant } = await supabase
+    .from('tenants')
+    .select('*')
+    .eq('id', context.tenantId)
+    .single();
 
-  const [{ data: userData }, mfaStatus] = await Promise.all([supabase.auth.getUser(), getMfaStatus(supabase)]);
+  const [{ data: userData }, mfaStatus] = await Promise.all([
+    supabase.auth.getUser(),
+    getMfaStatus(supabase),
+  ]);
   // A phone-only account (see docs/DECISIONS.md "Phone sign-in") has no
   // password at all, so there's nothing for ChangePasswordForm to change.
-  const hasPasswordIdentity = Boolean(userData.user?.identities?.some((identity) => identity.provider === 'email'));
+  const hasPasswordIdentity = Boolean(
+    userData.user?.identities?.some((identity) => identity.provider === 'email'),
+  );
   // By the time a page under (dashboard) renders at all, a 'needs_challenge'
   // status has already been redirected to /mfa/challenge by the layout — see
   // docs/DECISIONS.md "Optional-but-recommended MFA for regular users" — so
@@ -31,17 +41,25 @@ export default async function SettingsPage({ params }: { params: { locale: strin
   // 'needs_enrollment' (never enrolled, which is fine, it's optional).
   const mfaEnabled = mfaStatus.status === 'ok';
 
-  const logoUrl = tenant.logo_asset_path ? await getSignedAssetUrl(supabase, tenant.logo_asset_path) : null;
+  const logoUrl = tenant.logo_asset_path
+    ? await getSignedAssetUrl(supabase, tenant.logo_asset_path)
+    : null;
 
   return (
     <div className="space-y-6">
       <h1 className="font-display text-2xl text-ink-900">{t('title')}</h1>
       <Card>
-        <CardTitle>{context.tenantType === 'nursery' ? t('orgBranding') : t('familySettings')}</CardTitle>
+        <CardTitle>
+          {context.tenantType === 'nursery' ? t('orgBranding') : t('familySettings')}
+        </CardTitle>
         <div className="mt-4 flex flex-col gap-6">
           <SettingsForm locale={params.locale} tenant={tenant} tenantType={context.tenantType} />
           {context.tenantType === 'nursery' && (
-            <LogoUpload locale={params.locale} hasLogo={Boolean(tenant.logo_asset_path)} logoUrl={logoUrl} />
+            <LogoUpload
+              locale={params.locale}
+              hasLogo={Boolean(tenant.logo_asset_path)}
+              logoUrl={logoUrl}
+            />
           )}
         </div>
       </Card>
@@ -69,7 +87,9 @@ export default async function SettingsPage({ params }: { params: { locale: strin
           </div>
           {hasPasswordIdentity && (
             <div>
-              <p className="mb-1 text-sm font-medium text-ink-700">{tSecurity('changePasswordHeading')}</p>
+              <p className="mb-1 text-sm font-medium text-ink-700">
+                {tSecurity('changePasswordHeading')}
+              </p>
               <div className="mt-3">
                 <ChangePasswordForm />
               </div>

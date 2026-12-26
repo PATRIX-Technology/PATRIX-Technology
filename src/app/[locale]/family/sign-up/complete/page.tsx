@@ -1,3 +1,4 @@
+import { use } from 'react';
 import { useTranslations } from 'next-intl';
 import { CompleteFamilyForm } from '@/components/auth/CompleteFamilyForm';
 import { Card } from '@/components/ui/Card';
@@ -11,13 +12,12 @@ import { Card } from '@/components/ui/Card';
  * show the mandatory legal-agreement checkbox, which the callback route
  * (a redirect-only handler, not a form) has no way to render.
  */
-export default function CompleteFamilyPage({
-  params,
-  searchParams,
-}: {
-  params: { locale: string };
-  searchParams: { fullName?: string; ref?: string };
+export default function CompleteFamilyPage(props: {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<{ fullName?: string; ref?: string }>;
 }) {
+  const searchParams = use(props.searchParams);
+  const params = use(props.params);
   const t = useTranslations('auth.completeFamily');
   const fullName = searchParams.fullName ?? '';
 
@@ -26,7 +26,11 @@ export default function CompleteFamilyPage({
       <Card className="w-full max-w-md">
         <h1 className="mb-2 font-display text-2xl text-ink-900">{t('title')}</h1>
         <p className="mb-6 text-sm text-ink-600">{t('body', { fullName })}</p>
-        <CompleteFamilyForm locale={params.locale} fullName={fullName} referralCode={searchParams.ref} />
+        <CompleteFamilyForm
+          locale={params.locale}
+          fullName={fullName}
+          referralCode={searchParams.ref}
+        />
       </Card>
     </main>
   );

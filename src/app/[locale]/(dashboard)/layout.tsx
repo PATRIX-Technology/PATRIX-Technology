@@ -9,13 +9,14 @@ import { GenerationProgressBanner } from '@/components/stories/GenerationProgres
 import { TopContactBar } from '@/components/marketing/TopContactBar';
 import { whatsappLink } from '@/lib/config/contact';
 
-export default async function DashboardLayout({
-  children,
-  params,
-}: {
+export default async function DashboardLayout(props: {
   children: ReactNode;
-  params: { locale: string };
+  params: Promise<{ locale: string }>;
 }) {
+  const params = await props.params;
+
+  const { children } = props;
+
   const supabase = await createSupabaseServerClient();
   const context = await getCurrentTenantContext(supabase);
 
@@ -40,7 +41,11 @@ export default async function DashboardLayout({
 
   return (
     <div className="flex min-h-screen flex-col">
-      <TopContactBar text={topBar('topBar.text')} whatsappCta={topBar('topBar.whatsappCta')} whatsappHref={whatsappHref} />
+      <TopContactBar
+        text={topBar('topBar.text')}
+        whatsappCta={topBar('topBar.whatsappCta')}
+        whatsappHref={whatsappHref}
+      />
       <div className="flex flex-1 flex-col md:flex-row">
         <DashboardNav
           locale={params.locale}

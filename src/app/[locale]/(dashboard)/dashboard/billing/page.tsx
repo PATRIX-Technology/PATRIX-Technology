@@ -14,7 +14,8 @@ import { flags } from '@/lib/flags';
  * a family account's holder too). A non-owner staff member navigating
  * here directly (the nav link is hidden from them, but a URL is still
  * a URL) is sent back to the dashboard rather than shown nothing. */
-export default async function BillingPage({ params }: { params: { locale: string } }) {
+export default async function BillingPage(props: { params: Promise<{ locale: string }> }) {
+  const params = await props.params;
   const supabase = await createSupabaseServerClient();
   const context = await getCurrentTenantContext(supabase);
   if (!context) return null;

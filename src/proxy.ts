@@ -26,7 +26,7 @@ const intlMiddleware = createMiddleware({
  * any resulting cookies onto the exact response next-intl is about to
  * return, so a locale redirect/rewrite never drops a refreshed session.
  */
-export default async function middleware(request: NextRequest) {
+export default async function proxy(request: NextRequest) {
   const response = intlMiddleware(request);
 
   const supabase = createServerClient(
@@ -44,7 +44,9 @@ export default async function middleware(request: NextRequest) {
           return request.cookies.getAll();
         },
         setAll(cookiesToSet: { name: string; value: string; options: CookieOptions }[]) {
-          cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+          cookiesToSet.forEach(({ name, value, options }) =>
+            response.cookies.set(name, value, options),
+          );
         },
       },
     },

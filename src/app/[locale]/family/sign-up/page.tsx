@@ -1,3 +1,4 @@
+import { use } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { FamilySignUpForm } from '@/components/auth/FamilySignUpForm';
@@ -9,13 +10,12 @@ import { AuthDivider } from '@/components/auth/AuthDivider';
 import { Card } from '@/components/ui/Card';
 import { flags } from '@/lib/flags';
 
-export default function FamilySignUpPage({
-  params,
-  searchParams,
-}: {
-  params: { locale: string };
-  searchParams: { ref?: string; authError?: string };
+export default function FamilySignUpPage(props: {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<{ ref?: string; authError?: string }>;
 }) {
+  const searchParams = use(props.searchParams);
+  const params = use(props.params);
   const t = useTranslations('auth.familySignUp');
   const tSignUp = useTranslations('auth.signUp');
   const tPhone = useTranslations('auth.phone');
@@ -42,14 +42,21 @@ export default function FamilySignUpPage({
             {tGoogle('error')}
           </p>
         )}
-        <GoogleAuthButton flow="family" locale={params.locale} label={tGoogle('continueWith')} referralCode={referralCode} />
+        <GoogleAuthButton
+          flow="family"
+          locale={params.locale}
+          label={tGoogle('continueWith')}
+          referralCode={referralCode}
+        />
         <AuthDivider label={tGoogle('orDivider')} />
         {flags.phoneAuth ? (
           <AuthMethodTabs
             emailLabel={tPhone('emailTab')}
             phoneLabel={tPhone('phoneTab')}
             emailContent={<FamilySignUpForm locale={params.locale} referralCode={referralCode} />}
-            phoneContent={<PhoneFamilySignUpForm locale={params.locale} referralCode={referralCode} />}
+            phoneContent={
+              <PhoneFamilySignUpForm locale={params.locale} referralCode={referralCode} />
+            }
           />
         ) : (
           <FamilySignUpForm locale={params.locale} referralCode={referralCode} />

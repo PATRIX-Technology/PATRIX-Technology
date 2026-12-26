@@ -17,7 +17,8 @@ export const maxDuration = 300;
 // it's never accidentally statically optimized.
 export const dynamic = 'force-dynamic';
 
-export async function GET(_request: Request, { params }: { params: { storyId: string } }) {
+export async function GET(_request: Request, props: { params: Promise<{ storyId: string }> }) {
+  const params = await props.params;
   const supabase = await createSupabaseServerClient();
   const context = await getCurrentTenantContext(supabase);
   if (!context) {

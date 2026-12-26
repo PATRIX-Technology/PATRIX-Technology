@@ -16,7 +16,10 @@ import { PARTNER_CODE_DISCOUNT_PERCENT } from '@/lib/domain/partner-code';
 import { flags } from '@/lib/flags';
 import type { TenantType } from '@/types/database';
 
-export default async function DashboardOverviewPage({ params }: { params: { locale: string } }) {
+export default async function DashboardOverviewPage(props: {
+  params: Promise<{ locale: string }>;
+}) {
+  const params = await props.params;
   const supabase = await createSupabaseServerClient();
   const context = await getCurrentTenantContext(supabase);
   const t = await getTranslations('dashboard.overview');
@@ -45,29 +48,47 @@ export default async function DashboardOverviewPage({ params }: { params: { loca
     );
   }
 
-  const [{ count: childrenCount }, { count: pendingApprovalCount }, { count: consentPendingCount }] =
-    await Promise.all([
-      supabase.from('children').select('id', { count: 'exact', head: true }).eq('tenant_id', context.tenantId),
-      supabase
-        .from('stories')
-        .select('id', { count: 'exact', head: true })
-        .eq('tenant_id', context.tenantId)
-        .eq('status', 'NEEDS_REVIEW'),
-      supabase
-        .from('children')
-        .select('id', { count: 'exact', head: true })
-        .eq('tenant_id', context.tenantId)
-        .eq('consent_status', 'pending'),
-    ]);
+  const [
+    { count: childrenCount },
+    { count: pendingApprovalCount },
+    { count: consentPendingCount },
+  ] = await Promise.all([
+    supabase
+      .from('children')
+      .select('id', { count: 'exact', head: true })
+      .eq('tenant_id', context.tenantId),
+    supabase
+      .from('stories')
+      .select('id', { count: 'exact', head: true })
+      .eq('tenant_id', context.tenantId)
+      .eq('status', 'NEEDS_REVIEW'),
+    supabase
+      .from('children')
+      .select('id', { count: 'exact', head: true })
+      .eq('tenant_id', context.tenantId)
+      .eq('consent_status', 'pending'),
+  ]);
 
   // Each tile links to where that count actually lives — the children
   // list (also where per-child consent status is shown) or the stories
   // list — so a tile is an entry point into the relevant work, not just
   // a number to look at.
   const stats = [
-    { label: t('childrenCount'), value: childrenCount ?? 0, href: `/${params.locale}/dashboard/children` },
-    { label: t('pendingApproval'), value: pendingApprovalCount ?? 0, href: `/${params.locale}/dashboard/stories` },
-    { label: t('consentPending'), value: consentPendingCount ?? 0, href: `/${params.locale}/dashboard/children` },
+    {
+      label: t('childrenCount'),
+      value: childrenCount ?? 0,
+      href: `/${params.locale}/dashboard/children`,
+    },
+    {
+      label: t('pendingApproval'),
+      value: pendingApprovalCount ?? 0,
+      href: `/${params.locale}/dashboard/stories`,
+    },
+    {
+      label: t('consentPending'),
+      value: consentPendingCount ?? 0,
+      href: `/${params.locale}/dashboard/children`,
+    },
   ];
 
   return (
@@ -147,7 +168,12 @@ async function SamplesAndPlans({
     { data: latestPlanClaim },
     { data: tenantRow },
   ] = await Promise.all([
-    supabase.from('plans').select('*').eq('is_active', true).eq('audience', audience).order('price_monthly_cents'),
+    supabase
+      .from('plans')
+      .select('*')
+      .eq('is_active', true)
+      .eq('audience', audience)
+      .order('price_monthly_cents'),
     supabase.from('subscriptions').select('*').eq('tenant_id', tenantId).maybeSingle(),
     audience === 'family'
       ? supabase
@@ -171,7 +197,9 @@ async function SamplesAndPlans({
       : Promise.resolve({ data: null }),
   ]);
   const foundingMemberStatus = audience === 'family' ? await getFoundingMemberStatusAction() : null;
-  const isGoogleUser = Boolean(userData.user?.identities?.some((identity) => identity.provider === 'google'));
+  const isGoogleUser = Boolean(
+    userData.user?.identities?.some((identity) => identity.provider === 'google'),
+  );
 
   // Shows only the viewer's own current-locale story, not both side by
   // side — see docs/DECISIONS.md "Real sample stories generated for the
@@ -179,7 +207,9 @@ async function SamplesAndPlans({
   const sampleLocale = locale === 'ar' ? ('ar' as const) : ('en' as const);
   const samplePages = manifest?.[sampleLocale];
   const demoPoster =
-    sampleLocale === 'ar' ? '/images/marketing/demo-poster-ar.jpg' : '/images/marketing/demo-poster-en.jpg';
+    sampleLocale === 'ar'
+      ? '/images/marketing/demo-poster-ar.jpg'
+      : '/images/marketing/demo-poster-en.jpg';
 
   const foundingMemberOk =
     audience === 'family' && foundingMemberStatus && !('error' in foundingMemberStatus)
@@ -213,7 +243,9 @@ async function SamplesAndPlans({
   // away rather than waiting behind the Founding Member flow.
   const showPlanClaimCard =
     foundingMemberOk !== null &&
-    (foundingMemberStoryCreated || (!foundingMemberOk.isOpen && !foundingMemberAlreadyClaimed) || hasPartnerCode);
+    (foundingMemberStoryCreated ||
+      (!foundingMemberOk.isOpen && !foundingMemberAlreadyClaimed) ||
+      hasPartnerCode);
   // Only a tenant who actually created their free Founding Member story
   // earned that discount -- get_founding_member_status()'s discount_percent
   // is the program's *configured* rate, returned unconditionally regardless
@@ -233,7 +265,7 @@ async function SamplesAndPlans({
     tenantRow?.special_discount_percent ??
     Math.max(
       hasPartnerCode ? PARTNER_CODE_DISCOUNT_PERCENT : 0,
-      foundingMemberStoryCreated ? foundingMemberOk?.discountPercent ?? 0 : 0,
+      foundingMemberStoryCreated ? (foundingMemberOk?.discountPercent ?? 0) : 0,
     );
 
   let familyPlanRows: Array<{
@@ -340,7 +372,9 @@ async function SamplesAndPlans({
               <BillingSection plans={plans ?? []} subscription={subscription ?? null} />
             </div>
           ) : (
-            <p className="mt-2 text-sm text-ink-500">Subscriptions aren&apos;t available yet — check back soon.</p>
+            <p className="mt-2 text-sm text-ink-500">
+              Subscriptions aren&apos;t available yet — check back soon.
+            </p>
           )}
         </Card>
       )}

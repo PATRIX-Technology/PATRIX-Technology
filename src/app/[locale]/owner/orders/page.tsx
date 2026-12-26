@@ -27,7 +27,13 @@ const STATUS_TONE: Record<string, 'neutral' | 'warning' | 'success' | 'danger' |
 
 // New paid orders first (what needs the founder's attention), then by
 // recency within status -- same priority logic as OwnerSuggestionsPage.
-const STATUS_ORDER: Record<string, number> = { paid: 0, printing: 1, shipped: 2, cancelled: 3, pending: 4 };
+const STATUS_ORDER: Record<string, number> = {
+  paid: 0,
+  printing: 1,
+  shipped: 2,
+  cancelled: 3,
+  pending: 4,
+};
 
 interface OrderBatch {
   batchId: string;
@@ -41,13 +47,18 @@ interface OrderBatch {
   items: { childName: string; storyTitle: string; locale: string }[];
 }
 
-export default async function OwnerOrdersPage({ params }: { params: { locale: string } }) {
+export default async function OwnerOrdersPage(props: { params: Promise<{ locale: string }> }) {
+  const params = await props.params;
   const supabase = await createSupabaseServerClient();
   const t = await getTranslations({ locale: params.locale, namespace: 'ownerOrders' });
 
   const { data: userData } = await supabase.auth.getUser();
   const { data: profile } = userData.user
-    ? await supabase.from('profiles').select('is_platform_owner').eq('id', userData.user.id).maybeSingle()
+    ? await supabase
+        .from('profiles')
+        .select('is_platform_owner')
+        .eq('id', userData.user.id)
+        .maybeSingle()
     : { data: null };
 
   if (!userData.user || !profile?.is_platform_owner) {
@@ -71,8 +82,12 @@ export default async function OwnerOrdersPage({ params }: { params: { locale: st
     .order('created_at', { ascending: false })
     .limit(500);
 
-  const { data: templateRows } = await supabase.from('story_theme_templates').select('theme_key, locale, title');
-  const titleByThemeLocale = new Map((templateRows ?? []).map((row) => [`${row.theme_key}:${row.locale}`, row.title]));
+  const { data: templateRows } = await supabase
+    .from('story_theme_templates')
+    .select('theme_key, locale, title');
+  const titleByThemeLocale = new Map(
+    (templateRows ?? []).map((row) => [`${row.theme_key}:${row.locale}`, row.title]),
+  );
 
   const { count: suggestionCount } = await supabase
     .from('story_template_suggestions')
@@ -89,8 +104,12 @@ export default async function OwnerOrdersPage({ params }: { params: { locale: st
       children: { first_name: string; arabic_first_name: string | null } | null;
     };
     const childName =
-      (story.locale === 'ar' && story.children?.arabic_first_name) || story.children?.first_name || '';
-    const storyTitle = titleByThemeLocale.get(`${story.theme_key}:${story.locale}`) ?? story.theme_key.replace(/_/g, ' ');
+      (story.locale === 'ar' && story.children?.arabic_first_name) ||
+      story.children?.first_name ||
+      '';
+    const storyTitle =
+      titleByThemeLocale.get(`${story.theme_key}:${story.locale}`) ??
+      story.theme_key.replace(/_/g, ' ');
 
     const existing = batches.get(key);
     if (existing) {
@@ -136,7 +155,10 @@ export default async function OwnerOrdersPage({ params }: { params: { locale: st
     return {
       label,
       price: formatMoneyMinor(unitPriceMinor, currency),
-      delivery: deliveryFeeMinor === 0 ? t('pricingReferenceFreeDelivery') : formatMoneyMinor(deliveryFeeMinor, currency),
+      delivery:
+        deliveryFeeMinor === 0
+          ? t('pricingReferenceFreeDelivery')
+          : formatMoneyMinor(deliveryFeeMinor, currency),
     };
   });
 
@@ -147,7 +169,11 @@ export default async function OwnerOrdersPage({ params }: { params: { locale: st
         <Badge tone="success">Two-factor verified this session</Badge>
       </div>
 
-      <OwnerTabs locale={params.locale} newSuggestionCount={suggestionCount ?? 0} newOrderCount={paidCount} />
+      <OwnerTabs
+        locale={params.locale}
+        newSuggestionCount={suggestionCount ?? 0}
+        newOrderCount={paidCount}
+      />
 
       <Card>
         <CardTitle>{t('pricingReferenceTitle')}</CardTitle>
@@ -155,7 +181,11 @@ export default async function OwnerOrdersPage({ params }: { params: { locale: st
         <ul className="mt-3 space-y-1 text-sm text-ink-700">
           {pricingTiers.map((tier) => (
             <li key={tier.label}>
-              {t('pricingReferenceTier', { label: tier.label, price: tier.price, delivery: tier.delivery })}
+              {t('pricingReferenceTier', {
+                label: tier.label,
+                price: tier.price,
+                delivery: tier.delivery,
+              })}
             </li>
           ))}
         </ul>
@@ -164,25 +194,37 @@ export default async function OwnerOrdersPage({ params }: { params: { locale: st
       <Card>
         <div className="flex items-center justify-between">
           <CardTitle>{t('title', { count: sorted.length })}</CardTitle>
-          {paidCount > 0 && <Badge tone="warning">{t('paidAwaitingAction', { count: paidCount })}</Badge>}
+          {paidCount > 0 && (
+            <Badge tone="warning">{t('paidAwaitingAction', { count: paidCount })}</Badge>
+          )}
         </div>
         <p className="mt-2 text-sm text-ink-500">{t('subtitle')}</p>
         <ul className="mt-4 divide-y divide-[rgb(var(--color-border))]">
           {sorted.map((batch) => {
             const expectedDelivery = getPrintOrderExpectedDeliveryDate(batch.createdAt);
             return (
-              <li key={batch.batchId} className="flex flex-col gap-2 py-4 sm:flex-row sm:items-start sm:justify-between">
+              <li
+                key={batch.batchId}
+                className="flex flex-col gap-2 py-4 sm:flex-row sm:items-start sm:justify-between"
+              >
                 <div className="min-w-0 space-y-1">
                   <div className="flex items-center gap-2">
                     <p className="font-medium text-ink-800">{batch.tenantName}</p>
-                    <Badge tone={STATUS_TONE[batch.status] ?? 'neutral'}>{t(`status.${batch.status}`)}</Badge>
+                    <Badge tone={STATUS_TONE[batch.status] ?? 'neutral'}>
+                      {t(`status.${batch.status}`)}
+                    </Badge>
                   </div>
                   <p className="text-sm text-ink-600">
                     {t('copiesCount', { count: batch.items.length })} —{' '}
                     {(batch.totalAmountMinor / 100).toFixed(2)} {batch.currency.toUpperCase()}
                   </p>
                   <p className="text-xs text-ink-500">
-                    {batch.items.map((item) => `${item.storyTitle} (${item.childName}, ${item.locale.toUpperCase()})`).join(' · ')}
+                    {batch.items
+                      .map(
+                        (item) =>
+                          `${item.storyTitle} (${item.childName}, ${item.locale.toUpperCase()})`,
+                      )
+                      .join(' · ')}
                   </p>
                   <p className="text-xs text-ink-500">
                     {t('shipTo', { name: batch.shippingName, address: batch.shippingAddress })}
@@ -192,7 +234,11 @@ export default async function OwnerOrdersPage({ params }: { params: { locale: st
                     {t('leadTimeNote', { date: expectedDelivery.toLocaleDateString() })}
                   </p>
                 </div>
-                <PrintOrderStatusControl locale={params.locale} batchId={batch.batchId} status={batch.status} />
+                <PrintOrderStatusControl
+                  locale={params.locale}
+                  batchId={batch.batchId}
+                  status={batch.status}
+                />
               </li>
             );
           })}

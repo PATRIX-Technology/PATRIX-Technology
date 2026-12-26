@@ -42,13 +42,16 @@ const titleByLocale: Record<string, string> = {
 };
 
 const descriptionByLocale: Record<string, string> = {
-  en: 'Ownly creates personalised, illustrated storybooks that teach children values and habits — built for nurseries, schools, clinics and children\'s brands.',
+  en: "Ownly creates personalised, illustrated storybooks that teach children values and habits — built for nurseries, schools, clinics and children's brands.",
   ar: 'تنشئ أونلي قصصًا مصورة مخصصة تُعلّم الأطفال القيم والعادات — مصممة للحضانات والمدارس والعيادات وعلامات الأطفال التجارية.',
 };
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://ownlystories.com';
 
-export function generateMetadata({ params }: { params: { locale: string } }): Metadata {
+export async function generateMetadata(props: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const params = await props.params;
   const locale = isLocale(params.locale) ? params.locale : 'en';
   const title = titleByLocale[locale];
   const description = descriptionByLocale[locale];
@@ -84,13 +87,14 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-export default async function LocaleLayout({
-  children,
-  params,
-}: {
+export default async function LocaleLayout(props: {
   children: ReactNode;
-  params: { locale: string };
+  params: Promise<{ locale: string }>;
 }) {
+  const params = await props.params;
+
+  const { children } = props;
+
   if (!isLocale(params.locale)) {
     notFound();
   }
@@ -99,7 +103,11 @@ export default async function LocaleLayout({
   const dir = localeDirection[params.locale];
 
   return (
-    <html lang={params.locale} dir={dir} className={`${display.variable} ${body.variable} ${arabic.variable}`}>
+    <html
+      lang={params.locale}
+      dir={dir}
+      className={`${display.variable} ${body.variable} ${arabic.variable}`}
+    >
       <body className="min-h-screen antialiased">
         <a href="#main-content" className="skip-link focus-ring">
           Skip to main content

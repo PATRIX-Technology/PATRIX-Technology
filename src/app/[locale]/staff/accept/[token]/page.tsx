@@ -3,11 +3,10 @@ import { getStaffInviteInfo } from '@/lib/actions/staff-invites-public';
 import { Card } from '@/components/ui/Card';
 import { AcceptStaffInviteForm } from '@/components/staff/AcceptStaffInviteForm';
 
-export default async function StaffAcceptInvitePage({
-  params,
-}: {
-  params: { locale: string; token: string };
+export default async function StaffAcceptInvitePage(props: {
+  params: Promise<{ locale: string; token: string }>;
 }) {
+  const params = await props.params;
   const t = await getTranslations('staffAccept');
   const info = await getStaffInviteInfo(params.token);
 
@@ -27,7 +26,11 @@ export default async function StaffAcceptInvitePage({
                 role: t(`roles.${info.role}`),
               })}
             </p>
-            <AcceptStaffInviteForm locale={params.locale} token={params.token} email={info.email ?? ''} />
+            <AcceptStaffInviteForm
+              locale={params.locale}
+              token={params.token}
+              email={info.email ?? ''}
+            />
           </>
         )}
       </Card>

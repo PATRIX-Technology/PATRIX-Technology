@@ -8028,3 +8028,32 @@ deciding the founder's real monthly ceiling, and deciding how/whether to
 add an automated monthly reset, are founder calls, not something to guess
 at. Left `status='pending'` -- this is a genuine open risk, not something
 already resolved.
+
+## AI spend-cap gap fixed: $500 cap, automatic monthly reset, owner-portal control
+
+Closes the gap recorded in the previous entry. Three changes, migration
+0077:
+
+1. `global_spend_cap.monthly_cap_usd` set to the founder's actual
+   confirmed figure, **$500**, replacing the live $50.
+2. A new `reset_spend_period_if_needed()` function, called at the top of
+   both `can_spend()` and `record_ai_spend()`, rolls any
+   `tenant_spend_caps`/`global_spend_cap` row whose `period_start` is in a
+   past calendar month over to the current month -- zeroing
+   `current_period_spend_usd`, bumping `period_start` to `now()`, and
+   clearing `kill_switch`. No cron needed: the rollover happens on the
+   very next spend check or spend attempt after the month turns over.
+   `can_spend()` changed from a `stable sql` function to `plpgsql` so it
+   can perform this (cheap, idempotent) write -- same signature, so
+   existing grants and callers are unaffected. Verified live: calling
+   `can_spend()` against the stale (3-month-old) `period_start` correctly
+   zeroed spend and rolled the date forward on the very first call.
+3. A new owner-only card on `/owner/finance`
+   (`OwnerAiSpendCapSection.tsx` + `owner-ai-spend.ts`, same plain-RLS
+   convention as `go-live-checklist.ts`) shows current spend vs. cap,
+   `period_start`, and a kill-switch badge, with "Save cap" and "Reset
+   period now" actions -- so the founder never needs a direct SQL update
+   for this again, matching the Go-Live checklist item's ask.
+
+`qa_ai_spend_cap` marked `done` on the live checklist now that the real
+number, the auto-reset, and the owner-facing control all exist.

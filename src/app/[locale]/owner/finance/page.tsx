@@ -4,6 +4,7 @@ import { getMfaStatus } from '@/lib/domain/mfa';
 import { Badge } from '@/components/ui/Badge';
 import { OwnerTabs } from '@/components/dashboard/OwnerTabs';
 import { OwnerFinanceSection } from '@/components/dashboard/OwnerFinanceSection';
+import { OwnerAiSpendCapSection } from '@/components/dashboard/OwnerAiSpendCapSection';
 import {
   getPlatformFinanceConfigAction,
   listOwnerExpensesAction,
@@ -15,6 +16,7 @@ import {
   listMonthlyExpenseTemplatesAction,
   listMonthlyRevenueEntriesAction,
 } from '@/lib/actions/owner-finance';
+import { getGlobalSpendCapAction } from '@/lib/actions/owner-ai-spend';
 
 export default async function OwnerFinancePage({ params }: { params: { locale: string } }) {
   const supabase = await createSupabaseServerClient();
@@ -60,6 +62,7 @@ export default async function OwnerFinancePage({ params }: { params: { locale: s
     listMonthlyExpenseTemplatesAction(),
     listMonthlyRevenueEntriesAction(),
   ]);
+  const spendCapResult = await getGlobalSpendCapAction();
 
   if ('error' in configResult) {
     return (
@@ -77,6 +80,8 @@ export default async function OwnerFinancePage({ params }: { params: { locale: s
       </div>
 
       <OwnerTabs locale={params.locale} newSuggestionCount={0} />
+
+      <OwnerAiSpendCapSection initialCap={'cap' in spendCapResult ? spendCapResult.cap : null} />
 
       <OwnerFinanceSection
         initialConfig={configResult.config}

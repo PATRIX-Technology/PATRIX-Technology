@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations, useLocale } from 'next-intl';
 import { updatePartnerPayoutDetailsAction } from '@/lib/actions/partner-dashboard';
 import type { PartnerOrderRow, PartnerPayoutBatchRow, PartnerCustomerRow } from '@/lib/actions/partner-dashboard';
 import type { PartnerContext } from '@/lib/domain/partner-session';
@@ -13,19 +14,8 @@ function formatMoney(minor: number, currency: string) {
   return `${currency} ${(minor / 100).toFixed(2)}`;
 }
 
-function formatDate(value: string) {
-  return new Date(value).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-}
-
-function orderTypeLabel(type: PartnerOrderRow['order_type']) {
-  switch (type) {
-    case 'subscription_new':
-      return 'New subscription';
-    case 'subscription_renewal':
-      return 'Renewal';
-    case 'single_story':
-      return 'Single Story';
-  }
+function formatDate(value: string, locale: string) {
+  return new Date(value).toLocaleDateString(locale, { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
 function payoutStatusTone(status: PartnerOrderRow['payout_status'] | PartnerPayoutBatchRow['status']) {
@@ -52,10 +42,23 @@ export function PartnerDashboard({
   batches: PartnerPayoutBatchRow[];
   customers: PartnerCustomerRow[];
 }) {
+  const t = useTranslations('partner.dashboard');
+  const locale = useLocale();
   const [displayName, setDisplayName] = useState(partner.displayName);
   const [payoutMethod, setPayoutMethod] = useState(partner.payoutMethod);
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
+
+  function orderTypeLabel(type: PartnerOrderRow['order_type']) {
+    switch (type) {
+      case 'subscription_new':
+        return t('orderTypeNew');
+      case 'subscription_renewal':
+        return t('orderTypeRenewal');
+      case 'single_story':
+        return t('orderTypeSingleStory');
+    }
+  }
 
   const totalUnbatchedByCurrency = orders
     .filter((o) => o.payout_status === 'unbatched')
@@ -69,7 +72,7 @@ export function PartnerDashboard({
     setSaveMessage(null);
     const result = await updatePartnerPayoutDetailsAction({ displayName, payoutMethod });
     setSaving(false);
-    setSaveMessage(result.error ? result.error : 'Saved.');
+    setSaveMessage(result.error ? result.error : t('saved'));
   }
 
   return (
@@ -77,21 +80,17 @@ export function PartnerDashboard({
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <CardTitle>Your referral code</CardTitle>
+            <CardTitle>{t('referralCodeTitle')}</CardTitle>
             <p className="mt-1 font-mono text-2xl tracking-wide text-lagoon-700">{partner.referralCode}</p>
           </div>
           <Badge tone={partner.status === 'active' ? 'success' : 'warning'}>{partner.status}</Badge>
         </div>
-        <p className="mt-3 text-sm text-ink-500">
-          Share this code at checkout. Family/Family Plus subscribers who use it get 10% off their first
-          billing period; you earn 12% commission on every new subscription or Single Story purchase, and
-          6% on every renewal -- computed on the price actually paid after discount.
-        </p>
+        <p className="mt-3 text-sm text-ink-500">{t('referralCodeBody')}</p>
         {Object.keys(totalUnbatchedByCurrency).length > 0 && (
           <div className="mt-3 flex flex-wrap gap-3">
             {Object.entries(totalUnbatchedByCurrency).map(([currency, minor]) => (
               <Badge key={currency} tone="info">
-                {formatMoney(minor, currency)} accruing
+                {formatMoney(minor, currency)} {t('accruing')}
               </Badge>
             ))}
           </div>
@@ -99,18 +98,20 @@ export function PartnerDashboard({
       </Card>
 
       <Card>
-        <CardTitle>Your customers ({customers.length})</CardTitle>
-        {customers.length === 0 && <p className="mt-3 text-sm text-ink-500">No referred customers yet.</p>}
+        <CardTitle>
+          {t('customersTitle')} ({customers.length})
+        </CardTitle>
+        {customers.length === 0 && <p className="mt-3 text-sm text-ink-500">{t('noCustomers')}</p>}
         {customers.length > 0 && (
           <div className="mt-4 overflow-x-auto">
             <table className="w-full min-w-[720px] text-sm">
               <thead>
                 <tr className="border-b border-[rgb(var(--color-border))] text-left text-xs uppercase tracking-wide text-ink-500">
-                  <th className="py-2 pe-4">Customer</th>
-                  <th className="py-2 pe-4">Orders</th>
-                  <th className="py-2 pe-4">Lifetime commission</th>
-                  <th className="py-2 pe-4">Status</th>
-                  <th className="py-2 pe-4">Next renewal</th>
+                  <th className="py-2 pe-4">{t('colCustomer')}</th>
+                  <th className="py-2 pe-4">{t('colOrders')}</th>
+                  <th className="py-2 pe-4">{t('colLifetimeCommission')}</th>
+                  <th className="py-2 pe-4">{t('colStatus')}</th>
+                  <th className="py-2 pe-4">{t('colNextRenewal')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[rgb(var(--color-border))]">
@@ -123,14 +124,14 @@ export function PartnerDashboard({
                       {c.subscription_status ? (
                         <Badge tone={subscriptionStatusTone(c.subscription_status)}>
                           {c.subscription_status}
-                          {c.cancel_at_period_end ? ' (cancelling)' : ''}
+                          {c.cancel_at_period_end ? t('cancelling') : ''}
                         </Badge>
                       ) : (
-                        <span className="text-ink-400">Single Story only</span>
+                        <span className="text-ink-400">{t('singleStoryOnly')}</span>
                       )}
                     </td>
                     <td className="py-3 pe-4 text-ink-600">
-                      {c.next_renewal_date ? formatDate(c.next_renewal_date) : '—'}
+                      {c.next_renewal_date ? formatDate(c.next_renewal_date, locale) : '—'}
                     </td>
                   </tr>
                 ))}
@@ -141,17 +142,17 @@ export function PartnerDashboard({
       </Card>
 
       <Card>
-        <CardTitle>Payout details</CardTitle>
+        <CardTitle>{t('payoutDetailsTitle')}</CardTitle>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <TextField
-            label="Display name"
+            label={t('displayNameLabel')}
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
             disabled={saving}
           />
           <div className="flex flex-col gap-1.5">
             <label className="text-sm font-medium text-ink-700" htmlFor="partnerPayoutMethod">
-              Payout method
+              {t('payoutMethodLabel')}
             </label>
             <select
               id="partnerPayoutMethod"
@@ -160,39 +161,41 @@ export function PartnerDashboard({
               onChange={(e) => setPayoutMethod(e.target.value as typeof payoutMethod)}
               disabled={saving}
             >
-              <option value="wio_swift">Wio / SWIFT bank transfer</option>
-              <option value="wise">Wise</option>
-              <option value="payoneer">Payoneer</option>
+              <option value="wio_swift">{t('payoutMethodWio')}</option>
+              <option value="wise">{t('payoutMethodWise')}</option>
+              <option value="payoneer">{t('payoutMethodPayoneer')}</option>
             </select>
           </div>
         </div>
         {saveMessage && <p className="mt-3 text-sm text-ink-600">{saveMessage}</p>}
         <div className="mt-4">
           <Button onClick={handleSave} isLoading={saving} disabled={saving}>
-            Save
+            {t('save')}
           </Button>
         </div>
       </Card>
 
       <Card>
-        <CardTitle>Payouts ({batches.length})</CardTitle>
-        {batches.length === 0 && <p className="mt-3 text-sm text-ink-500">No payout batches yet.</p>}
+        <CardTitle>
+          {t('payoutsTitle')} ({batches.length})
+        </CardTitle>
+        {batches.length === 0 && <p className="mt-3 text-sm text-ink-500">{t('noPayouts')}</p>}
         {batches.length > 0 && (
           <div className="mt-4 overflow-x-auto">
             <table className="w-full min-w-[640px] text-sm">
               <thead>
                 <tr className="border-b border-[rgb(var(--color-border))] text-left text-xs uppercase tracking-wide text-ink-500">
-                  <th className="py-2 pe-4">Period</th>
-                  <th className="py-2 pe-4">Total</th>
-                  <th className="py-2 pe-4">Status</th>
-                  <th className="py-2 pe-4">Paid</th>
+                  <th className="py-2 pe-4">{t('colPeriod')}</th>
+                  <th className="py-2 pe-4">{t('colTotal')}</th>
+                  <th className="py-2 pe-4">{t('colStatus')}</th>
+                  <th className="py-2 pe-4">{t('colPaid')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[rgb(var(--color-border))]">
                 {batches.map((batch) => (
                   <tr key={batch.id}>
                     <td className="py-3 pe-4 text-ink-600">
-                      {formatDate(batch.period_start)} – {formatDate(batch.period_end)}
+                      {formatDate(batch.period_start, locale)} – {formatDate(batch.period_end, locale)}
                     </td>
                     <td className="py-3 pe-4 font-medium text-ink-800">
                       {formatMoney(batch.total_commission_minor, batch.currency)}
@@ -200,7 +203,9 @@ export function PartnerDashboard({
                     <td className="py-3 pe-4">
                       <Badge tone={payoutStatusTone(batch.status)}>{batch.status}</Badge>
                     </td>
-                    <td className="py-3 pe-4 text-ink-600">{batch.paid_at ? formatDate(batch.paid_at) : '—'}</td>
+                    <td className="py-3 pe-4 text-ink-600">
+                      {batch.paid_at ? formatDate(batch.paid_at, locale) : '—'}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -210,24 +215,26 @@ export function PartnerDashboard({
       </Card>
 
       <Card>
-        <CardTitle>Orders ({orders.length})</CardTitle>
-        {orders.length === 0 && <p className="mt-3 text-sm text-ink-500">No referred orders yet.</p>}
+        <CardTitle>
+          {t('ordersTitle')} ({orders.length})
+        </CardTitle>
+        {orders.length === 0 && <p className="mt-3 text-sm text-ink-500">{t('noOrders')}</p>}
         {orders.length > 0 && (
           <div className="mt-4 overflow-x-auto">
             <table className="w-full min-w-[720px] text-sm">
               <thead>
                 <tr className="border-b border-[rgb(var(--color-border))] text-left text-xs uppercase tracking-wide text-ink-500">
-                  <th className="py-2 pe-4">Date</th>
-                  <th className="py-2 pe-4">Type</th>
-                  <th className="py-2 pe-4">Net paid</th>
-                  <th className="py-2 pe-4">Commission</th>
-                  <th className="py-2 pe-4">Payout</th>
+                  <th className="py-2 pe-4">{t('colDate')}</th>
+                  <th className="py-2 pe-4">{t('colType')}</th>
+                  <th className="py-2 pe-4">{t('colNetPaid')}</th>
+                  <th className="py-2 pe-4">{t('colCommission')}</th>
+                  <th className="py-2 pe-4">{t('colPayout')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[rgb(var(--color-border))]">
                 {orders.map((order) => (
                   <tr key={order.id}>
-                    <td className="py-3 pe-4 text-ink-600">{formatDate(order.created_at)}</td>
+                    <td className="py-3 pe-4 text-ink-600">{formatDate(order.created_at, locale)}</td>
                     <td className="py-3 pe-4 text-ink-700">{orderTypeLabel(order.order_type)}</td>
                     <td className="py-3 pe-4 text-ink-600">{formatMoney(order.net_paid_amount_minor, order.currency)}</td>
                     <td className="py-3 pe-4 font-medium text-ink-800">

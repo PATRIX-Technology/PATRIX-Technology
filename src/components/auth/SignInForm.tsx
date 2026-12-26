@@ -9,11 +9,11 @@ import { useSafeFormReducer } from '@/lib/actions/use-safe-form-reducer';
 import { SubmitButton } from '@/components/ui/SubmitButton';
 import { TextField } from '@/components/ui/Input';
 
-export function SignInForm({ locale }: { locale: string }) {
+export function SignInForm({ locale, redirectTo }: { locale: string; redirectTo?: string }) {
   const t = useTranslations('auth.signIn');
   const tAuth = useTranslations('auth');
   const router = useRouter();
-  const action = signInAction.bind(null, locale);
+  const action = signInAction.bind(null, locale, redirectTo);
   const [state, formAction] = useFormState<ActionResult, FormData>(
     useSafeFormReducer(async (_prev, formData) => action(formData)),
     {},

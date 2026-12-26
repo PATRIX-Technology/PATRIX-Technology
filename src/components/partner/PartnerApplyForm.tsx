@@ -1,16 +1,13 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { submitPartnerApplicationAction } from '@/lib/actions/partner-apply';
 import { TextField, Label } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Card, CardTitle } from '@/components/ui/Card';
 
-const PAYOUT_METHODS = [
-  { value: 'wio_swift', label: 'Wio / SWIFT bank transfer' },
-  { value: 'wise', label: 'Wise' },
-  { value: 'payoneer', label: 'Payoneer' },
-] as const;
+const PAYOUT_METHODS = ['wio_swift', 'wise', 'payoneer'] as const;
 
 /**
  * Public self-registration form at /partner/apply. Grants nothing by
@@ -20,11 +17,12 @@ const PAYOUT_METHODS = [
  * becomes active". See submitPartnerApplicationAction / 0063_partner_portal.sql.
  */
 export function PartnerApplyForm() {
+  const t = useTranslations('partner.apply');
   const [email, setEmail] = useState('');
   const [fullName, setFullName] = useState('');
   const [desiredUsername, setDesiredUsername] = useState('');
   const [pitch, setPitch] = useState('');
-  const [payoutMethod, setPayoutMethod] = useState<(typeof PAYOUT_METHODS)[number]['value']>('wio_swift');
+  const [payoutMethod, setPayoutMethod] = useState<(typeof PAYOUT_METHODS)[number]>('wio_swift');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
@@ -44,28 +42,21 @@ export function PartnerApplyForm() {
   if (submitted) {
     return (
       <Card className="mx-auto max-w-lg text-center">
-        <CardTitle>Application received</CardTitle>
-        <p className="mt-2 text-sm text-ink-600">
-          Thanks for applying to the Ownly Partner Program. We review every application by hand -- you&apos;ll
-          hear back once it&apos;s reviewed. If you don&apos;t have an Ownly account yet with this email, create
-          one now so your referral code can activate as soon as you&apos;re approved.
-        </p>
+        <CardTitle>{t('submittedTitle')}</CardTitle>
+        <p className="mt-2 text-sm text-ink-600">{t('submittedBody')}</p>
       </Card>
     );
   }
 
   return (
     <Card className="mx-auto max-w-lg">
-      <CardTitle>Apply to the Ownly Partner Program</CardTitle>
-      <p className="mt-2 text-sm text-ink-600">
-        Earn 12% commission on every new subscriber or Single Story purchase you refer, and 6% on every
-        renewal -- paid monthly once your balance clears the minimum payout threshold.
-      </p>
+      <CardTitle>{t('title')}</CardTitle>
+      <p className="mt-2 text-sm text-ink-600">{t('body')}</p>
 
       <div className="mt-5 grid gap-4">
         <TextField
           name="fullName"
-          label="Full name"
+          label={t('fullName')}
           required
           value={fullName}
           onChange={(e) => setFullName(e.target.value)}
@@ -74,8 +65,8 @@ export function PartnerApplyForm() {
         <TextField
           name="email"
           type="email"
-          label="Email"
-          hint="Use the same email you'll sign in to Ownly with -- that's how we link your approval to your account."
+          label={t('email')}
+          hint={t('emailHint')}
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
@@ -83,31 +74,31 @@ export function PartnerApplyForm() {
         />
         <TextField
           name="desiredUsername"
-          label="Desired username"
-          hint="3-32 characters: letters, numbers, - and _ only."
+          label={t('username')}
+          hint={t('usernameHint')}
           required
           value={desiredUsername}
           onChange={(e) => setDesiredUsername(e.target.value)}
           disabled={pending}
         />
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="payoutMethod">Preferred payout method</Label>
+          <Label htmlFor="payoutMethod">{t('payoutMethodLabel')}</Label>
           <select
             id="payoutMethod"
             className="focus-ring rounded-lg border border-[rgb(var(--color-border))] bg-[rgb(var(--color-surface))] px-3 py-2 text-ink-900"
             value={payoutMethod}
-            onChange={(e) => setPayoutMethod(e.target.value as (typeof PAYOUT_METHODS)[number]['value'])}
+            onChange={(e) => setPayoutMethod(e.target.value as (typeof PAYOUT_METHODS)[number])}
             disabled={pending}
           >
             {PAYOUT_METHODS.map((m) => (
-              <option key={m.value} value={m.value}>
-                {m.label}
+              <option key={m} value={m}>
+                {t(m === 'wio_swift' ? 'payoutMethodWio' : m === 'wise' ? 'payoutMethodWise' : 'payoutMethodPayoneer')}
               </option>
             ))}
           </select>
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="pitch">Tell us about your audience (optional)</Label>
+          <Label htmlFor="pitch">{t('pitchLabel')}</Label>
           <textarea
             id="pitch"
             rows={3}
@@ -131,7 +122,7 @@ export function PartnerApplyForm() {
           isLoading={pending}
           disabled={pending || !email || !fullName || !desiredUsername}
         >
-          Submit application
+          {t('submit')}
         </Button>
       </div>
     </Card>

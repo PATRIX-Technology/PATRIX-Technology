@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { getTranslations } from 'next-intl/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { getCurrentPartnerContext, getMyPartnerApplicationStatus } from '@/lib/domain/partner-session';
 import {
@@ -8,9 +9,11 @@ import {
 } from '@/lib/actions/partner-dashboard';
 import { Card, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
+import { SignInForm } from '@/components/auth/SignInForm';
 import { PartnerDashboard } from '@/components/partner/PartnerDashboard';
 
 export default async function PartnerPortalPage({ params }: { params: { locale: string } }) {
+  const t = await getTranslations('partner.portal');
   const supabase = await createSupabaseServerClient();
   const { data: userData } = await supabase.auth.getUser();
 
@@ -18,16 +21,14 @@ export default async function PartnerPortalPage({ params }: { params: { locale: 
     return (
       <div className="mx-auto max-w-lg space-y-6 p-6 text-center md:p-10">
         <Card>
-          <CardTitle>Ownly Partner Portal</CardTitle>
-          <p className="mt-2 text-sm text-ink-600">
-            Sign in to view your referral code and payouts, or apply if you&apos;re new.
-          </p>
-          <div className="mt-4 flex justify-center gap-3">
-            <Link href={`/${params.locale}/sign-in`}>
-              <Button variant="secondary">Sign in</Button>
-            </Link>
+          <CardTitle>{t('title')}</CardTitle>
+          <p className="mt-2 text-sm text-ink-600">{t('signedOutBody')}</p>
+          <div className="mt-4 text-start">
+            <SignInForm locale={params.locale} redirectTo={`/${params.locale}/partner`} />
+          </div>
+          <div className="mt-4">
             <Link href={`/${params.locale}/partner/apply`}>
-              <Button>Apply to be a partner</Button>
+              <Button variant="secondary">{t('applyCta')}</Button>
             </Link>
           </div>
         </Card>
@@ -43,10 +44,9 @@ export default async function PartnerPortalPage({ params }: { params: { locale: 
       return (
         <div className="mx-auto max-w-lg space-y-6 p-6 text-center md:p-10">
           <Card>
-            <CardTitle>Application under review</CardTitle>
+            <CardTitle>{t('pendingTitle')}</CardTitle>
             <p className="mt-2 text-sm text-ink-600">
-              We received your partner application on {new Date(application.createdAt).toLocaleDateString()}.
-              We review every application by hand -- check back soon.
+              {t('pendingBody', { date: new Date(application.createdAt).toLocaleDateString(params.locale) })}
             </p>
           </Card>
         </div>
@@ -57,13 +57,11 @@ export default async function PartnerPortalPage({ params }: { params: { locale: 
       return (
         <div className="mx-auto max-w-lg space-y-6 p-6 text-center md:p-10">
           <Card>
-            <CardTitle>Application not approved</CardTitle>
-            <p className="mt-2 text-sm text-ink-600">
-              {application.rejectionReason ?? 'Your partner application was not approved this time.'}
-            </p>
+            <CardTitle>{t('rejectedTitle')}</CardTitle>
+            <p className="mt-2 text-sm text-ink-600">{application.rejectionReason ?? t('rejectedFallback')}</p>
             <div className="mt-4">
               <Link href={`/${params.locale}/partner/apply`}>
-                <Button variant="secondary">Apply again</Button>
+                <Button variant="secondary">{t('applyAgain')}</Button>
               </Link>
             </div>
           </Card>
@@ -74,14 +72,11 @@ export default async function PartnerPortalPage({ params }: { params: { locale: 
     return (
       <div className="mx-auto max-w-lg space-y-6 p-6 text-center md:p-10">
         <Card>
-          <CardTitle>Become an Ownly Partner</CardTitle>
-          <p className="mt-2 text-sm text-ink-600">
-            Earn 12% commission on every new subscriber or Single Story purchase you refer, and 6% on
-            every renewal.
-          </p>
+          <CardTitle>{t('noApplicationTitle')}</CardTitle>
+          <p className="mt-2 text-sm text-ink-600">{t('noApplicationBody')}</p>
           <div className="mt-4">
             <Link href={`/${params.locale}/partner/apply`}>
-              <Button>Apply now</Button>
+              <Button>{t('applyNow')}</Button>
             </Link>
           </div>
         </Card>
@@ -93,10 +88,8 @@ export default async function PartnerPortalPage({ params }: { params: { locale: 
     return (
       <div className="mx-auto max-w-lg space-y-6 p-6 text-center md:p-10">
         <Card>
-          <CardTitle>Partner account paused</CardTitle>
-          <p className="mt-2 text-sm text-ink-600">
-            Your partner account is currently paused. Contact Ownly if you believe this is a mistake.
-          </p>
+          <CardTitle>{t('pausedTitle')}</CardTitle>
+          <p className="mt-2 text-sm text-ink-600">{t('pausedBody')}</p>
         </Card>
       </div>
     );
@@ -110,7 +103,7 @@ export default async function PartnerPortalPage({ params }: { params: { locale: 
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 p-6 md:p-10">
-      <h1 className="font-display text-2xl text-ink-900">Partner dashboard</h1>
+      <h1 className="font-display text-2xl text-ink-900">{t('dashboardTitle')}</h1>
       <PartnerDashboard
         partner={partner}
         orders={'orders' in ordersResult ? ordersResult.orders : []}

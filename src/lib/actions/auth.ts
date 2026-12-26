@@ -153,7 +153,11 @@ export async function completeOrganisationSignupAction(locale: string, formData:
   return { redirectTo: `/${locale}/dashboard` };
 }
 
-export async function signInAction(locale: string, formData: FormData): Promise<ActionResult> {
+export async function signInAction(
+  locale: string,
+  redirectTo: string | undefined,
+  formData: FormData,
+): Promise<ActionResult> {
   const email = String(formData.get('email') ?? '').trim();
 
   try {
@@ -180,7 +184,7 @@ export async function signInAction(locale: string, formData: FormData): Promise<
     return { error: 'Incorrect email or password.' };
   }
 
-  return { redirectTo: `/${locale}/dashboard` };
+  return { redirectTo: redirectTo ?? `/${locale}/dashboard` };
 }
 
 /** Same shape as AUTH_RATE_LIMIT, but keyed by the signed-in user's own

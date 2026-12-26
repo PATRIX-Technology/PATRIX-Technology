@@ -17,10 +17,25 @@ import { useToast } from '@/components/ui/Toast';
  * seed exactly -- the DB only stores state, this component (via
  * messages/*.json) owns the display copy and ordering. */
 const SECTIONS: { key: string; itemIds: string[] }[] = [
-  { key: 'legal_banking', itemIds: ['legal_trade_license', 'legal_wio_bank', 'legal_partner_terms'] },
+  {
+    key: 'legal_banking',
+    itemIds: [
+      'legal_trade_license',
+      'legal_wio_bank',
+      'legal_partner_terms',
+      'legal_corporate_tax_registration',
+      'legal_accountant_appointment',
+      'legal_documents_drive',
+    ],
+  },
   {
     key: 'stripe_cutover',
-    itemIds: ['stripe_live_keys', 'stripe_live_prices', 'stripe_live_webhook', 'stripe_live_test_purchase'],
+    itemIds: [
+      'stripe_live_keys',
+      'stripe_live_prices',
+      'stripe_live_webhook',
+      'stripe_live_test_purchase',
+    ],
   },
   { key: 'data_cleanup', itemIds: ['cleanup_demo_records', 'cleanup_finance_entries'] },
   {
@@ -97,7 +112,9 @@ export function OwnerGoLiveSection({ initialItems }: { initialItems: GoLiveCheck
       <Card>
         <div className="flex items-center justify-between gap-4">
           <CardTitle>{t('readinessLabel')}</CardTitle>
-          <span className="text-sm font-medium text-ink-600">{t('readinessCount', { done: doneCount, total: totalCount })}</span>
+          <span className="text-sm font-medium text-ink-600">
+            {t('readinessCount', { done: doneCount, total: totalCount })}
+          </span>
         </div>
         <div
           role="progressbar"
@@ -130,7 +147,9 @@ export function OwnerGoLiveSection({ initialItems }: { initialItems: GoLiveCheck
                       type="checkbox"
                       checked={status === 'done'}
                       disabled={isPending}
-                      onChange={(event) => handleSetStatus(itemId, event.target.checked ? 'done' : 'pending')}
+                      onChange={(event) =>
+                        handleSetStatus(itemId, event.target.checked ? 'done' : 'pending')
+                      }
                       className="mt-1 h-5 w-5 shrink-0 accent-lagoon-600"
                       aria-label={t(`items.${itemId}.title`)}
                     />
@@ -140,10 +159,12 @@ export function OwnerGoLiveSection({ initialItems }: { initialItems: GoLiveCheck
                         <Badge tone={STATUS_BADGE_TONE[status]}>{t(`status.${status}`)}</Badge>
                       </div>
                       <p className="mt-1 text-sm text-ink-600">
-                        <span className="font-medium text-ink-700">{t('whyLabel')}:</span> {t(`items.${itemId}.why`)}
+                        <span className="font-medium text-ink-700">{t('whyLabel')}:</span>{' '}
+                        {t(`items.${itemId}.why`)}
                       </p>
                       <p className="mt-1 text-sm text-ink-600">
-                        <span className="font-medium text-ink-700">{t('whatLabel')}:</span> {t(`items.${itemId}.what`)}
+                        <span className="font-medium text-ink-700">{t('whatLabel')}:</span>{' '}
+                        {t(`items.${itemId}.what`)}
                       </p>
 
                       <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -151,9 +172,13 @@ export function OwnerGoLiveSection({ initialItems }: { initialItems: GoLiveCheck
                           size="sm"
                           variant={status === 'blocked' ? 'danger' : 'secondary'}
                           disabled={isPending}
-                          onClick={() => handleSetStatus(itemId, status === 'blocked' ? 'pending' : 'blocked')}
+                          onClick={() =>
+                            handleSetStatus(itemId, status === 'blocked' ? 'pending' : 'blocked')
+                          }
                         >
-                          {status === 'blocked' ? t('actions.markPending') : t('actions.markBlocked')}
+                          {status === 'blocked'
+                            ? t('actions.markPending')
+                            : t('actions.markBlocked')}
                         </Button>
                       </div>
 
@@ -161,11 +186,18 @@ export function OwnerGoLiveSection({ initialItems }: { initialItems: GoLiveCheck
                         <input
                           type="text"
                           value={notesDrafts[itemId] ?? item?.notes ?? ''}
-                          onChange={(event) => setNotesDrafts((prev) => ({ ...prev, [itemId]: event.target.value }))}
+                          onChange={(event) =>
+                            setNotesDrafts((prev) => ({ ...prev, [itemId]: event.target.value }))
+                          }
                           placeholder={t('actions.notesPlaceholder')}
                           className="focus-ring min-w-0 flex-1 rounded-lg border border-[rgb(var(--color-border))] bg-[rgb(var(--color-surface))] px-3 py-1.5 text-sm text-ink-900 placeholder:text-ink-400"
                         />
-                        <Button size="sm" variant="ghost" disabled={isPending} onClick={() => handleSaveNotes(itemId)}>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          disabled={isPending}
+                          onClick={() => handleSaveNotes(itemId)}
+                        >
                           {t('actions.saveNote')}
                         </Button>
                       </div>

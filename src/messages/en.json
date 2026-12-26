@@ -685,6 +685,21 @@
         "why": "contracts/Partner_Agreement.md may still reference a placeholder or pre-license entity name — partners are signing a real contract once this goes live.",
         "what": "Review contracts/Partner_Agreement.md and confirm the legal entity name, address, and license number match the finalized trade license."
       },
+      "legal_corporate_tax_registration": {
+        "title": "Register for UAE Corporate Tax (FTA / EmaraTax) and confirm the filing calendar",
+        "why": "UAE Corporate Tax (9% above AED 375,000 net profit) registration with the Federal Tax Authority is mandatory regardless of revenue, and is separate from VAT registration -- it isn't something a free-zone trade license sets up automatically.",
+        "what": "Complete Corporate Tax registration via the EmaraTax portal, get the Tax Registration Number (TRN), and confirm the filing deadline/tax period with the accountant so the first return is never missed."
+      },
+      "legal_accountant_appointment": {
+        "title": "Appoint / finalize the annual accountant and bookkeeping scope",
+        "why": "Corporate Tax and VAT filings, plus routine bookkeeping, need a real accountant engaged before the first filing deadline, not scrambled together at the deadline.",
+        "what": "Confirm the accountant's scope (bookkeeping cadence, VAT filing, Corporate Tax filing) and fee in writing, matching or updating the estimate in docs/en/budget.md."
+      },
+      "legal_documents_drive": {
+        "title": "Store all official company documents in an organized Google Drive folder",
+        "why": "Trade license, incorporation docs, the Corporate Tax certificate, bank documents, and partner agreements currently live scattered across whoever has them -- a single organized source of truth avoids a scramble during diligence, a bank renewal, or an audit.",
+        "what": "Create one Drive folder (e.g. \"Ownly — Company Documents\") with the trade license, MOA/incorporation documents, Corporate Tax registration certificate, Wio bank account documents, and signed partner agreements, each named and dated."
+      },
       "stripe_live_keys": {
         "title": "Switch Vercel Production env vars from Stripe Sandbox to Stripe Live keys",
         "why": "Production currently has no Stripe keys configured at all (by design — see docs/NEEDS_FROM_ME.md) — real checkout cannot run until these are set.",
@@ -765,6 +780,44 @@
         "why": "Everything above is infrastructure — this is the step that actually turns it into a real launch.",
         "what": "Once every item above is done, announce to the nursery pilot list and post across the organic social channels (TikTok, Instagram)."
       }
+    }
+  },
+  "ownerAiUsage": {
+    "title": "Gemini Monitor",
+    "subtitle": "The in-app spend cap and kill switch for real AI image generation, plus a summary of recent generation jobs.",
+    "spendCap": {
+      "title": "AI image-generation spend cap",
+      "activeBadge": "Active",
+      "warningBadge": "Approaching cap",
+      "criticalBadge": "Near cap",
+      "blockedBadge": "Blocked — kill switch on",
+      "spentOfCap": "{spent} of {cap} spent this period",
+      "periodStartLabel": "Period started",
+      "nextResetLabel": "Next automatic reset",
+      "resetNote": "Resets automatically on the first spend check of a new calendar month — no manual action needed in the ordinary case.",
+      "capInputLabel": "Monthly cap (USD)",
+      "saveCap": "Save cap",
+      "resetPeriod": "Reset period now",
+      "savedToast": "Monthly cap updated.",
+      "resetToast": "Spend period reset.",
+      "saveErrorTitle": "Couldn't update cap",
+      "resetErrorTitle": "Couldn't reset period",
+      "loadError": "Could not load the global spend cap."
+    },
+    "billingNote": {
+      "title": "This is not your Gemini billing account",
+      "body": "This cap and kill switch only control spend inside Ownly's own ledger. Google AI Studio / Cloud Billing (Pay-as-you-go + budget alerts) is a separate control on the account side — set it up independently so paid generation never stops because a prepaid balance ran out. See the \"Configure Gemini API Pay-as-you-go billing & budget alerts\" item on the Go-Live checklist."
+    },
+    "jobs": {
+      "title": "Recent image-generation jobs",
+      "subtitle": "Real (paid) image-generation jobs from the last 30 days.",
+      "succeeded": "Succeeded",
+      "failed": "Failed (other)",
+      "moderationBlocked": "Blocked by moderation",
+      "recentFailuresTitle": "Most recent failures",
+      "noFailures": "No failed jobs in the last 30 days.",
+      "moderationTag": "Moderation",
+      "otherTag": "Other failure"
     }
   },
   "ownerOrders": {

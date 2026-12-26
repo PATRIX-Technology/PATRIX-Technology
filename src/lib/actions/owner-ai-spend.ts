@@ -12,7 +12,8 @@ import type { ActionResult } from './auth';
  */
 
 const GLOBAL_SPEND_CAP_ID = '00000000-0000-0000-0000-000000000001';
-const SPEND_CAP_COLUMNS = 'monthly_cap_usd, current_period_spend_usd, period_start, kill_switch, updated_at';
+const SPEND_CAP_COLUMNS =
+  'monthly_cap_usd, current_period_spend_usd, period_start, kill_switch, updated_at';
 
 export interface GlobalSpendCapRow {
   monthlyCapUsd: number;
@@ -38,9 +39,14 @@ function mapRow(row: {
   };
 }
 
-export async function getGlobalSpendCapAction(): Promise<{ cap: GlobalSpendCapRow } | { error: string }> {
+export async function getGlobalSpendCapAction(): Promise<
+  { cap: GlobalSpendCapRow } | { error: string }
+> {
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase.from('global_spend_cap').select(SPEND_CAP_COLUMNS).maybeSingle();
+  const { data, error } = await supabase
+    .from('global_spend_cap')
+    .select(SPEND_CAP_COLUMNS)
+    .maybeSingle();
   if (error) return { error: errorMessage(error) };
   if (!data) return { error: 'No spend cap row found.' };
   return { cap: mapRow(data) };
@@ -72,4 +78,62 @@ export async function resetGlobalSpendCapPeriodAction(): Promise<ActionResult> {
     .eq('id', GLOBAL_SPEND_CAP_ID);
   if (error) return { error: errorMessage(error) };
   return { message: 'Spend period reset.' };
+}
+
+export interface RecentImageJobSummary {
+  succeeded: number;
+  failed: number;
+  moderationBlocked: number;
+  recentFailures: {
+    id: string;
+    createdAt: string;
+    lastError: string | null;
+    moderationBlocked: boolean;
+  }[];
+}
+
+/** A FAILED GENERATE_PAGE_IMAGE job whose last_error starts this way was
+ * rejected by the safety checker (RealImageProvider.ts), not a real
+ * generation/infra failure -- see docs/DECISIONS.md "Gemini / AI spend-cap
+ * investigation". Relies on story_jobs' own RLS (is_platform_owner() is
+ * already one of its OR branches, migration 0001), same convention as the
+ * spend-cap reads above -- no new policy needed. */
+const MODERATION_ERROR_PREFIX = 'Image failed the safety check';
+
+export async function getRecentImageJobSummaryAction(): Promise<
+  { summary: RecentImageJobSummary } | { error: string }
+> {
+  const supabase = await createSupabaseServerClient();
+  const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+  const { data, error } = await supabase
+    .from('story_jobs')
+    .select('id, status, last_error, created_at')
+    .eq('job_type', 'GENERATE_PAGE_IMAGE')
+    .gte('created_at', since)
+    .order('created_at', { ascending: false })
+    .limit(500);
+  if (error) return { error: errorMessage(error) };
+
+  let succeeded = 0;
+  let failed = 0;
+  let moderationBlocked = 0;
+  const recentFailures: RecentImageJobSummary['recentFailures'] = [];
+  for (const job of data ?? []) {
+    if (job.status === 'SUCCEEDED') {
+      succeeded += 1;
+    } else if (job.status === 'FAILED') {
+      const isModeration = (job.last_error ?? '').startsWith(MODERATION_ERROR_PREFIX);
+      if (isModeration) moderationBlocked += 1;
+      else failed += 1;
+      if (recentFailures.length < 10) {
+        recentFailures.push({
+          id: job.id,
+          createdAt: job.created_at,
+          lastError: job.last_error,
+          moderationBlocked: isModeration,
+        });
+      }
+    }
+  }
+  return { summary: { succeeded, failed, moderationBlocked, recentFailures } };
 }

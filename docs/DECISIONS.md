@@ -8172,3 +8172,87 @@ this session was independently verified either via its own targeted
 test file (all passing) or, for `record_ai_spend`, via a standalone
 script running the same assertions directly against real Postgres
 outside vitest.
+
+## Go-Live checklist: Corporate Tax, accountant, and company-document storage
+
+Added three items to legal_banking (migration 0081): registering for UAE
+Corporate Tax via EmaraTax and confirming the filing calendar, appointing/
+finalizing the annual accountant, and storing official company documents
+(trade license, MOA/incorporation docs, Corporate Tax certificate, Wio bank
+docs, partner agreements) in one organized Drive folder. All three are
+founder-side legal/admin tasks with no in-app automation possible -- this
+only adds tracking, matching every other item in this section.
+
+## /owner/finance Net Profit audit: Corporate Tax is not provisioned anywhere
+
+Audited on request, no numbers changed. `getMonthlyPnlAction` (owner-finance.ts)
+computes `netProfit = revenue - partnerCommission - costsByCurrency`, where
+costs come from `owner_expenses` rows, pre-filled from `monthly_expense_templates`
+(migration 0072). The live "Fixed Compliance & Accounting (SPC + Wio Essential +
+accounting)" template is AED 1,020/mo (AED 12,240/yr).
+
+Cross-checked against docs/en/budget.md's own annual estimates, which list
+these as two SEPARATE line items: business licence renewal AED 7,000/yr, and
+"Bookkeeping, VAT & corporate tax filing" AED 9,000/yr -- AED 16,000/yr
+combined, AED 3,760/yr (~23%) more than the current AED 12,240/yr template,
+and that budget.md total still doesn't separately itemize Wio Essential's own
+account fees (bundled into the same category name in the template but not
+priced out on its own anywhere). So: the current fixed line is a plausible
+bundled estimate, but it is not demonstrably sized to cover license renewal +
+accountant fee at budget.md's own figures once amortized monthly -- it should
+be treated as a placeholder to revisit once real SHAMS/accountant invoices
+exist, not a reconciled number.
+
+Separately and more importantly: UAE Corporate Tax itself (9% on net profit
+above AED 375,000/year) is not provisioned anywhere in this P&L. The
+"Bookkeeping, VAT & corporate tax filing" line is explicitly the cost of the
+FILING SERVICE, not a tax provision -- there is no line, no percentage
+withheld, and no disclaimer anywhere in owner-finance.ts or
+OwnerFinanceSection.tsx that "Net Profit" is pre-tax. Flagged to the founder;
+no code or figures changed, pending a decision on whether to add a tax
+provision line once real net profit is close to the AED 375,000 threshold.
+
+## /owner/ai-usage (Gemini Monitor): dedicated bilingual AI spend tab
+
+Added a new Owner Portal tab, gated by the same owner+MFA check as every
+other `/owner/*` page (migration 0031's AAL2 RLS is the real enforcement
+layer; the page-level redirect is the UX layer on top, same pattern as
+`/owner/finance` and the Partner Portal's MFA work earlier this session).
+
+Reuses `owner-ai-spend.ts`'s existing `getGlobalSpendCapAction`/
+`updateGlobalSpendCapAction`/`resetGlobalSpendCapPeriodAction` verbatim --
+no new spend-cap logic, no new RLS policy, no new table. Added one new
+read-only action, `getRecentImageJobSummaryAction`, which classifies the
+last 30 days of `GENERATE_PAGE_IMAGE` story_jobs into succeeded / failed /
+moderation-blocked by checking whether `last_error` starts with "Image
+failed the safety check" (RealImageProvider.ts's own error-message prefix
+for a safety-checker rejection, confirmed against the real failed job found
+during the earlier Gemini investigation) -- relies on story_jobs' existing
+RLS (`is_platform_owner()` is already one of its OR branches), so no new
+policy was needed there either.
+
+Unlike `/owner/finance` (deliberately English-only, see earlier entry),
+this new tab is fully bilingual (`ownerAiUsage` namespace, en.json/ar.json)
+since nothing established an English-only precedent for it and the request
+explicitly asked for EN/AR + RTL/LTR support. The tab bar label itself
+("Gemini Monitor" in OwnerTabs.tsx) stays hardcoded English, matching the
+existing convention there (every tab label is English even for bilingual
+pages like Go-Live Checklist and Business Strategy) -- only the page content
+is translated.
+
+Progress-bar color follows four thresholds (healthy <50%, warning 50-79%,
+critical 80-99%, blocked at kill-switch or 100%): healthy uses the existing
+lagoon/teal, warning uses saffron/gold, critical and blocked both use coral/
+red (Badge.tsx has no fifth tone between "danger" and "blocked", so the two
+share a color but different copy/badge text). "Next automatic reset" is
+computed client-side as the first day of the calendar month after
+`period_start`, matching `reset_spend_period_if_needed`'s own
+`date_trunc('month', period_start) < date_trunc('month', now())` condition
+exactly -- it's a display-only projection, not a stored date, since the
+actual reset fires lazily on the next spend check after that date, not on
+its own schedule.
+
+Verified visually (both /en and /ar, RTL mirroring confirmed) via a
+throwaway unauthenticated preview route with mocked data, screenshotted,
+then deleted -- never committed, same convention as every other visual QA
+pass this session.

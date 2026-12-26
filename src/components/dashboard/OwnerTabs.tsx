@@ -50,6 +50,7 @@ export function OwnerTabs({
     { href: `${base}/suggestions`, label: 'Story Suggestions', badge: newSuggestionCount },
     { href: `${base}/go-live`, label: 'Go-Live Checklist' },
     { href: `${base}/strategy`, label: 'Business Strategy' },
+    { href: `${base}/ai-usage`, label: 'Gemini Monitor' },
   ];
 
   return (

@@ -128,7 +128,7 @@ export function PartnerDashboard({
   const [accountHolderName, setAccountHolderName] = useState(details.accountHolderName ?? '');
   const [bankName, setBankName] = useState(details.bankName ?? '');
   const [swiftBic, setSwiftBic] = useState(details.swiftBic ?? '');
-  const [ibanLast4, setIbanLast4] = useState(details.ibanLast4 ?? '');
+  const [iban, setIban] = useState(details.iban ?? '');
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
 
@@ -206,7 +206,7 @@ export function PartnerDashboard({
       accountHolderName: accountHolderName.trim(),
       bankName: bankName.trim(),
       swiftBic: swiftBic.trim().toUpperCase(),
-      ibanLast4: ibanLast4.trim().slice(-4),
+      iban: iban.trim().toUpperCase().replace(/\s+/g, ''),
     };
     const result = await updatePartnerPayoutDetailsAction({ displayName, payoutMethod, payoutDetails });
     setSaving(false);
@@ -314,11 +314,10 @@ export function PartnerDashboard({
             disabled={saving}
           />
           <TextField
-            label={t('ibanLast4Label')}
-            hint={t('ibanLast4Hint')}
-            value={ibanLast4}
-            maxLength={4}
-            onChange={(e) => setIbanLast4(e.target.value.replace(/[^0-9]/g, ''))}
+            label={t('ibanLabel')}
+            hint={t('ibanHint')}
+            value={iban}
+            onChange={(e) => setIban(e.target.value.toUpperCase().replace(/[^A-Z0-9 ]/g, ''))}
             disabled={saving}
           />
         </div>

@@ -8311,3 +8311,28 @@ ai-usage` reads live Supabase data only: `getGlobalSpendCapAction()` and
 (`global_spend_cap`, `story_jobs`) with no mock/static data anywhere in
 the shipped page or action code -- the only mock data that ever existed
 was in the throwaway QA preview route, deleted before commit.
+
+## Partner payout details: store the full IBAN, not just last 4 digits
+
+The owner explicitly asked to see a partner's complete bank details in
+`/owner/partners` so a payout can be sent directly from there, without a
+separate round-trip to the partner for the account number. Previously
+(0063) the design deliberately kept only the last 4 IBAN digits --
+`PartnerDashboard.tsx`'s own save handler truncated whatever the partner
+typed (`ibanLast4.trim().slice(-4)`) before it ever reached the server,
+specifically so the app never held a usable account number.
+
+Changed on the owner's explicit instruction: the partner's own payout
+form (`/partner`) now collects and stores the full IBAN under a renamed
+`iban` key in the same `payout_details` jsonb column (no schema change --
+that column has no fixed shape). `OwnerPartnersSection.tsx`'s
+`payoutDetailsSummary()` now shows it in full. Nothing else about the
+security model changed: this is still gated by the same RLS as before
+(`partners_self_select`/`partners_self_update` for the partner's own row,
+`partners_owner_all` for the platform owner only -- 0063), still no card
+number or third-party credential, still Supabase storage encryption at
+rest. Migration 0083 updates the column's own comment to reflect this.
+The one existing partner row (the demo partner) still has the old
+`ibanLast4` key in its JSON, which just renders as "no IBAN on file" under
+the new `iban` key until it's re-saved -- expected, not a migration gap,
+since a last-4 hint was never usable for a real transfer anyway.

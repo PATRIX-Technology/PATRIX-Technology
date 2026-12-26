@@ -1251,8 +1251,8 @@
       "accountHolderNameLabel": "Account holder name",
       "bankNameLabel": "Bank name",
       "swiftBicLabel": "SWIFT/BIC code",
-      "ibanLast4Label": "IBAN (last 4 digits)",
-      "ibanLast4Hint": "Only the last 4 digits are stored -- share the full IBAN with Ownly directly when it's time to pay out.",
+      "ibanLabel": "IBAN",
+      "ibanHint": "Your full IBAN -- visible to the Ownly owner only, used to send your payout directly.",
       "exportCsv": "Export CSV"
     },
     "apply": {

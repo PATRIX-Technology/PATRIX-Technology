@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { updatePartnerPayoutDetailsAction } from '@/lib/actions/partner-dashboard';
-import type { PartnerOrderRow, PartnerPayoutBatchRow } from '@/lib/actions/partner-dashboard';
+import type { PartnerOrderRow, PartnerPayoutBatchRow, PartnerCustomerRow } from '@/lib/actions/partner-dashboard';
 import type { PartnerContext } from '@/lib/domain/partner-session';
 import { Card, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
@@ -34,14 +34,23 @@ function payoutStatusTone(status: PartnerOrderRow['payout_status'] | PartnerPayo
   return 'neutral' as const;
 }
 
+function subscriptionStatusTone(status: PartnerCustomerRow['subscription_status']) {
+  if (status === 'active' || status === 'trialing') return 'success' as const;
+  if (status === 'past_due' || status === 'incomplete') return 'warning' as const;
+  if (status === 'canceled') return 'danger' as const;
+  return 'neutral' as const;
+}
+
 export function PartnerDashboard({
   partner,
   orders,
   batches,
+  customers,
 }: {
   partner: PartnerContext;
   orders: PartnerOrderRow[];
   batches: PartnerPayoutBatchRow[];
+  customers: PartnerCustomerRow[];
 }) {
   const [displayName, setDisplayName] = useState(partner.displayName);
   const [payoutMethod, setPayoutMethod] = useState(partner.payoutMethod);
@@ -85,6 +94,48 @@ export function PartnerDashboard({
                 {formatMoney(minor, currency)} accruing
               </Badge>
             ))}
+          </div>
+        )}
+      </Card>
+
+      <Card>
+        <CardTitle>Your customers ({customers.length})</CardTitle>
+        {customers.length === 0 && <p className="mt-3 text-sm text-ink-500">No referred customers yet.</p>}
+        {customers.length > 0 && (
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full min-w-[720px] text-sm">
+              <thead>
+                <tr className="border-b border-[rgb(var(--color-border))] text-left text-xs uppercase tracking-wide text-ink-500">
+                  <th className="py-2 pe-4">Customer</th>
+                  <th className="py-2 pe-4">Orders</th>
+                  <th className="py-2 pe-4">Lifetime commission</th>
+                  <th className="py-2 pe-4">Status</th>
+                  <th className="py-2 pe-4">Next renewal</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[rgb(var(--color-border))]">
+                {customers.map((c) => (
+                  <tr key={c.customer_ref}>
+                    <td className="py-3 pe-4 font-medium text-ink-800">{c.customer_ref}</td>
+                    <td className="py-3 pe-4 text-ink-600">{c.order_count}</td>
+                    <td className="py-3 pe-4 text-ink-700">{formatMoney(c.lifetime_commission_minor, c.currency)}</td>
+                    <td className="py-3 pe-4">
+                      {c.subscription_status ? (
+                        <Badge tone={subscriptionStatusTone(c.subscription_status)}>
+                          {c.subscription_status}
+                          {c.cancel_at_period_end ? ' (cancelling)' : ''}
+                        </Badge>
+                      ) : (
+                        <span className="text-ink-400">Single Story only</span>
+                      )}
+                    </td>
+                    <td className="py-3 pe-4 text-ink-600">
+                      {c.next_renewal_date ? formatDate(c.next_renewal_date) : '—'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
       </Card>

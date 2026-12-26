@@ -34,6 +34,39 @@ export async function getMyPartnerOrdersAction(): Promise<{ orders: PartnerOrder
   return { orders: (data ?? []) as PartnerOrderRow[] };
 }
 
+export interface PartnerCustomerRow {
+  customer_ref: string;
+  first_order_type: 'subscription_new' | 'subscription_renewal' | 'single_story';
+  order_count: number;
+  lifetime_commission_minor: number;
+  currency: string;
+  subscription_status: 'trialing' | 'active' | 'past_due' | 'canceled' | 'incomplete' | null;
+  next_renewal_date: string | null;
+  cancel_at_period_end: boolean | null;
+  first_referred_at: string;
+  latest_order_at: string;
+}
+
+/**
+ * One row per distinct customer the partner referred (grouped by the
+ * underlying tenant, which is never itself returned), via
+ * get_my_partner_customers() (0068) -- includes each customer's next
+ * subscription renewal date so the partner can track their book, without
+ * ever learning which real family/nursery it is.
+ */
+export async function getMyPartnerCustomersAction(): Promise<
+  { customers: PartnerCustomerRow[] } | { error: string }
+> {
+  const supabase = await createSupabaseServerClient();
+  const partner = await getCurrentPartnerContext(supabase);
+  if (!partner) return { error: 'Not signed in as a partner.' };
+
+  const { data, error } = await supabase.rpc('get_my_partner_customers');
+  if (error) return { error: errorMessage(error) };
+
+  return { customers: (data ?? []) as PartnerCustomerRow[] };
+}
+
 export interface PartnerPayoutBatchRow {
   id: string;
   currency: string;

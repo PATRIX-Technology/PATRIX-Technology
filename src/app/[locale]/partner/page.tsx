@@ -1,7 +1,11 @@
 import Link from 'next/link';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { getCurrentPartnerContext, getMyPartnerApplicationStatus } from '@/lib/domain/partner-session';
-import { getMyPartnerOrdersAction, getMyPartnerPayoutBatchesAction } from '@/lib/actions/partner-dashboard';
+import {
+  getMyPartnerOrdersAction,
+  getMyPartnerPayoutBatchesAction,
+  getMyPartnerCustomersAction,
+} from '@/lib/actions/partner-dashboard';
 import { Card, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { PartnerDashboard } from '@/components/partner/PartnerDashboard';
@@ -98,9 +102,10 @@ export default async function PartnerPortalPage({ params }: { params: { locale: 
     );
   }
 
-  const [ordersResult, batchesResult] = await Promise.all([
+  const [ordersResult, batchesResult, customersResult] = await Promise.all([
     getMyPartnerOrdersAction(),
     getMyPartnerPayoutBatchesAction(),
+    getMyPartnerCustomersAction(),
   ]);
 
   return (
@@ -110,6 +115,7 @@ export default async function PartnerPortalPage({ params }: { params: { locale: 
         partner={partner}
         orders={'orders' in ordersResult ? ordersResult.orders : []}
         batches={'batches' in batchesResult ? batchesResult.batches : []}
+        customers={'customers' in customersResult ? customersResult.customers : []}
       />
     </div>
   );

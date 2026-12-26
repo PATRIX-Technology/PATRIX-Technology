@@ -248,6 +248,39 @@ export async function notifyCustomerOfOrderStatusChange(params: {
 }
 
 /**
+ * Notifies an applicant their Partner Program application was approved,
+ * with the referral code the owner just issued (approve_partner_application,
+ * 0063) -- the only place a partner first learns their own code, since
+ * there's no other onboarding flow yet. Best-effort, same shape as every
+ * other function here: the approval itself already happened in the
+ * database; this is just the heads-up.
+ */
+export async function notifyPartnerOfApproval(to: string, referralCode: string): Promise<void> {
+  await sendEmail(
+    to,
+    'Your Ownly Partner Program application was approved',
+    `Good news -- you're in.\n\n` +
+      `Your referral code: ${referralCode}\n\n` +
+      `Share this code at checkout. Family/Family Plus subscribers who use it get 10% off their first billing ` +
+      `period; you earn 12% commission on every new subscription or Single Story purchase you refer, and 6% on ` +
+      `every renewal.\n\n` +
+      `Sign in at ownlystories.com/partner to see your dashboard, track referred customers, and manage your payout details.`,
+  );
+}
+
+/** Notifies an applicant their Partner Program application was rejected,
+ * with the owner's reason if one was given. */
+export async function notifyPartnerOfRejection(to: string, reason: string | null): Promise<void> {
+  await sendEmail(
+    to,
+    'Your Ownly Partner Program application',
+    `Thanks for applying to the Ownly Partner Program. We're not able to approve your application at this time` +
+      (reason ? `.\n\nReason: ${reason}` : '.') +
+      `\n\nYou're welcome to apply again later at ownlystories.com/partner/apply.`,
+  );
+}
+
+/**
  * Notifies the founder of a client-side crash a real user just hit --
  * see docs/DECISIONS.md "Client-side crashes notify the founder instead
  * of showing the user a raw error". [locale]/error.tsx and

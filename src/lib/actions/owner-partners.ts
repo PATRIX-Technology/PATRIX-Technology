@@ -2,6 +2,7 @@
 
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { errorMessage } from '@/lib/errors';
+import { notifyPartnerOfApproval, notifyPartnerOfRejection } from '@/lib/notifications/email';
 import type { ActionResult } from './auth';
 
 /**
@@ -49,21 +50,32 @@ export async function approvePartnerApplicationAction(
   if (!trimmed) return { error: 'Enter a referral code to issue.' };
 
   const supabase = await createSupabaseServerClient();
+  const { data: app } = await supabase.from('partner_applications').select('email').eq('id', applicationId).maybeSingle();
+
   const { data, error } = await supabase.rpc('approve_partner_application', {
     application_id_in: applicationId,
     referral_code_in: trimmed,
   });
   if (error) return { error: errorMessage(error) };
+
+  if (app?.email) await notifyPartnerOfApproval(app.email, trimmed.toUpperCase());
+
   return { partnerId: data as string };
 }
 
 export async function rejectPartnerApplicationAction(applicationId: string, reason?: string): Promise<ActionResult> {
+  const trimmedReason = reason?.trim() || null;
   const supabase = await createSupabaseServerClient();
+  const { data: app } = await supabase.from('partner_applications').select('email').eq('id', applicationId).maybeSingle();
+
   const { error } = await supabase.rpc('reject_partner_application', {
     application_id_in: applicationId,
-    reason: reason?.trim() || null,
+    reason: trimmedReason,
   });
   if (error) return { error: errorMessage(error) };
+
+  if (app?.email) await notifyPartnerOfRejection(app.email, trimmedReason);
+
   return {};
 }
 

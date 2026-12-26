@@ -7963,3 +7963,42 @@ Nothing executes any checklist item automatically -- this task only
 built the tracking UI. In particular, the demo partner/`DEMOTEST`/test
 finance entries this checklist flags for removal are untouched, per the
 explicit instruction not to delete them as part of this change.
+
+## Bilingual Business Strategy flowchart tab in the Owner Portal
+
+Audited first: no in-app business-model diagram existed. The only
+"strategy" artifact anywhere is the external Google Drive "Internal
+Strategy" pptx (see earlier entries above) -- not in this repo, not
+interactive, not owner-portal-accessible. No diagram library
+(`react-flow`, `mermaid`, `d3`, etc.) was in `package.json`, so this was
+built with plain HTML/CSS as asked, no new dependency.
+
+Added `/owner/strategy`: a server-rendered (no 'use client', no Supabase
+read beyond the page's own owner+MFA gate -- same tier as `/owner/pricing`'s
+static images, just HTML/CSS instead of a JPEG) node-and-arrow tree showing
+the two acquisition branches (Family B2C / Nurseries B2B) under the Ownly
+root, each box tagged by category (Acquisition/Channel/Conversion/
+Revenue-Pricing/Commission) with quick links to `/partner`,
+`/partner/apply`, `/owner/finance`, `/owner/go-live`, and `/contact`.
+
+Deliberately built as a top-down VERTICAL tree (root -> two side-by-side
+branch columns -> stacked nodes), not a left-right flowchart with diagonal
+connector lines: a vertical "down" connector/chevron reads identically in
+LTR and RTL, so no arrow-mirroring logic was needed at all, and the two
+branch columns collapse to a single stacked column on mobile for free via
+`grid-cols-1 md:grid-cols-2` -- both the RTL column order (verified: the
+two branch columns swap sides automatically, following the existing root
+`dir` attribute's effect on flex/grid item order, no locale-conditional
+code needed) and the mobile stacking were verified visually via a
+throwaway unauthenticated preview route (rendered the real
+`OwnerStrategySection` component, screenshotted at 1280px and 390px in
+both `/en` and `/ar`, then deleted -- never committed).
+
+All figures (12%/6% commission, AED 1,020/mo compliance+accounting, AED
+360/mo infra+AI, the 6 nursery price points) were cross-checked against
+migration `0072_pnl_report.sql`'s seeded `monthly_expense_templates` rows
+and `docs/en/pricing.md` before being hardcoded as static reference
+text/copy in `src/messages/{en,ar}.json`'s new `ownerStrategy` namespace --
+same "static point-in-time reference, not read live from the DB" framing
+as `/owner/pricing`, since this is a business-model diagram, not a live
+figures dashboard (`/owner/finance` already is that).

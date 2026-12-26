@@ -561,6 +561,87 @@
     "errorTitle": "Couldn't start checkout",
     "errorGeneric": "Something went wrong. Please try again."
   },
+  "ownerStrategy": {
+    "title": "Business Strategy",
+    "subtitle": "Ownly's complete go-to-market model, in one diagram -- how family (B2C) and nursery (B2B) revenue each actually get acquired, and how commission flows to partners and nurseries alike.",
+    "summary": {
+      "b2cCommission": { "label": "B2C partner commission", "value": "12% / 6%" },
+      "compliance": { "label": "Fixed compliance & accounting", "value": "AED 1,020/mo" },
+      "infraAi": { "label": "Infra & AI", "value": "AED 360/mo" },
+      "paidAds": { "label": "Paid ads budget", "value": "Variable — tracked in P&L" }
+    },
+    "tags": {
+      "acquisition": "Acquisition",
+      "channel": "Channel",
+      "conversion": "Conversion",
+      "revenuePricing": "Revenue/Pricing",
+      "commission": "Commission"
+    },
+    "root": {
+      "title": "Ownly (ownlystories.com)",
+      "subtitle": "Personalized, bilingual (AR/EN) AI-illustrated children's storybooks platform.",
+      "linkLabel": "See launch readiness"
+    },
+    "branchA": { "title": "Family B2C (Parents)" },
+    "branchB": { "title": "Nurseries B2B" },
+    "groups": {
+      "a1": "Content & Paid Ads",
+      "a2": "Partners & Influencers",
+      "b1": "Direct Nursery Plans",
+      "b2": "Partner Codes (same model as Partners)"
+    },
+    "nodes": {
+      "a1ShortForm": {
+        "title": "Short-form video & photos",
+        "body": "Instagram Reels, TikTok, YouTube Shorts, Facebook."
+      },
+      "a1PaidAds": {
+        "title": "Paid Meta Ads",
+        "body": "Configurable monthly budget — default AED 0/mo, tracked alongside the full P&L.",
+        "linkLabel": "Track spend in P&L"
+      },
+      "a1Snapchat": {
+        "title": "Snapchat Ads (test channel)",
+        "body": "Optional test channel — not active yet."
+      },
+      "a2Outreach": {
+        "title": "Creator outreach",
+        "body": "Instagram/TikTok DM and creator networks."
+      },
+      "a2Onboarding": {
+        "title": "Partner onboarding",
+        "body": "Apply once, get a unique referral code, and track referrals from your own dashboard.",
+        "linkLabelApply": "Apply as a partner",
+        "linkLabelPortal": "Partner Portal"
+      },
+      "a2Economics": {
+        "title": "12% first-cycle / 6% renewal",
+        "body": "Referred users also get 10% off their first billing cycle (single-story purchases excluded)."
+      },
+      "aConversion": {
+        "title": "ownlystories.com",
+        "body": "Free preview / story creation → subscription, or a single-story / print order."
+      },
+      "bEntry": {
+        "title": "Nursery outreach",
+        "body": "WhatsApp & email batches, in-person onsite meetings, LinkedIn connections.",
+        "linkLabel": "Inbound inquiries"
+      },
+      "b1Standard": {
+        "title": "Standard tiers",
+        "body": "Starter AED 749/mo · AED 7,185/yr — Growth AED 1,949/mo · AED 18,735/yr — Network AED 5,249/mo · AED 50,235/yr."
+      },
+      "b1Founding": {
+        "title": "Founding Nursery pricing (first 10, 50% off, locked)",
+        "body": "Starter AED 374.50/mo · AED 3,592.50/yr — Growth AED 974.50/mo · AED 9,367.50/yr — Network AED 2,624.50/mo · AED 25,117.50/yr."
+      },
+      "b2Codes": {
+        "title": "Nursery referral codes",
+        "body": "Nurseries get their own referral code to share with enrolled parents, via the same Partner Portal mechanics — 12% first-cycle / 6% renewal.",
+        "linkLabel": "Partner Portal"
+      }
+    }
+  },
   "ownerGoLive": {
     "title": "Go-Live Checklist",
     "subtitle": "Every remaining step before Ownly is live for real nurseries and families, in one place. Check items off as you complete them — progress is saved automatically and stays the same in Arabic and English.",

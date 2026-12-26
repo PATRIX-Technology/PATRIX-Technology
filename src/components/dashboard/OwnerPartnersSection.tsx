@@ -33,6 +33,22 @@ function formatDate(value: string) {
   return new Date(value).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
+function csvCell(value: string | number): string {
+  const text = String(value);
+  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+function downloadCsv(filename: string, headers: string[], rows: (string | number)[][]) {
+  const csv = [headers, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
 /**
  * Owner-only admin UI for the Partner Program: review/approve/reject
  * applications, pause/reactivate partners, and batch + confirm payouts.
@@ -173,6 +189,42 @@ export function OwnerPartnersSection({
     });
   }
 
+  function handleExportOrders() {
+    downloadCsv(
+      'ownly-referred-orders.csv',
+      ['Date', 'Partner', 'Code used', 'Customer', 'Type', 'Net paid', 'Currency', 'Commission rate', 'Commission', 'Payout status'],
+      orders.map((order) => [
+        formatDate(order.created_at),
+        partners.find((p) => p.id === order.partner_id)?.username ?? order.partner_id,
+        partners.find((p) => p.id === order.partner_id)?.referral_code ?? '',
+        order.tenant_name ?? '',
+        orderTypeLabel(order.order_type),
+        (order.net_paid_amount_minor / 100).toFixed(2),
+        order.currency,
+        `${(order.commission_rate * 100).toFixed(0)}%`,
+        (order.commission_amount_minor / 100).toFixed(2),
+        order.payout_status,
+      ]),
+    );
+  }
+
+  function handleExportBatches() {
+    downloadCsv(
+      'ownly-partner-payout-batches.csv',
+      ['Partner', 'Period start', 'Period end', 'Total commission', 'Currency', 'Status', 'Paid at', 'Transfer reference'],
+      batches.map((batch) => [
+        batch.partner_username,
+        formatDate(batch.period_start),
+        formatDate(batch.period_end),
+        (batch.total_commission_minor / 100).toFixed(2),
+        batch.currency,
+        batch.status,
+        batch.paid_at ? formatDate(batch.paid_at) : '',
+        batch.transfer_reference ?? '',
+      ]),
+    );
+  }
+
   function handleConfirmBatch(batchId: string) {
     const draft = confirmDrafts[batchId];
     if (!draft?.reference) {
@@ -254,6 +306,7 @@ export function OwnerPartnersSection({
 
       <Card>
         <CardTitle>Partners ({partners.length})</CardTitle>
+        {partners.length > 0 && <p className="mt-1 text-sm text-ink-500">Click a partner for their full profile and customer insight.</p>}
         {partners.length === 0 && <p className="mt-3 text-sm text-ink-500">No approved partners yet.</p>}
         {partners.length > 0 && (
           <div className="mt-4 overflow-x-auto">
@@ -269,25 +322,19 @@ export function OwnerPartnersSection({
               </thead>
               <tbody className="divide-y divide-[rgb(var(--color-border))]">
                 {partners.map((p) => (
-                  <tr key={p.id}>
+                  <tr
+                    key={p.id}
+                    onClick={() => setSelectedPartnerId(p.id)}
+                    className="cursor-pointer hover:bg-ink-100/60"
+                  >
                     <td className="py-3 pe-4 text-ink-800">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedPartnerId(p.id)}
-                        className="focus-ring rounded text-start font-medium text-lagoon-700 underline-offset-2 hover:underline"
-                      >
+                      <span className="font-medium text-lagoon-700 underline-offset-2 hover:underline">
                         {p.display_name}
-                      </button>{' '}
+                      </span>{' '}
                       <span className="text-ink-400">@{p.username}</span>
                     </td>
-                    <td className="py-3 pe-4 font-mono text-ink-700">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedPartnerId(p.id)}
-                        className="focus-ring rounded underline-offset-2 hover:underline"
-                      >
-                        {p.referral_code}
-                      </button>
+                    <td className="py-3 pe-4 font-mono text-ink-700 underline-offset-2 hover:underline">
+                      {p.referral_code}
                     </td>
                     <td className="py-3 pe-4 text-ink-600">
                       <span className="text-xs uppercase tracking-wide text-ink-400">{p.payout_method}</span>
@@ -302,7 +349,10 @@ export function OwnerPartnersSection({
                         size="sm"
                         variant="secondary"
                         disabled={isPending}
-                        onClick={() => handleSetStatus(p.id, p.status === 'active' ? 'paused' : 'active')}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleSetStatus(p.id, p.status === 'active' ? 'paused' : 'active');
+                        }}
                       >
                         {p.status === 'active' ? 'Pause' : 'Reactivate'}
                       </Button>
@@ -316,7 +366,14 @@ export function OwnerPartnersSection({
       </Card>
 
       <Card>
-        <CardTitle>Referred orders ({orders.length})</CardTitle>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <CardTitle>Referred orders ({orders.length})</CardTitle>
+          {orders.length > 0 && (
+            <Button size="sm" variant="secondary" onClick={handleExportOrders}>
+              Export CSV
+            </Button>
+          )}
+        </div>
         <p className="mt-2 text-sm text-ink-500">
           Every order placed through a partner&apos;s referral code -- an actual paid subscription or Single
           Story purchase, not just a signup. A partner&apos;s own dashboard shows the same orders without the
@@ -413,7 +470,14 @@ export function OwnerPartnersSection({
       </Card>
 
       <Card>
-        <CardTitle>Payout batches ({batches.length})</CardTitle>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <CardTitle>Payout batches ({batches.length})</CardTitle>
+          {batches.length > 0 && (
+            <Button size="sm" variant="secondary" onClick={handleExportBatches}>
+              Export CSV
+            </Button>
+          )}
+        </div>
         {batches.length === 0 && <p className="mt-3 text-sm text-ink-500">No payout batches yet.</p>}
         <div className="mt-4 space-y-3">
           {batches.map((batch) => (

@@ -33,6 +33,7 @@ const SECTIONS: { key: string; itemIds: string[] }[] = [
       'qa_supabase_backups',
       'qa_ai_spend_cap',
       'qa_pnl_report',
+      'qa_dependency_audit',
       'qa_bilingual_smoke_test',
       'qa_announce_launch',
     ],

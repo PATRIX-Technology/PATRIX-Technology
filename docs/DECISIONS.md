@@ -8100,3 +8100,75 @@ This also means the existing demo partner account
 (`demo-partner@ownlystories.com`) will be asked to enroll MFA on its next
 `/partner` sign-in -- expected, not a regression; the task's safety rule
 only protected it from deletion, not from a new security requirement.
+
+## Self-caught regression: record_ai_spend's amount<=0 guard dropped, then restored
+
+While writing migration 0077 (the spend-cap fix above), I copy-pasted
+`record_ai_spend`'s body from its ORIGINAL definition in
+0005_spend_caps_audit.sql instead of its current, already-patched one in
+0029_lock_down_profiles_and_ai_spend.sql -- silently dropping the
+`if amount <= 0 then raise exception...` guard that 0029 added after a
+real security audit (without it, any caller of this SECURITY DEFINER
+function could record a negative spend and permanently defeat the AI
+spend cap -- "a live, immediately exploitable path to unlimited free/
+uncapped AI spend" per that migration's own comment).
+
+Caught by the existing regression test
+(`tests/integration/profiles-privilege-escalation.test.ts`, "rejects a
+non-positive amount even called as service_role") before this reached
+the user -- re-running the full suite after the spend-cap work surfaced
+the failure. Fixed by restoring the guard (and the `where id = ...`
+clauses on the two `global_spend_cap` updates, also present in 0029 but
+not in the original 0005 body) directly in migration 0077, then
+re-applying the corrected function to the live database immediately.
+Verified directly against real Postgres (not mocked): authenticated/anon
+still get `permission denied`, a negative amount now correctly raises
+`amount must be positive` again.
+
+Lesson for any future `create or replace function` on a function that's
+been patched since its original migration: diff against the function's
+CURRENT definition (grep every `create or replace function <name>`
+across all migrations and read the last one), never its original.
+
+## Dependency audit: critical Next.js RCE advisories, flagged not force-upgraded
+
+`npm audit` on production dependencies found 2 critical, 4 high-severity
+findings. Fixed immediately, no breaking changes: `cross-spawn` (command
+injection), `ws` (memory-exhaustion DoS), `source-map-js` (event-loop
+DoS) -- all resolved via `npm audit fix`, lockfile-only, `package.json`
+unchanged.
+
+Not fixed in this pass: the pinned `next@^14.2.35` line carries multiple
+**unauthenticated remote-code-execution** advisories (Image Optimization
+API, AVIF/SVG handling: GHSA-2xp9-vwfh-vxw4, GHSA-2464-fhr4-w9xw) plus
+SSRF and DoS findings, all reachable without login. The fix is
+`next@16.5.3` -- two major versions up, with real behavioral changes
+(App Router/Server Actions) since 14.x -- real enough regression risk
+that forcing it through in the same pass as the spend-cap/partner-MFA
+work would have been reckless, especially right after catching the
+`record_ai_spend` regression above from doing exactly that kind of rushed
+change. Added `qa_dependency_audit` to the Go-Live checklist (Final QA &
+Launch) instead, `status='pending'`, so it gets its own dedicated branch
+and full regression pass rather than being bundled in.
+
+`archiver`/`glob`/`minimatch`/`zip-stream` (moderate, print-order export
+zips) and `tinypool`/`node-tar` (dev-only, via vitest/@capacitor/assets,
+never shipped to production) were left alone -- lower severity, lower
+priority than the Next.js finding.
+
+## Pre-existing test-harness flakiness (not caused by this session's work)
+
+Running the full `vitest` suite in this environment intermittently
+crashes with `Connection terminated unexpectedly` / `FATAL: terminating
+connection due to administrator command` across several integration
+test files (confirmed on `tests/integration/profiles-privilege-
+escalation.test.ts` and `tests/integration/family-tenants.test.ts`).
+Verified via a throwaway git worktree at a commit before any of this
+session's changes (`c06f6a9`) that the exact same crash already happens
+there -- this is a pre-existing environment/connection-pooling
+limitation of the sandboxed container running many concurrent ephemeral
+Postgres databases, not a regression from this session. Every change in
+this session was independently verified either via its own targeted
+test file (all passing) or, for `record_ai_spend`, via a standalone
+script running the same assertions directly against real Postgres
+outside vitest.

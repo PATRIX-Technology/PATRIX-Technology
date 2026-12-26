@@ -57,6 +57,12 @@ begin
 end;
 $$;
 
+-- Preserves the amount<=0 guard migration 0029 added (record_ai_spend
+-- was SECURITY DEFINER but briefly callable by client roles, and a
+-- negative amount would have permanently defeated the spend cap by
+-- making the running total unreachable) -- this replace must never drop
+-- it again. grant/revoke are untouched by CREATE OR REPLACE FUNCTION
+-- with an unchanged signature, so 0029's service_role-only grant stands.
 create or replace function record_ai_spend(
   target_tenant_id uuid,
   target_story_id uuid,
@@ -70,6 +76,10 @@ security definer
 set search_path = public
 as $$
 begin
+  if amount <= 0 then
+    raise exception 'record_ai_spend: amount must be positive (got %)', amount;
+  end if;
+
   perform reset_spend_period_if_needed();
 
   insert into ai_spend_ledger (tenant_id, story_id, page_id, provider, amount_usd)
@@ -86,10 +96,11 @@ begin
   where tenant_id = target_tenant_id and current_period_spend_usd >= monthly_cap_usd;
 
   update global_spend_cap
-  set current_period_spend_usd = current_period_spend_usd + amount, updated_at = now();
+  set current_period_spend_usd = current_period_spend_usd + amount, updated_at = now()
+  where id = '00000000-0000-0000-0000-000000000001';
 
   update global_spend_cap
   set kill_switch = true
-  where current_period_spend_usd >= monthly_cap_usd;
+  where id = '00000000-0000-0000-0000-000000000001' and current_period_spend_usd >= monthly_cap_usd;
 end;
 $$;

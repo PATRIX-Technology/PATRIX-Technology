@@ -23,6 +23,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/Input';
 import { useToast } from '@/components/ui/Toast';
+import { Modal } from '@/components/ui/Modal';
 
 function formatMoney(minor: number, currency: string) {
   return `${currency} ${(minor / 100).toFixed(2)}`;
@@ -49,6 +50,23 @@ function payoutDetailsSummary(p: PartnerRow): string {
     return parts.length > 0 ? parts.join(' · ') : 'No bank details on file yet';
   }
   return d.email ? d.email : 'No account on file yet';
+}
+
+/** Plain-HTML horizontal magnitude bar -- one accent hue, length encodes
+ * the value, the label/count are always shown as text so identity/value
+ * never depend on color alone. Counts are currency-agnostic by design,
+ * so this never needs to compare amounts across currencies. */
+function MagnitudeBar({ label, count, max }: { label: string; count: number; max: number }) {
+  const widthPercent = max > 0 ? Math.max((count / max) * 100, count > 0 ? 4 : 0) : 0;
+  return (
+    <div className="flex items-center gap-3">
+      <span className="w-32 shrink-0 text-sm text-ink-600">{label}</span>
+      <div className="h-5 flex-1 overflow-hidden rounded-full bg-ink-100">
+        <div className="h-full rounded-full bg-lagoon-600" style={{ width: `${widthPercent}%` }} />
+      </div>
+      <span className="w-8 shrink-0 text-end text-sm font-medium text-ink-800">{count}</span>
+    </div>
+  );
 }
 
 function orderTypeLabel(type: PartnerOrderAdminDetailRow['order_type']) {
@@ -84,6 +102,8 @@ export function OwnerPartnersSection({
   const [confirmDrafts, setConfirmDrafts] = useState<Record<string, { reference: string; fee: string }>>({});
   const [isPending, startTransition] = useTransition();
   const showToast = useToast();
+  const [selectedPartnerId, setSelectedPartnerId] = useState<string | null>(null);
+  const selectedPartner = partners.find((p) => p.id === selectedPartnerId) ?? null;
 
   async function refreshAll() {
     const [apps, parts, summary, allOrders, allBatches] = await Promise.all([
@@ -251,9 +271,24 @@ export function OwnerPartnersSection({
                 {partners.map((p) => (
                   <tr key={p.id}>
                     <td className="py-3 pe-4 text-ink-800">
-                      {p.display_name} <span className="text-ink-400">@{p.username}</span>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedPartnerId(p.id)}
+                        className="focus-ring rounded text-start font-medium text-lagoon-700 underline-offset-2 hover:underline"
+                      >
+                        {p.display_name}
+                      </button>{' '}
+                      <span className="text-ink-400">@{p.username}</span>
                     </td>
-                    <td className="py-3 pe-4 font-mono text-ink-700">{p.referral_code}</td>
+                    <td className="py-3 pe-4 font-mono text-ink-700">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedPartnerId(p.id)}
+                        className="focus-ring rounded underline-offset-2 hover:underline"
+                      >
+                        {p.referral_code}
+                      </button>
+                    </td>
                     <td className="py-3 pe-4 text-ink-600">
                       <span className="text-xs uppercase tracking-wide text-ink-400">{p.payout_method}</span>
                       <br />
@@ -429,6 +464,107 @@ export function OwnerPartnersSection({
           ))}
         </div>
       </Card>
+
+      {selectedPartner && (() => {
+        const partnerOrders = orders.filter((o) => o.partner_id === selectedPartner.id);
+        const distinctCustomers = new Set(partnerOrders.map((o) => o.tenant_id).filter(Boolean)).size;
+        const commissionByCurrency = partnerOrders.reduce<Record<string, number>>((acc, o) => {
+          acc[o.currency] = (acc[o.currency] ?? 0) + o.commission_amount_minor;
+          return acc;
+        }, {});
+        const countsByType = partnerOrders.reduce<Record<PartnerOrderAdminDetailRow['order_type'], number>>(
+          (acc, o) => {
+            acc[o.order_type] = (acc[o.order_type] ?? 0) + 1;
+            return acc;
+          },
+          { subscription_new: 0, subscription_renewal: 0, single_story: 0 },
+        );
+        const countsByPayoutStatus = partnerOrders.reduce<Record<PartnerOrderAdminDetailRow['payout_status'], number>>(
+          (acc, o) => {
+            acc[o.payout_status] = (acc[o.payout_status] ?? 0) + 1;
+            return acc;
+          },
+          { unbatched: 0, batched: 0, paid: 0 },
+        );
+        const maxTypeCount = Math.max(...Object.values(countsByType), 1);
+        const maxStatusCount = Math.max(...Object.values(countsByPayoutStatus), 1);
+
+        return (
+          <Modal
+            open
+            onClose={() => setSelectedPartnerId(null)}
+            title={selectedPartner.display_name}
+            maxWidthClassName="max-w-2xl"
+          >
+            <div className="space-y-6">
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-lg text-lagoon-700">{selectedPartner.referral_code}</span>
+                  <Badge tone={selectedPartner.status === 'active' ? 'success' : 'warning'}>
+                    {selectedPartner.status}
+                  </Badge>
+                </div>
+                <p className="mt-1 text-sm text-ink-500">
+                  @{selectedPartner.username} · Approved {formatDate(selectedPartner.approved_at)}
+                </p>
+              </div>
+
+              <div>
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-500">Payout details</h3>
+                <p className="mt-1 text-sm text-ink-700">
+                  <span className="uppercase text-ink-400">{selectedPartner.payout_method}</span> —{' '}
+                  {payoutDetailsSummary(selectedPartner)}
+                </p>
+              </div>
+
+              <div>
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-500">Customers at a glance</h3>
+                <div className="mt-2 flex flex-wrap gap-3">
+                  <div className="rounded-lg bg-ink-100 px-4 py-2">
+                    <p className="text-2xl font-semibold text-ink-900">{distinctCustomers}</p>
+                    <p className="text-xs text-ink-500">Customers referred</p>
+                  </div>
+                  <div className="rounded-lg bg-ink-100 px-4 py-2">
+                    <p className="text-2xl font-semibold text-ink-900">{partnerOrders.length}</p>
+                    <p className="text-xs text-ink-500">Total orders</p>
+                  </div>
+                  {Object.entries(commissionByCurrency).map(([currency, minor]) => (
+                    <div key={currency} className="rounded-lg bg-ink-100 px-4 py-2">
+                      <p className="text-2xl font-semibold text-ink-900">{formatMoney(minor, currency)}</p>
+                      <p className="text-xs text-ink-500">Lifetime commission ({currency})</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {partnerOrders.length > 0 && (
+                <>
+                  <div>
+                    <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-500">Orders by type</h3>
+                    <div className="mt-2 space-y-2">
+                      <MagnitudeBar label={orderTypeLabel('subscription_new')} count={countsByType.subscription_new} max={maxTypeCount} />
+                      <MagnitudeBar label={orderTypeLabel('subscription_renewal')} count={countsByType.subscription_renewal} max={maxTypeCount} />
+                      <MagnitudeBar label={orderTypeLabel('single_story')} count={countsByType.single_story} max={maxTypeCount} />
+                    </div>
+                  </div>
+
+                  <div>
+                    <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-500">Orders by payout status</h3>
+                    <div className="mt-2 space-y-2">
+                      <MagnitudeBar label="Unbatched" count={countsByPayoutStatus.unbatched} max={maxStatusCount} />
+                      <MagnitudeBar label="Batched" count={countsByPayoutStatus.batched} max={maxStatusCount} />
+                      <MagnitudeBar label="Paid" count={countsByPayoutStatus.paid} max={maxStatusCount} />
+                    </div>
+                  </div>
+                </>
+              )}
+              {partnerOrders.length === 0 && (
+                <p className="text-sm text-ink-500">No referred orders yet.</p>
+              )}
+            </div>
+          </Modal>
+        );
+      })()}
     </div>
   );
 }

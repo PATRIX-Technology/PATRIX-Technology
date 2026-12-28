@@ -96,7 +96,6 @@ export default async function DashboardOverviewPage(props: {
       <h1 className="font-display text-2xl text-ink-900">
         {t('welcome')}, {firstName}
       </h1>
-      {!context.partnerCode && <PartnerCodePrompt locale={params.locale} />}
       <Link href={`/${params.locale}/dashboard/children`}>
         <Button size="lg">{t('addChildCta')}</Button>
       </Link>

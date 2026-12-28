@@ -8572,3 +8572,18 @@ is untouched and still starts `trialing` automatically):
     if needed, manually revert a tenant to it -- activating a tenant is
     just picking `trialing` or `active` (+ a plan) from the same
     dropdown that already existed, no new UI needed there.
+
+## Partner/referral code prompt is family-only on the dashboard
+
+`PartnerCodePrompt` (the post-login "got a referral code?" nudge on the
+dashboard home tab) was rendering for both tenant types, but the 10%
+discount it unlocks (`PARTNER_CODE_DISCOUNT_PERCENT`, see
+`src/lib/domain/partner-code.ts`) was already documented and built as
+family-only pricing: the nursery branch of `SamplesAndPlans` never even
+received a `partnerCode` prop, so a nursery owner entering a code there
+saved it to their profile for no visible effect -- a dead, confusing UI
+element. Removed the prompt from the nursery branch of
+`dashboard/page.tsx`; the family branch is unchanged. No server-side
+change needed -- `submitPartnerCodeAction`/`set_partner_code` were
+already harmless no-ops for nursery pricing, this was purely a
+misleading-UI fix, not a security gap.

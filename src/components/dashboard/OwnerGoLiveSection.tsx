@@ -54,6 +54,16 @@ const SECTIONS: { key: string; itemIds: string[] }[] = [
       'qa_announce_launch',
     ],
   },
+  {
+    key: 'post_incorporation',
+    itemIds: [
+      'post_incorp_license_number_placement',
+      'post_incorp_last_updated_refresh',
+      'post_incorp_wio_payout_invoice_alignment',
+      'post_incorp_attribution_stacking_clawback_verification',
+    ],
+  },
+  { key: 'security_post_launch', itemIds: ['security_rotate_exposed_api_keys'] },
 ];
 
 const STATUS_BADGE_TONE: Record<GoLiveChecklistStatus, 'success' | 'neutral' | 'danger'> = {

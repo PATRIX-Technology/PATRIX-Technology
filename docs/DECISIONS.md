@@ -8413,3 +8413,37 @@ green "Sign in" button, so returning partners and prospective ones each
 have an obvious, unambiguous next step. `AuthDivider` already existed
 (built for a phone-auth variant, currently unused elsewhere) and needed
 no changes to reuse here.
+
+## Go-Live Checklist: Post-Incorporation + Security/Post-Launch sections
+
+Added two new sections to the Owner Portal's Go-Live Checklist
+(`/owner/go-live`), following the exact same pattern as every existing
+section (a `go_live_checklist_items` row per item, title/why/what copy
+in `src/messages/*.json`, rendered by `OwnerGoLiveSection.tsx`'s static
+`SECTIONS` array):
+
+- **"Go-Live Checklist (Post-Incorporation)"** -- four items that only
+  make sense once a real trade license exists: filling in the Partner
+  Terms' deliberately-blank license-number placeholder (Terms + footer),
+  refreshing the Terms' "Last updated" date, confirming Wio Bank payout/
+  invoice behavior actually matches what the Terms promise, and
+  re-verifying attribution/discount-stacking/clawback logic against the
+  live code at go-live time (since code can drift from what was true when
+  the Partner Terms were drafted).
+- **"Security / Post-Launch"** -- one item, "Rotate exposed API keys",
+  prioritizing the Stripe Live secret key and the Supabase service_role
+  key once live payments begin, with the rest of the keys in
+  `docs/NEEDS_FROM_ME.md` to follow.
+
+Migration `0086_go_live_checklist_post_incorporation_security.sql` seeds
+both sections' rows as `pending` (same seeding convention as 0075/0081).
+
+Also organized a `Ownly/back up & after go live` Google Drive folder as
+a durable backup of key launch documentation (Partner Terms as currently
+published, fresh partner-outreach templates, a mirror of this checklist,
+and a `pg_dump`-based Supabase backup script that takes its connection
+string from an env var at run time, never hardcoded), plus a README
+noting the backup date and mirroring the same API-key-rotation reminder.
+The Drive checklist mirror and the Owner Portal checklist are kept
+in sync as of the same change; re-sync the Drive copy whenever the
+Owner Portal checklist changes materially.

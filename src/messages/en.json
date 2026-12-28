@@ -652,7 +652,9 @@
       "stripe_cutover": "Stripe Production Cutover",
       "data_cleanup": "Data Cleanup (Before Public Launch)",
       "email_domain": "Email, Domain & Support Verification",
-      "final_qa": "Final QA & Launch"
+      "final_qa": "Final QA & Launch",
+      "post_incorporation": "Go-Live Checklist (Post-Incorporation)",
+      "security_post_launch": "Security / Post-Launch"
     },
     "status": {
       "pending": "Pending",
@@ -779,6 +781,31 @@
         "title": "Announce launch (nurseries + organic social channels)",
         "why": "Everything above is infrastructure — this is the step that actually turns it into a real launch.",
         "what": "Once every item above is done, announce to the nursery pilot list and post across the organic social channels (TikTok, Instagram)."
+      },
+      "post_incorp_license_number_placement": {
+        "title": "Add the final legal entity name, license number, and licensing emirate to Terms & footer",
+        "why": "The Partner Terms' Governing Law section and the site footer currently say registration is in progress and deliberately avoid inventing a license number — once SHAMS (or wherever registration lands) actually issues one, leaving the placeholder in place would make the published Terms factually wrong.",
+        "what": "Replace the \"registration in progress\" placeholder in the Partner Terms' Governing Law & Disputes section and the site footer with the real entity name, trade license number, and licensing emirate/authority."
+      },
+      "post_incorp_last_updated_refresh": {
+        "title": "Refresh the Partner Terms' \"Last updated\" date",
+        "why": "The Terms page currently shows the drafting date, not a real publish date — leaving it stale after the license-number update (or any other copy change) misleads a partner about what version they're agreeing to.",
+        "what": "Update partnerTerms.lastUpdated in src/messages/{en,ar}.json to the actual date this copy goes live, and again any time its substance changes materially."
+      },
+      "post_incorp_wio_payout_invoice_alignment": {
+        "title": "Confirm Wio Bank payout operations and any tax-invoice requirement are actually wired up",
+        "why": "The Partner Terms promise payouts via SWIFT/IBAN through Wio Bank and may require a tax ID/invoice before release — a promise in the Terms isn't the same as the payout flow actually enforcing or supporting it.",
+        "what": "Confirm the Wio Bank account used for partner payouts is live and operational, and if a tax-ID/invoice-on-file requirement is adopted, confirm the payout-confirmation action actually gates on it before the first real payout."
+      },
+      "post_incorp_attribution_stacking_clawback_verification": {
+        "title": "Re-verify attribution window, discount stacking, and clawback tracking against the live code",
+        "why": "The Partner Terms describe a 30-day attribution window, last-click override, no-stacking rule, and clawback-on-refund behavior — some of these were confirmed already built at drafting time, others were flagged as policy-only; code can drift between drafting and go-live.",
+        "what": "Re-check attribution-window enforcement, the discount-stacking exclusion, and clawback-on-refund logic against the code as it stands at go-live, and update the Terms or the code so they match before announcing launch."
+      },
+      "security_rotate_exposed_api_keys": {
+        "title": "Rotate exposed API keys",
+        "why": "Any API key pasted into chat, a shared doc, or a non-production env file during development should be treated as potentially exposed — rotating before real money and real user data flow through the system closes that window. The Stripe Live secret key and the Supabase service_role key are the highest-value targets: the Stripe key can move real funds once Live mode is on, and the service_role key bypasses every RLS policy in the database.",
+        "what": "Once live payments begin, rotate the Stripe Live secret key and the Supabase service_role key first, then work through every other key in docs/NEEDS_FROM_ME.md's env var list. Update the rotated values in Vercel Production env vars immediately after rotating so nothing silently breaks."
       }
     }
   },

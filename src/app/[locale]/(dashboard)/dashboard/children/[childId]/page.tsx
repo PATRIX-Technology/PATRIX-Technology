@@ -214,21 +214,37 @@ export default async function ChildDetailPage(props: {
         </Card>
       )}
 
-      {photoUploadAvailable && (
+      {/* Previously this whole card just disappeared whenever a nursery
+          hadn't opted in or this child's parent hadn't granted photo
+          consent yet, with zero explanation -- indistinguishable from
+          the feature not existing at all. See docs/DECISIONS.md "Clean
+          reference-photo unavailable states, not a silently missing
+          card". Family tenants always hit the first branch, since
+          photoOptionAvailable is unconditionally true for them whenever
+          the deployment-level flags are on. */}
+      {flags.photoPersonalization && flags.photoPersonalizationLegalReviewComplete && (
         <Card>
           <CardTitle>{t('children.referencePhotoTitle')}</CardTitle>
-          <p className="mt-2 text-sm text-ink-600">
-            {t('children.referencePhotoBody', { childName: child.first_name })}
-          </p>
-          <div className="mt-4">
-            <PhotoUpload
-              locale={params.locale}
-              childId={child.id}
-              hasPhoto={Boolean(child.photo_asset_path)}
-              photoUrl={photoUrl}
-              requireFamilyConsentCheckbox={context.tenantType === 'family' && !hasPhotoConsent}
-            />
-          </div>
+          {photoUploadAvailable ? (
+            <>
+              <p className="mt-2 text-sm text-ink-600">
+                {t('children.referencePhotoBody', { childName: child.first_name })}
+              </p>
+              <div className="mt-4">
+                <PhotoUpload
+                  locale={params.locale}
+                  childId={child.id}
+                  hasPhoto={Boolean(child.photo_asset_path)}
+                  photoUrl={photoUrl}
+                  requireFamilyConsentCheckbox={context.tenantType === 'family' && !hasPhotoConsent}
+                />
+              </div>
+            </>
+          ) : !tenant?.photo_personalization_opt_in ? (
+            <p className="mt-2 text-sm text-ink-600">{t('children.referencePhotoNeedsOrgOptIn')}</p>
+          ) : (
+            <p className="mt-2 text-sm text-ink-600">{t('children.referencePhotoNeedsConsent')}</p>
+          )}
         </Card>
       )}
 

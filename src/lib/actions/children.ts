@@ -403,9 +403,11 @@ export async function uploadChildPhotoAction(locale: string, formData: FormData)
 
   const childId = String(formData.get('childId') ?? '');
   const file = formData.get('photo');
-  if (!childId || !(file instanceof File)) return { error: 'No photo provided.' };
+  if (!childId || !(file instanceof File)) return { error: 'Choose a photo file first.' };
   if (file.size > MAX_PHOTO_BYTES) {
-    return { error: 'Photo must be smaller than 8MB.' };
+    return {
+      error: 'That photo is too large (max 8MB). Try a smaller image, or export/compress it first.',
+    };
   }
 
   // file.type is just whatever the client claimed in the multipart
@@ -416,7 +418,9 @@ export async function uploadChildPhotoAction(locale: string, formData: FormData)
   const bytes = new Uint8Array(await file.arrayBuffer());
   const sniffedType = sniffImageMimeType(bytes);
   if (!sniffedType) {
-    return { error: 'Please upload a JPEG, PNG, or WEBP image.' };
+    return {
+      error: "That file isn't a JPEG, PNG, or WEBP image — most phone photos and screenshots already use one of these formats, so try a different file.",
+    };
   }
 
   // childId is raw form input — verify it's actually this tenant's own
@@ -437,7 +441,10 @@ export async function uploadChildPhotoAction(locale: string, formData: FormData)
   const { data: hasConsent, error: consentError } = await supabase.rpc('has_granted_photo_consent', {
     target_child_id: childId,
   });
-  if (consentError) return { error: consentError.message };
+  if (consentError) {
+    console.error('uploadChildPhotoAction: has_granted_photo_consent failed', consentError);
+    return { error: "Couldn't check photo consent for this child — try again in a moment." };
+  }
 
   if (context.tenantType === 'family') {
     // A family tenant has no separate parent to ask — the account owner
@@ -450,7 +457,7 @@ export async function uploadChildPhotoAction(locale: string, formData: FormData)
     // checkbox at upload time".
     if (!hasConsent) {
       if (formData.get('familyPhotoConsent') !== 'on') {
-        return { error: 'Please check the consent box to upload a photo.' };
+        return { error: 'Check the consent box above, then try uploading again.' };
       }
       const { tokenHash } = generateConsentToken();
       const { error: grantError } = await supabase.from('consent_requests').insert({
@@ -462,7 +469,10 @@ export async function uploadChildPhotoAction(locale: string, formData: FormData)
         requested_by: context.userId,
         responded_at: new Date().toISOString(),
       });
-      if (grantError) return { error: grantError.message };
+      if (grantError) {
+        console.error('uploadChildPhotoAction: consent_requests insert failed', grantError);
+        return { error: "Couldn't save your consent — try again in a moment." };
+      }
     }
   } else {
     const { data: tenant } = await supabase
@@ -471,12 +481,13 @@ export async function uploadChildPhotoAction(locale: string, formData: FormData)
       .eq('id', context.tenantId)
       .maybeSingle();
     if (!tenant?.photo_personalization_opt_in) {
-      return { error: 'This organisation has not opted in to photo personalisation — see Settings.' };
+      return {
+        error: 'This organisation has not turned on photo personalisation yet — ask the owner to enable it in Settings.',
+      };
     }
     if (!hasConsent) {
       return {
-        error:
-          "This child's parent has not granted consent for photo use yet — request photo consent first.",
+        error: "This child's parent hasn't granted photo consent yet — request it from this child's page first.",
       };
     }
   }
@@ -488,13 +499,19 @@ export async function uploadChildPhotoAction(locale: string, formData: FormData)
   const { error: uploadError } = await serviceClient.storage
     .from(STORY_ASSETS_BUCKET)
     .upload(assetPath, bytes, { contentType: sniffedType, upsert: true });
-  if (uploadError) return { error: uploadError.message };
+  if (uploadError) {
+    console.error('uploadChildPhotoAction: storage upload failed', uploadError);
+    return { error: "Couldn't upload that photo — try again in a moment." };
+  }
 
   const { error: updateError } = await supabase
     .from('children')
     .update({ photo_asset_path: assetPath })
     .eq('id', childId);
-  if (updateError) return { error: updateError.message };
+  if (updateError) {
+    console.error('uploadChildPhotoAction: children update failed', updateError);
+    return { error: "The photo uploaded, but saving it to this child's profile failed — try again." };
+  }
 
   await serviceClient.from('audit_logs').insert({
     tenant_id: context.tenantId,

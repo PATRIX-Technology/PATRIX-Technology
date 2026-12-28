@@ -257,7 +257,11 @@
       "removeLogo": "Remove logo",
       "privacyTitle": "Privacy",
       "privacyBody": "Every child's data is kept private to your own account, stored securely, and never shared with other families or organisations. Photos and images are only ever accessible through short-lived, private links.",
-      "privacyFullPolicyLink": "Read our full Privacy Policy"
+      "privacyFullPolicyLink": "Read our full Privacy Policy",
+      "photoPersonalizationTitle": "Photo personalisation",
+      "photoPersonalizationBody": "When turned on, parents can be asked for consent to upload a reference photo of their child, which Google Gemini (our AI illustration provider) uses so the illustrated character looks more like them. Off by default — each child still needs their own parent's photo consent separately, even once this is on.",
+      "photoPersonalizationCheckboxLabel": "Allow photo-based personalisation for this organisation",
+      "photoPersonalizationSave": "Save"
     },
     "security": {
       "title": "Security",
@@ -353,6 +357,8 @@
     "familyConsentBody": "As this child's parent or guardian, your consent to create and read their storybooks was recorded automatically when you added them to your family account. Uploading a reference photo is separate and needs a one-time confirmation, shown below, since the photo is shared with our AI illustration provider.",
     "referencePhotoTitle": "Reference photo",
     "referencePhotoBody": "Upload a clear photo of {childName} so their illustrated character looks like them across every page. Only used for image generation — never shown to other families.",
+    "referencePhotoNeedsOrgOptIn": "Photo personalisation isn't turned on for your organisation yet. Ask an owner to enable it from Settings → Photo Personalisation, then this card will let you upload a reference photo.",
+    "referencePhotoNeedsConsent": "This child's parent hasn't granted consent for photo use yet. Request photo consent above — once they approve it, a reference photo can be uploaded here.",
     "photoUpload": {
       "familyConsentText": "I am this child's parent or legal guardian, and I consent to Ownly and its AI illustration provider (Google Gemini) using this photo solely to personalise this child's storybook illustrations. I understand the photo may be processed on Google's servers outside the UAE under this consent, and I can withdraw it at any time to have the photo deleted immediately.",
       "referencePhotoAlt": "Reference photo",

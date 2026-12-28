@@ -9,6 +9,8 @@ import { Badge } from '@/components/ui/Badge';
 import { SettingsForm } from '@/components/dashboard/SettingsForm';
 import { LogoUpload } from '@/components/dashboard/LogoUpload';
 import { ChangePasswordForm } from '@/components/dashboard/ChangePasswordForm';
+import { PhotoPersonalizationToggle } from '@/components/dashboard/PhotoPersonalizationToggle';
+import { flags } from '@/lib/flags';
 
 export default async function SettingsPage(props: { params: Promise<{ locale: string }> }) {
   const params = await props.params;
@@ -63,6 +65,20 @@ export default async function SettingsPage(props: { params: Promise<{ locale: st
           )}
         </div>
       </Card>
+      {context.tenantType === 'nursery' &&
+        flags.photoPersonalization &&
+        flags.photoPersonalizationLegalReviewComplete && (
+          <Card>
+            <CardTitle>{t('photoPersonalizationTitle')}</CardTitle>
+            <p className="mt-2 max-w-xl text-sm text-ink-600">{t('photoPersonalizationBody')}</p>
+            <div className="mt-4">
+              <PhotoPersonalizationToggle
+                locale={params.locale}
+                optedIn={Boolean(tenant.photo_personalization_opt_in)}
+              />
+            </div>
+          </Card>
+        )}
       <Card>
         <CardTitle>{tSecurity('title')}</CardTitle>
         <div className="mt-4 flex flex-col gap-6">

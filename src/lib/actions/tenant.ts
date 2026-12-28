@@ -7,6 +7,7 @@ import { getCurrentTenantContext } from '@/lib/domain/session';
 import { generateStaffInviteToken, buildStaffInviteUrl } from '@/lib/domain/staff-invites';
 import { sniffImageMimeType } from '@/lib/domain/children';
 import { STORY_ASSETS_BUCKET } from '@/lib/domain/storage';
+import { flags } from '@/lib/flags';
 import type { ActionResult } from './auth';
 
 export async function updateTenantBrandingAction(locale: string, formData: FormData): Promise<ActionResult> {
@@ -40,6 +41,37 @@ export async function updateTenantBrandingAction(locale: string, formData: FormD
 
   const { error } = await supabase.from('tenants').update(update).eq('id', context.tenantId);
   if (error) return { error: error.message };
+
+  revalidatePath(`/${locale}/dashboard/settings`);
+  return {};
+}
+
+/**
+ * Owner-only per-tenant opt-in into photo-based story personalisation
+ * (condition 1 of 5 from the product brief -- see
+ * supabase/migrations/0010_photo_personalization.sql). Nursery-only: a
+ * family tenant has no separate opt-in toggle, since the account owner
+ * IS the child's parent/guardian (see docs/DECISIONS.md "Family photo
+ * consent: a single checkbox at upload time"). This column existed and
+ * was read everywhere, but had no actual UI to set it anywhere in the
+ * app -- see docs/DECISIONS.md "Clean reference-photo unavailable
+ * states, not a silently missing card".
+ */
+export async function setPhotoPersonalizationOptInAction(locale: string, optedIn: boolean): Promise<ActionResult> {
+  if (!flags.photoPersonalization || !flags.photoPersonalizationLegalReviewComplete) {
+    return { error: 'Photo personalisation is not enabled on this deployment.' };
+  }
+  const supabase = await createSupabaseServerClient();
+  const context = await getCurrentTenantContext(supabase);
+  if (!context) return { error: 'Not signed in.' };
+  if (context.tenantType !== 'nursery') return { error: 'This setting applies to nursery accounts only.' };
+  if (context.role !== 'nursery_owner') return { error: 'Only the owner can change this setting.' };
+
+  const { error } = await supabase
+    .from('tenants')
+    .update({ photo_personalization_opt_in: optedIn })
+    .eq('id', context.tenantId);
+  if (error) return { error: "Couldn't save that — try again." };
 
   revalidatePath(`/${locale}/dashboard/settings`);
   return {};

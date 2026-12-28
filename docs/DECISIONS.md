@@ -8587,3 +8587,47 @@ element. Removed the prompt from the nursery branch of
 change needed -- `submitPartnerCodeAction`/`set_partner_code` were
 already harmless no-ops for nursery pricing, this was purely a
 misleading-UI fix, not a security gap.
+
+## Clean reference-photo unavailable states, not a silently missing card
+
+A nursery owner reported they couldn't upload a child's reference photo
+at all, with no error shown. Root cause: the child detail page
+(`src/app/[locale]/(dashboard)/dashboard/children/[childId]/page.tsx`)
+only ever rendered the whole "Reference photo" card when
+`photoUploadAvailable` was true -- if a nursery hadn't opted in
+(`tenants.photo_personalization_opt_in`), or had opted in but this
+child's parent hadn't granted photo consent yet, the card just didn't
+render, with no explanation. Indistinguishable from the feature not
+existing.
+
+Worse: `photo_personalization_opt_in` existed since migration 0010
+("Settable only by the nursery/family owner via the settings page," per
+that migration's own comment) but had no UI anywhere to actually set it
+-- not in Settings, not in the Owner Portal. The column was write-only
+from a developer running SQL directly. So even a nursery owner who
+understood the error had no way to self-serve a fix.
+
+Fixed both halves:
+- The child detail page now always renders the card (whenever the
+  deployment-level flags are on) and shows one of three states: the
+  normal upload form (`photoUploadAvailable`), "ask an owner to turn
+  this on in Settings" (org hasn't opted in), or "request photo consent
+  above first" (opted in, but this child's consent isn't granted yet) --
+  see the new `children.referencePhotoNeedsOrgOptIn` /
+  `referencePhotoNeedsConsent` message keys.
+- Added the actual missing Settings toggle: `setPhotoPersonalizationOptInAction`
+  (`src/lib/actions/tenant.ts`, nursery-owner-only, same pattern as
+  `updateTenantBrandingAction`) and a `PhotoPersonalizationToggle` client
+  component, wired into a new nursery-only Card on the Settings page
+  (gated on both `flags.photoPersonalization` and
+  `flags.photoPersonalizationLegalReviewComplete`, matching every other
+  photo-personalisation gate in the app).
+- `uploadChildPhotoAction` (`src/lib/actions/children.ts`) previously
+  returned four raw Supabase/Storage error messages straight to the user
+  (`consentError.message`, `grantError.message`, `uploadError.message`,
+  `updateError.message`). These are now generic, friendly strings, with
+  the real error still logged server-side via `console.error` for
+  diagnosability. The remaining, already-reachable error messages (file
+  too large, wrong format, missing family checkbox, nursery not opted
+  in, parent consent not granted) were reworded with a concrete next
+  step rather than just stating the problem.

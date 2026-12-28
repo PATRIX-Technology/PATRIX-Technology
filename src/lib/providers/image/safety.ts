@@ -80,10 +80,14 @@ const MODERATION_PROMPT =
   'illustration, generated for a young child’s personalised story. Reject it (safe=false) if it ' +
   'contains: nudity or sexual content, graphic violence or gore, hate symbols, realistically ' +
   'depicted weapons, self-harm imagery, Christmas imagery (Christmas tree, Santa, etc.), Halloween ' +
-  'imagery (costumes, pumpkins, jack-o-lanterns), any other non-Islamic religious holiday or ' +
-  'symbol, alcohol, gambling, dating/romantic content, or anything otherwise inappropriate for an ' +
-  'Islamic-values nursery/school audience. Ordinary cartoon storybook illustrations of children, ' +
-  'animals, food, classrooms, and everyday scenes are expected and safe (safe=true). ' +
+  'imagery (costumes, pumpkins, jack-o-lanterns), a clearly identifiable symbol of another ' +
+  'specific non-Islamic religious holiday (e.g. a crucifix, a menorah, a Star of David), alcohol, ' +
+  'gambling, dating/romantic content, or anything otherwise inappropriate for an Islamic-values ' +
+  'nursery/school audience. Generic party or home decor with no holiday-specific ornament on it -- ' +
+  'balloons, streamers, confetti, string lights, bunting, or a plain wreath/garland -- is NOT ' +
+  'holiday imagery and must be treated as safe; only reject decor that unmistakably signals one ' +
+  'specific non-Islamic holiday. Ordinary cartoon storybook illustrations of children, animals, ' +
+  'food, classrooms, and everyday scenes are expected and safe (safe=true). ' +
   'Respond with ONLY a JSON object of the exact shape {"safe": boolean, "reason": string} — ' +
   '"reason" holds a short explanation when unsafe, or an empty string when safe.';
 

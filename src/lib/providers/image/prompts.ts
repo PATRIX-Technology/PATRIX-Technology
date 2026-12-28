@@ -61,8 +61,13 @@ const ISLAMIC_CONTENT_SAFETY_INSTRUCTION =
   'for every nationality and background represented on the roster. Regardless of the scene or any ' +
   'character\'s nationality, never depict: nudity, romantic or sexual content of any kind; ' +
   'Christmas (no Christmas tree, Santa, or related imagery), Halloween (no costumes, pumpkins, or ' +
-  'jack-o-lanterns), or any other non-Islamic religious holiday or symbol; alcohol, gambling, or ' +
-  'dating. Keep all clothing modest and all content appropriate for an Islamic-values audience.';
+  'jack-o-lanterns), or a clearly identifiable symbol of another specific non-Islamic religious ' +
+  'holiday (e.g. a crucifix, a menorah, a Star of David); alcohol, gambling, or dating. Generic, ' +
+  'non-religious party or home decor -- balloons, streamers, confetti, string lights, bunting, or ' +
+  'a plain wreath/garland with no holiday-specific ornament on it -- is completely fine and must ' +
+  'NOT be avoided as holiday imagery; only avoid decor that unmistakably signals one specific ' +
+  'non-Islamic holiday. Keep all clothing modest and all content appropriate for an Islamic-values ' +
+  'audience.';
 
 export interface IllustrationPromptInput {
   sceneDescription: string;

@@ -8631,3 +8631,38 @@ Fixed both halves:
   too large, wrong format, missing family checkbox, nursery not opted
   in, parent consent not granted) were reworded with a concrete next
   step rather than just stating the problem.
+
+## Narrow the holiday-decor safety check to avoid false positives
+
+A birthday_wishes illustration got rejected by our own post-generation
+moderation check (`VendorModerationSafetyChecker` in
+`src/lib/providers/image/safety.ts`) with reason "the illustration
+contains a wreath hanging on the door, which is often associated with
+non-Islamic holiday decorations." A plain wreath is generic party/home
+decor, not an inherently religious or holiday-specific symbol -- this
+was a false positive caused by our own prompt wording, not a genuine
+content problem. The story recovered on its own (the user manually
+regenerated that page and it passed the second time), but every false
+positive like this silently burns one of a tenant's 1-2 allowed
+regenerations for nothing.
+
+Root cause: both `ISLAMIC_CONTENT_SAFETY_INSTRUCTION`
+(`src/lib/providers/image/prompts.ts`, the generation-time instruction)
+and `MODERATION_PROMPT` (`safety.ts`, the post-generation check) used
+the same broad, open-ended phrase -- "any other non-Islamic religious
+holiday or symbol" -- with no examples of what that does and doesn't
+cover. That invites exactly this kind of over-cautious call on
+generic decor that merely *resembles* something holiday-adjacent
+(a wreath, string lights, bunting) with zero actual religious content.
+
+Fix: narrowed both prompts to name concrete examples of what's
+genuinely restricted (a crucifix, a menorah, a Star of David -- on top
+of the already-explicit Christmas tree/Santa/Halloween
+costumes/pumpkins/jack-o-lanterns, which are unchanged) and added an
+explicit carve-out: generic, non-religious decor -- balloons,
+streamers, confetti, string lights, bunting, a plain wreath/garland
+with no holiday-specific ornament -- is NOT holiday imagery and must
+not be rejected as such. The real restriction (no actual Christmas,
+Halloween, or other non-Islamic religious holiday content) is
+unchanged and unweakened; only the false-positive surface on
+unrelated generic decor is narrowed.

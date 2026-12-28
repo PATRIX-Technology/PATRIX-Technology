@@ -193,14 +193,16 @@ export function StoriesListWithBulkOrder({
                   {t('bulkOrder.downloadSelected', { count: selected.size })}
                 </DownloadButton>
               )}
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => setBulkOrderOpen(true)}
-                disabled={selected.size === 0}
-              >
-                {t('bulkOrder.orderFor', { count: selected.size })}
-              </Button>
+              {tenantType === 'nursery' && (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => setBulkOrderOpen(true)}
+                  disabled={selected.size === 0}
+                >
+                  {t('bulkOrder.orderFor', { count: selected.size })}
+                </Button>
+              )}
             </>
           ) : (
             approvedById.size > 0 && (
@@ -354,14 +356,16 @@ export function StoriesListWithBulkOrder({
         })}
       </div>
 
-      <BulkPrintOrderDialog
-        items={bulkItems}
-        open={bulkOrderOpen}
-        onClose={() => {
-          setBulkOrderOpen(false);
-        }}
-        tenantType={tenantType}
-      />
+      {tenantType === 'nursery' && (
+        <BulkPrintOrderDialog
+          items={bulkItems}
+          open={bulkOrderOpen}
+          onClose={() => {
+            setBulkOrderOpen(false);
+          }}
+          tenantType={tenantType}
+        />
+      )}
     </div>
   );
 }

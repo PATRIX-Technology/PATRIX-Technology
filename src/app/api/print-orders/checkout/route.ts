@@ -43,6 +43,14 @@ export async function POST(request: Request) {
   if (!context) {
     return NextResponse.json({ error: 'Not signed in.' }, { status: 401 });
   }
+  // Printed copies are a nursery-only B2B service fulfilled through a
+  // dedicated print-vendor contract -- see docs/DECISIONS.md "Print
+  // ordering restricted to nursery tenants". The UI already hides every
+  // entry point for a family tenant; this is the actual enforcement
+  // boundary, since a hidden button is not a security control.
+  if (context.tenantType !== 'nursery') {
+    return NextResponse.json({ error: 'Printed copies are available for nursery accounts only.' }, { status: 403 });
+  }
 
   const body = await request.json().catch(() => ({}));
   const storyIds = Array.from(new Set(Array.isArray(body.storyIds) ? body.storyIds.map(String) : []));

@@ -66,7 +66,11 @@ export function DashboardNav({
     { href: base, label: labels.overview },
     { href: `${base}/children`, label: labels.children },
     { href: `${base}/stories`, label: labels.stories },
-    { href: `${base}/orders`, label: labels.orders },
+    // Printing/physical-order fulfilment is a nursery-only B2B service
+    // (handled via a dedicated print-vendor contract, not a family-scale
+    // courier arrangement) -- see docs/DECISIONS.md "Print ordering
+    // restricted to nursery tenants".
+    { href: `${base}/orders`, label: labels.orders, nurseryOnly: true },
     // A family account is a single guardian by default — staff invites
     // don't apply the way they do for a nursery. See docs/DECISIONS.md
     // "Phase 4: families are tenants".

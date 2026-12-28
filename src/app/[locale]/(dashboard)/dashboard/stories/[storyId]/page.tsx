@@ -165,7 +165,9 @@ export default async function StoryDetailPage(props: {
             >
               {t('downloadPdf')}
             </DownloadButton>
-            <PrintOrderDialog storyId={story.id} tenantType={context.tenantType} />
+            {context.tenantType === 'nursery' && (
+              <PrintOrderDialog storyId={story.id} tenantType={context.tenantType} />
+            )}
             {/* Upsell nudge right at the moment of highest intent -- they
                 just finished and are downloading their (likely free-trial)
                 story. Family only: nursery billing is a separate B2B sales

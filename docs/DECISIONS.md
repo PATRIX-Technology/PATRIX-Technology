@@ -8487,3 +8487,40 @@ change at all: `recordReferralIfPresent`/`record_referral` already
 treats every tenant type identically, so a nursery entering a partner's
 referral code at its own sign-up is credited exactly like any other
 referred customer.
+
+## Print ordering restricted to nursery tenants
+
+The founder asked to hide printing/physical-order options from family
+accounts and keep them nursery-only, alongside having a print-vendor
+contract ready to execute with an actual print center. The contract
+side needed nothing new — `contracts/Logistics_Agreement.md` +
+`DPA_Schedule.md` already exist as a complete, reusable template
+(bracketed fields to fill per vendor, not yet reviewed by UAE counsel
+or signed) and were copied into the Drive "Nurseries/Print Vendor"
+folder for easy access when negotiating with a real print center.
+
+The restriction itself needed real changes, since `PrintOrderDialog`/
+`BulkPrintOrderDialog` already took a `tenantType` prop but only used it
+to pick consent-copy wording -- nothing actually gated who could order.
+Fixed at both layers:
+
+  - **UI**: the single-story `PrintOrderDialog` (story detail page) and
+    the bulk "order for print" button + `BulkPrintOrderDialog`
+    (stories list) now only render for `tenantType === 'nursery'`. The
+    bulk "Select" mode itself stays available to family tenants, since
+    it also drives bulk ZIP download -- only the print-ordering half of
+    select mode is nursery-only. The `/dashboard/orders` nav link got
+    `nurseryOnly: true`, the same flag `staff` already uses.
+  - **Server** (the actual enforcement boundary, since a hidden button
+    is not a security control): `/api/print-orders/checkout` now
+    rejects with 403 if the caller's `tenantType !== 'nursery'`, before
+    touching anything else in the request.
+
+`/dashboard/orders` itself (the tenant's own order-history view) was
+deliberately left without an explicit redirect for a family tenant who
+navigates there directly -- same precedent as the existing `staff` page,
+which is also `nurseryOnly` in the nav but has no page-level gate: both
+just show the tenant's own (now always-empty, for a family) RLS-scoped
+rows, which leaks nothing. The nav-level hide plus the real API
+enforcement is the actual boundary; a page that can only ever render
+empty for a family tenant doesn't need its own redirect.

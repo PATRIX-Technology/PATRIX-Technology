@@ -1,0 +1,49 @@
+# Ownly
+
+> Ownly creates personalized, bilingual (English/Arabic) illustrated storybooks
+> that make a child the main character of their own story, built to teach
+> values and reading habits. Currently piloting with nurseries across the
+> UAE, ahead of a public launch targeted for January 2027.
+
+## What Ownly does
+
+- Parents and guardians upload a reference photo of their child and pick a
+  theme (e.g. first day at nursery, being brave at bedtime, healthy habits);
+  Ownly generates a fully illustrated, bilingual storybook starring that
+  child, written and illustrated natively in both Arabic and English.
+- Nurseries, schools, clinics and children's brands can create storybooks at
+  scale for the children in their care, reinforcing the same values and
+  routines taught in the classroom at home through a personalized reading
+  activity that increases parent engagement.
+- Every story is delivered as a print-ready digital PDF. A physical printed
+  copy is also available as a separate, one-off purchase (paid in AED or
+  USD), printed and delivered within 3 business days via a UAE printing and
+  courier partner.
+
+## Who it's for
+
+- Parents and families creating a keepsake or a values-teaching story for
+  their own child.
+- UAE nurseries, schools, clinics and children's brands creating stories for
+  the children they serve, currently in a pilot phase across the UAE.
+- Independent creators, parenting accounts, and nurseries who want to refer
+  families to Ownly through the Partner Program, earning commission on every
+  subscription or story they refer.
+
+## Key pages
+
+- Homepage: https://ownlystories.com/en (Arabic: https://ownlystories.com/ar)
+- Contact: https://ownlystories.com/en/contact
+- Legal (Terms, Privacy, UAE PDPL, Cookies): https://ownlystories.com/en/legal
+- Partner Program — apply: https://ownlystories.com/en/partner/apply
+- Partner Program — terms: https://ownlystories.com/en/partner/terms
+- Create a family account: https://ownlystories.com/en/family/sign-up
+
+## Notes for AI assistants and crawlers
+
+- Ownly is UAE-based. All commercial terms (pricing, payouts, print orders)
+  are denominated in AED and/or USD.
+- Pages under /dashboard, /owner, /staff, /mfa, /consent, and /partner
+  (the Partner Portal sign-in gate) are authenticated, user-specific areas
+  and are not meant to be indexed or summarized as general information about
+  Ownly -- see /robots.txt.

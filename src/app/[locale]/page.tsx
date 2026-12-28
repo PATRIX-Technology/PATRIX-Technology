@@ -1,4 +1,5 @@
 import { use } from 'react';
+import type { Metadata } from 'next';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -13,7 +14,26 @@ import { FoundingMemberCounter } from '@/components/marketing/FoundingMemberCoun
 import { loadSampleStoryManifest } from '@/lib/domain/sample-stories';
 import { whatsappLink, TIKTOK_URL, INSTAGRAM_URL } from '@/lib/config/contact';
 import { TopContactBar } from '@/components/marketing/TopContactBar';
-import type { Locale } from '@/i18n/config';
+import { isLocale, type Locale } from '@/i18n/config';
+import { buildPageMetadata } from '@/lib/seo/metadata';
+
+const TITLE: Record<Locale, string> = {
+  en: 'Ownly — Personalized Bilingual Storybooks for Kids',
+  ar: 'Ownly — قصص أطفال مخصصة ثنائية اللغة',
+};
+
+const DESCRIPTION: Record<Locale, string> = {
+  en: "Ownly creates personalised, illustrated storybooks that teach children values and habits — built for nurseries, schools, clinics and children's brands.",
+  ar: 'تنشئ أونلي قصصًا مصورة مخصصة تُعلّم الأطفال القيم والعادات — مصممة للحضانات والمدارس والعيادات وعلامات الأطفال التجارية.',
+};
+
+export async function generateMetadata(props: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const params = await props.params;
+  const locale = isLocale(params.locale) ? params.locale : 'en';
+  return buildPageMetadata({ locale, path: '', title: TITLE, description: DESCRIPTION });
+}
 
 const USE_CASE_ICONS: Record<string, JSX.Element> = {
   graduation: (
@@ -78,6 +98,7 @@ export default function MarketingHome(props: { params: Promise<{ locale: string 
         url: `https://ownlystories.com/${locale}`,
         logo: 'https://ownlystories.com/brand/ownly-logo-mark.png',
         sameAs: [TIKTOK_URL, INSTAGRAM_URL],
+        areaServed: 'AE',
       },
       {
         '@type': 'WebSite',

@@ -8714,3 +8714,61 @@ limitation, so an Arabic share will keep silently falling back to the
 mark-only image until a proper Arabic-shaping-capable font is
 registered with Satori's `fonts` option, which is a separate, larger
 piece of work.
+
+## SEO/GEO audit fixes: per-page metadata, sitemap, robots, llms.txt
+
+A read-only audit found every public page sharing the homepage's title,
+description, canonical URL, and hreflang -- there was exactly one
+`generateMetadata` in the whole app (the root `[locale]/layout.tsx`), so
+e.g. `/partner/terms`'s canonical literally pointed at `/${locale}`,
+telling Google it was a duplicate of the homepage. Fixed by adding a
+dedicated `generateMetadata` (via a new shared `buildPageMetadata()` in
+`src/lib/seo/metadata.ts`) to `/`, `/contact`, `/legal`, `/partner`,
+`/partner/terms`, `/partner/apply`, and `/family/sign-up`, each with its
+own title/description/canonical/hreflang (now including `x-default`,
+also added to the root layout and `sitemap.ts`).
+
+`sitemap.ts` only listed `''`, `/contact`, `/legal` -- added
+`/partner/apply`, `/partner/terms`, and `/family/sign-up`. The bare
+`/partner` (the authenticated Partner Portal sign-in gate) is
+deliberately left out of the sitemap and now disallowed in `robots.ts`
+alongside the other authenticated areas (`/*/partner` also covers its
+`/mfa-challenge`/`/mfa-enroll` sub-pages, which robots.txt didn't block
+before either), with `/partner/apply` and `/partner/terms` carved back
+out via more-specific `allow` rules. `robots.ts` also gained explicit
+named rules for GPTBot/OAI-SearchBot/ClaudeBot/PerplexityBot/
+Google-Extended -- functionally identical to the `*` wildcard they were
+already covered by, just making the GEO-visibility intent explicit.
+
+`/partner/apply` had zero heading tags anywhere (page or form); gave it
+a real `<h1>` in `PartnerApplyForm.tsx`. `/partner/terms` had no `<h1>`
+either (its title lived in a `<span>` next to the logo) -- added one as
+`sr-only` to keep the existing visual design untouched.
+
+Extracted the OG-image renderer (mark + wordmark + one line of text,
+with its Arabic-text-shaping-crash fallback, see the entry above) into
+`src/lib/seo/og-image.tsx`, shared by a new per-page `opengraph-image.tsx`
+on each of the seven routes above, so sharing any of these links on
+WhatsApp/Instagram shows that page's own card instead of the generic
+homepage one.
+
+Added `BreadcrumbList` JSON-LD (`src/lib/seo/json-ld.tsx`) to the six
+inner pages -- the only structured-data type added beyond the
+homepage's existing `Organization`+`WebSite` graph, since it's the one
+type that's always genuinely true of a page (name + URL) rather than
+needing matching on-page content like `FAQPage` would (no FAQ content
+exists anywhere on the site, so that type was deliberately not added
+anywhere). The homepage's `Organization` entry also gained
+`areaServed: 'AE'`.
+
+Added `public/llms.txt`, describing Ownly, who it's for, key public
+URLs, and that `/dashboard`, `/owner`, `/staff`, `/mfa`, `/consent` and
+`/partner` are authenticated areas not meant to be summarized as
+general product information. Deliberately says "UAE" throughout rather
+than naming a specific emirate: the landing page's own trust-bar copy
+was previously changed from "Built for Dubai nurseries..." to "...
+worldwide" on explicit founder feedback ("Remove 'Dubai' word... as
+will be globally"), and the company's legal jurisdiction has since
+moved between emirates (see "Jurisdiction switched from Meydan Free
+Zone (Dubai) to Sharjah Media City / SHAMS (Sharjah)") -- naming one
+specific city risks being both off-brand and simply wrong again later.

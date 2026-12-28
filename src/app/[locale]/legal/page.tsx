@@ -1,12 +1,39 @@
 import { use } from 'react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Card } from '@/components/ui/Card';
 import { HomeLink } from '@/components/brand/HomeLink';
 import { Logo } from '@/components/brand/Logo';
+import { isLocale, type Locale } from '@/i18n/config';
+import { buildPageMetadata } from '@/lib/seo/metadata';
+import { buildBreadcrumbJsonLd, JsonLdScript } from '@/lib/seo/json-ld';
 
 type LegalTab = 'tos' | 'privacy' | 'pdpl' | 'cookies';
 const TABS: LegalTab[] = ['tos', 'privacy', 'pdpl', 'cookies'];
+
+const HOME_NAME: Record<Locale, string> = { en: 'Ownly', ar: 'أونلي' };
+
+const TITLE: Record<Locale, string> = {
+  en: 'Legal — Terms, Privacy & Data Protection | Ownly',
+  ar: 'الشؤون القانونية — الشروط والخصوصية | أونلي',
+};
+
+const DESCRIPTION: Record<Locale, string> = {
+  en: "Ownly's Terms of Service, Privacy Policy, UAE PDPL data protection statement, and Cookie Policy.",
+  ar: 'شروط الخدمة وسياسة الخصوصية وبيان حماية البيانات وفق قانون حماية البيانات الشخصية الإماراتي (PDPL) وسياسة ملفات تعريف الارتباط الخاصة بأونلي.',
+};
+
+// Canonicalizes to the bare path (no ?tab=) regardless of which tab is
+// active -- the four tabs are one page's worth of content for SEO
+// purposes, not four distinct documents.
+export async function generateMetadata(props: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const params = await props.params;
+  const locale = isLocale(params.locale) ? params.locale : 'en';
+  return buildPageMetadata({ locale, path: '/legal', title: TITLE, description: DESCRIPTION });
+}
 
 // Public page — reachable signed-out as well as signed-in, which matters
 // for PDPL: a privacy policy only a logged-in user can see isn't doing
@@ -24,9 +51,16 @@ export default function LegalPage(props: {
     ? (searchParams.tab as LegalTab)
     : 'tos';
   const contactHref = `/${params.locale}/contact`;
+  const locale = isLocale(params.locale) ? params.locale : 'en';
 
   return (
     <main className="min-h-screen px-4 py-12">
+      <JsonLdScript
+        data={buildBreadcrumbJsonLd(locale, [
+          { name: HOME_NAME[locale], path: '' },
+          { name: t('title'), path: '/legal' },
+        ])}
+      />
       <div className="mx-auto max-w-3xl">
         <HomeLink
           locale={params.locale}

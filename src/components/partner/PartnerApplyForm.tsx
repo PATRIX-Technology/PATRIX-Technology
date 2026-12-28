@@ -63,7 +63,7 @@ export function PartnerApplyForm() {
 
   return (
     <Card className="mx-auto max-w-lg">
-      <CardTitle>{t('title')}</CardTitle>
+      <h1 className="font-display text-lg text-ink-900">{t('title')}</h1>
       <p className="mt-2 text-sm text-ink-600">{t('body')}</p>
 
       <div className="mt-5 grid gap-4">

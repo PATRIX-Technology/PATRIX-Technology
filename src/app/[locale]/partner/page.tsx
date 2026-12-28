@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
@@ -19,6 +20,26 @@ import { SignInForm } from '@/components/auth/SignInForm';
 import { AuthDivider } from '@/components/auth/AuthDivider';
 import { Logo } from '@/components/brand/Logo';
 import { PartnerDashboard } from '@/components/partner/PartnerDashboard';
+import { isLocale, type Locale } from '@/i18n/config';
+import { buildPageMetadata } from '@/lib/seo/metadata';
+
+const TITLE: Record<Locale, string> = {
+  en: 'Partner Portal | Ownly',
+  ar: 'بوابة الشركاء | أونلي',
+};
+
+const DESCRIPTION: Record<Locale, string> = {
+  en: 'Sign in to track your Ownly referrals, commissions, and payouts — or apply to become an Ownly Partner and earn 12% commission on every subscription you refer.',
+  ar: 'سجّل الدخول لمتابعة إحالاتك وعمولاتك ودفعاتك في أونلي — أو قدّم طلبًا لتصبح شريكًا واكسب عمولة 12% على كل اشتراك تحيله.',
+};
+
+export async function generateMetadata(props: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const params = await props.params;
+  const locale = isLocale(params.locale) ? params.locale : 'en';
+  return buildPageMetadata({ locale, path: '/partner', title: TITLE, description: DESCRIPTION });
+}
 
 export default async function PartnerPortalPage(props: { params: Promise<{ locale: string }> }) {
   const params = await props.params;

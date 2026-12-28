@@ -8690,3 +8690,27 @@ size is left untouched rather than needlessly re-encoded. Server-side
 checks (8MB cap, magic-byte sniffing) are unchanged as the real
 boundary -- this is purely about not hitting the platform limit before
 getting there.
+
+## OG image falls back when Arabic text-shaping fails
+
+Vercel runtime-error logs showed repeated "failed to pipe response"
+errors on `/[locale]/opengraph-image` for the Arabic locale --
+Satori's font shaper (the renderer behind `next/og`'s `ImageResponse`)
+can't handle a ligature in the Arabic title text ("lookupType: 5 -
+substFormat: 3 is not yet supported"), which crashed the response
+mid-stream and gave anyone sharing an Arabic link a broken social
+preview image instead of a clean failure.
+
+`ImageResponse`'s actual PNG encoding happens lazily while Next.js
+streams the response body, not when it's constructed, so wrapping only
+the constructor in try/catch can't catch this. Fixed by awaiting
+`.arrayBuffer()` on the response inside a `renderOgImage()` helper,
+forcing that encoding (and any throw) to happen inside our own
+try/catch. On failure, falls back to a brand-mark-only image with no
+non-Latin text, which can't hit the same font-shaping bug. This is
+deliberately the "simple fallback" scope -- it stops the error from
+reaching the user, but doesn't fix the underlying Satori/Arabic-font
+limitation, so an Arabic share will keep silently falling back to the
+mark-only image until a proper Arabic-shaping-capable font is
+registered with Satori's `fonts` option, which is a separate, larger
+piece of work.

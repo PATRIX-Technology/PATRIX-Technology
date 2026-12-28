@@ -5,6 +5,7 @@ import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { getCurrentTenantContext } from '@/lib/domain/session';
 import { getMfaStatus } from '@/lib/domain/mfa';
 import { DashboardNav } from '@/components/dashboard/DashboardNav';
+import { PendingApprovalScreen } from '@/components/dashboard/PendingApprovalScreen';
 import { GenerationProgressBanner } from '@/components/stories/GenerationProgressBanner';
 import { TopContactBar } from '@/components/marketing/TopContactBar';
 import { whatsappLink } from '@/lib/config/contact';
@@ -38,6 +39,29 @@ export default async function DashboardLayout(props: {
   const t = await getTranslations('dashboard.nav');
   const topBar = await getTranslations('marketing');
   const whatsappHref = whatsappLink(topBar('topBar.whatsappMessage'));
+
+  // Nursery sign-up requires manual approval before any access -- see
+  // docs/DECISIONS.md "Nursery sign-up requires manual approval before any
+  // access". The entire dashboard is replaced by this screen until the
+  // founder activates the tenant from /owner/subscriptions/nursery; this
+  // is a convenience for a real user, not the security boundary (that's
+  // the pending_approval check inside create_story() and the
+  // print_orders RLS policy).
+  if (context.subscriptionStatus === 'pending_approval') {
+    const pendingT = await getTranslations('dashboard.pendingApprovalScreen');
+    return (
+      <PendingApprovalScreen
+        locale={params.locale}
+        whatsappHref={whatsappHref}
+        labels={{
+          title: pendingT('title'),
+          body: pendingT('body'),
+          contactCta: pendingT('contactCta'),
+          signOut: pendingT('signOut'),
+        }}
+      />
+    );
+  }
 
   return (
     <div className="flex min-h-screen flex-col">

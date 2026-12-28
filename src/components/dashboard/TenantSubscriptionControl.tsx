@@ -9,9 +9,17 @@ import {
 import { Badge } from '@/components/ui/Badge';
 import type { SubscriptionStatus } from '@/types/database';
 
-const STATUS_OPTIONS: SubscriptionStatus[] = ['trialing', 'active', 'past_due', 'canceled', 'incomplete'];
+const STATUS_OPTIONS: SubscriptionStatus[] = [
+  'pending_approval',
+  'trialing',
+  'active',
+  'past_due',
+  'canceled',
+  'incomplete',
+];
 
-const STATUS_TONE: Record<SubscriptionStatus, 'success' | 'warning' | 'danger' | 'neutral'> = {
+const STATUS_TONE: Record<SubscriptionStatus, 'success' | 'warning' | 'danger' | 'neutral' | 'info'> = {
+  pending_approval: 'info',
   active: 'success',
   trialing: 'warning',
   past_due: 'danger',

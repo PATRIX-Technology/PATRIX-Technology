@@ -52,6 +52,17 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Printed copies are available for nursery accounts only.' }, { status: 403 });
   }
 
+  // Nursery sign-up requires manual approval before any access -- see
+  // docs/DECISIONS.md "Nursery sign-up requires manual approval before any
+  // access". The print_orders RLS insert policy also blocks this; this
+  // check just turns that into a clean error instead of a raw RLS failure.
+  if (context.subscriptionStatus === 'pending_approval') {
+    return NextResponse.json(
+      { error: 'This account is pending approval. Our team will contact you to activate it.' },
+      { status: 403 },
+    );
+  }
+
   const body = await request.json().catch(() => ({}));
   const storyIds = Array.from(new Set(Array.isArray(body.storyIds) ? body.storyIds.map(String) : []));
   const currency = body.currency;

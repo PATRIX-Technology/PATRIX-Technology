@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { TenantRole, TenantType } from '@/types/database';
+import type { SubscriptionStatus, TenantRole, TenantType } from '@/types/database';
 
 export interface TenantContext {
   userId: string;
@@ -11,6 +11,7 @@ export interface TenantContext {
   tenantSlug: string;
   tenantType: TenantType;
   role: TenantRole;
+  subscriptionStatus: SubscriptionStatus;
 }
 
 /**
@@ -32,7 +33,7 @@ export async function getCurrentTenantContext(supabase: SupabaseClient): Promise
 
   const { data: membership } = await supabase
     .from('tenant_members')
-    .select('tenant_id, role, tenants(name, slug, tenant_type)')
+    .select('tenant_id, role, tenants(name, slug, tenant_type, subscriptions(status))')
     .eq('user_id', user.id)
     .limit(1)
     .maybeSingle();
@@ -43,7 +44,10 @@ export async function getCurrentTenantContext(supabase: SupabaseClient): Promise
     name: string;
     slug: string;
     tenant_type: TenantType;
+    subscriptions: { status: SubscriptionStatus } | { status: SubscriptionStatus }[] | null;
   } | null;
+
+  const subscription = Array.isArray(tenant?.subscriptions) ? tenant?.subscriptions[0] : tenant?.subscriptions;
 
   return {
     userId: user.id,
@@ -55,5 +59,6 @@ export async function getCurrentTenantContext(supabase: SupabaseClient): Promise
     tenantSlug: tenant?.slug ?? '',
     tenantType: tenant?.tenant_type ?? 'nursery',
     role: membership.role,
+    subscriptionStatus: subscription?.status ?? 'active',
   };
 }

@@ -74,7 +74,13 @@ export type PageImageStatus = 'PENDING' | 'QUEUED' | 'GENERATING' | 'GENERATED' 
 export type JobStatus = 'QUEUED' | 'RUNNING' | 'SUCCEEDED' | 'FAILED';
 export type PrintOrderStatus = 'pending' | 'paid' | 'printing' | 'shipped' | 'cancelled';
 export type JobType = 'GENERATE_PAGE_IMAGE' | 'RENDER_PDF';
-export type SubscriptionStatus = 'trialing' | 'active' | 'past_due' | 'canceled' | 'incomplete';
+export type SubscriptionStatus =
+  | 'pending_approval'
+  | 'trialing'
+  | 'active'
+  | 'past_due'
+  | 'canceled'
+  | 'incomplete';
 
 export interface AvatarConfig {
   hair: string;

@@ -220,6 +220,12 @@
       "invite": "Invite & Earn Free Stories",
       "legal": "Legal"
     },
+    "pendingApprovalScreen": {
+      "title": "Pending approval",
+      "body": "Thanks for signing up! Our team is reviewing your account and will contact you shortly to activate it. Nothing is available yet, but it won't be long.",
+      "contactCta": "Chat with us on WhatsApp",
+      "signOut": "Sign out"
+    },
     "overview": {
       "welcome": "Welcome back",
       "addChildCta": "Add Child and Start The Story!",

@@ -8524,3 +8524,51 @@ just show the tenant's own (now always-empty, for a family) RLS-scoped
 rows, which leaks nothing. The nav-level hide plus the real API
 enforcement is the actual boundary; a page that can only ever render
 empty for a family tenant doesn't need its own redirect.
+
+## Nursery sign-up requires manual approval before any access
+
+Previously every new nursery tenant started automatically in `trialing`
+status the instant it signed up, with a free story credit available
+immediately (`create_tenant`'s `subscriptions` insert relied on the
+table's `trialing` default, and `consume_story_quota` auto-creates a
+1-story `quotas` row on first use regardless of approval). The founder
+asked for the opposite: nothing active for a nursery until he's
+reviewed the sign-up, contacted them, and manually activated them from
+`/owner/subscriptions/nursery` after a contract is signed -- the manual
+plan/trial/discount controls there already existed and are unchanged.
+
+Changes (nursery (`create_tenant`) only -- family (`create_family_tenant`)
+is untouched and still starts `trialing` automatically):
+
+  - **DB**: added `pending_approval` to the `subscription_status` enum
+    (migration `0088`, its own transaction -- Postgres won't let a
+    freshly-added enum value be used in the same transaction that added
+    it). Migration `0089` then: (a) `create_tenant()` now inserts its
+    `subscriptions` row with `status = 'pending_approval'` instead of
+    the `trialing` default; (b) `create_story()` raises a clear
+    exception if the tenant's subscription is still `pending_approval`,
+    before the existing consent/quota checks; (c) the
+    `print_orders_tenant_insert` RLS policy now also requires the
+    tenant's subscription status isn't `pending_approval` -- the real
+    enforcement boundary for print orders, since that table has no
+    insert-time RPC to put the check in.
+  - **Server (app layer)**: `/api/print-orders/checkout` also checks
+    `context.subscriptionStatus === 'pending_approval'` up front, purely
+    to turn the RLS rejection into a clean error message rather than a
+    raw Postgres failure.
+  - **UI**: the dashboard layout (`(dashboard)/layout.tsx`) now renders
+    a dedicated `PendingApprovalScreen` (logo, explanation, a WhatsApp
+    contact link, sign out) in place of the entire dashboard shell --
+    not just a banner -- whenever `context.subscriptionStatus ===
+    'pending_approval'`, since nothing in the dashboard is actually
+    usable yet. This is a convenience for a real user; it is not the
+    security boundary, which is the DB-level checks above.
+  - `getCurrentTenantContext()` (`src/lib/domain/session.ts`) now joins
+    the tenant's `subscriptions.status` and exposes it as
+    `subscriptionStatus`, so both the layout and the checkout route can
+    read it without an extra query.
+  - `TenantSubscriptionControl.tsx`'s status dropdown and badge now
+    include `pending_approval` (tone `info`), so the owner can see and,
+    if needed, manually revert a tenant to it -- activating a tenant is
+    just picking `trialing` or `active` (+ a plan) from the same
+    dropdown that already existed, no new UI needed there.

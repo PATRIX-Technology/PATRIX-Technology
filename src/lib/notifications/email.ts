@@ -82,12 +82,29 @@ export async function sendNotificationEmail(subject: string, body: string): Prom
  * a brand new tenant, not every new user -- a staff member accepting an
  * invite into an *existing* nursery isn't a new customer and doesn't
  * need its own email.
+ *
+ * Carries the signer's own contact details (email or phone, whichever
+ * that signup path actually collected) so this email alone is enough to
+ * reach out -- previously it said only "X just signed up" with nothing
+ * to contact them on. See docs/DECISIONS.md "Nursery contact info on
+ * sign-up notification".
  */
-export async function notifyOwnerOfNewSignup(tenantType: 'family' | 'nursery', tenantName: string): Promise<void> {
+export async function notifyOwnerOfNewSignup(
+  tenantType: 'family' | 'nursery',
+  tenantName: string,
+  contact: { fullName: string; email?: string | null; phone?: string | null },
+): Promise<void> {
   const label = tenantType === 'family' ? 'Family' : 'Nursery';
+  const contactLines = [
+    `Contact: ${contact.fullName}`,
+    contact.email ? `Email: ${contact.email}` : null,
+    contact.phone ? `Phone: ${contact.phone}` : null,
+  ]
+    .filter(Boolean)
+    .join('\n');
   await sendNotificationEmail(
     `New ${label.toLowerCase()} sign-up: ${tenantName}`,
-    `${tenantName} just signed up as a ${tenantType} account.\n\nSee the Owner Portal's "${label} Users" tab.`,
+    `${tenantName} just signed up as a ${tenantType} account.\n\n${contactLines}\n\nSee the Owner Portal's "${label} Users" tab.`,
   );
 }
 

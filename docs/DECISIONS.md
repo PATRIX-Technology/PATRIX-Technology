@@ -8447,3 +8447,43 @@ noting the backup date and mirroring the same API-key-rotation reminder.
 The Drive checklist mirror and the Owner Portal checklist are kept
 in sync as of the same change; re-sync the Drive copy whenever the
 Owner Portal checklist changes materially.
+
+## Nursery contact info on sign-up notification
+
+The founder asked, for nursery sign-ups specifically: an email the
+moment one signs up, so he can contact them and decide (per a
+negotiated contract) whether to activate them on a trial or a specific
+plan. Two of those three pieces were already fully built before this
+change -- `notifyOwnerOfNewSignup` already fired on every nursery
+sign-up (password, phone OTP, and Google, migration-era code), and
+`/owner/subscriptions/nursery` (`adminSetTenantSubscriptionAction` +
+`TenantSubscriptionControl`) already gives the owner full manual
+control over a tenant's plan, status (including `trialing`), period
+start date, and an ad hoc special-discount percent for exactly this
+kind of bespoke, pre-Stripe B2B deal. Every nursery tenant also already
+starts in `trialing` status automatically the moment `create_tenant`
+runs (migration 0015), with no plan assigned -- "activate on a trial"
+needs no action at all; "activate on a plan" is just picking one in that
+same control.
+
+The one genuine gap: the notification email itself, and the Owner
+Portal's Users table, carried a tenant name and nothing to actually
+contact them on. A phone-OTP nursery sign-up (the method
+`PhoneNurserySignUpForm` offers) never collects an email at all, and
+`get_platform_users()` (0054) only ever selected `email`, not `phone` --
+so there was no way, from either surface, to get in touch.
+
+Fixed by (1) widening `notifyOwnerOfNewSignup`'s signature to take the
+signer's contact details (full name + whichever of email/phone that
+signup path actually collected) and passing them through from all six
+call sites (nursery x3, family x3 -- family sign-up got the same fix for
+the same reason, even though the founder's request was nursery-specific,
+since the underlying gap and fix are identical); and (2) migration 0087
+adding `phone` to `get_platform_users()`'s return (a `drop function` +
+recreate, since Postgres won't let `create or replace function` change a
+function's OUT-parameter row type in place), surfaced as a new "Phone"
+column in `OwnerUsersSection.tsx`. Referral-code attribution needed no
+change at all: `recordReferralIfPresent`/`record_referral` already
+treats every tenant type identically, so a nursery entering a partner's
+referral code at its own sign-up is credited exactly like any other
+referred customer.

@@ -9,6 +9,7 @@ import type { TenantType } from '@/types/database';
 type PlatformUserRow = {
   user_id: string;
   email: string | null;
+  phone: string | null;
   created_at: string;
   provider: 'google' | 'phone' | 'email' | string;
   tenant_id: string | null;
@@ -67,6 +68,7 @@ export async function OwnerUsersSection({ audience }: { audience: TenantType }) 
           <thead>
             <tr className="border-b border-[rgb(var(--color-border))] text-left text-xs uppercase tracking-wide text-ink-500">
               <th className="py-2 pe-4">Email</th>
+              <th className="py-2 pe-4">Phone</th>
               <th className="py-2 pe-4">Signed up via</th>
               <th className="py-2 pe-4">Account</th>
               <th className="py-2 pe-4">Role</th>
@@ -84,6 +86,7 @@ export async function OwnerUsersSection({ audience }: { audience: TenantType }) 
                     </Badge>
                   )}
                 </td>
+                <td className="py-3 pe-4 text-ink-700">{user.phone ?? '—'}</td>
                 <td className="py-3 pe-4">
                   <Badge tone={user.provider === 'google' ? 'info' : 'neutral'}>
                     {providerLabel(user.provider)}
@@ -98,7 +101,7 @@ export async function OwnerUsersSection({ audience }: { audience: TenantType }) 
             ))}
             {users.length === 0 && !usersError && (
               <tr>
-                <td colSpan={5} className="py-3 text-sm text-ink-500">
+                <td colSpan={6} className="py-3 text-sm text-ink-500">
                   No registered {audience} users yet.
                 </td>
               </tr>

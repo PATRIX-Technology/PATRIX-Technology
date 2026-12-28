@@ -89,7 +89,7 @@ export async function signUpAction(locale: string, formData: FormData): Promise<
   if (rpcError) {
     return { error: rpcError.message };
   }
-  await notifyOwnerOfNewSignup('nursery', tenantName);
+  await notifyOwnerOfNewSignup('nursery', tenantName, { fullName: capitalizeWords(fullName), email });
 
   await recordReferralIfPresent(supabase, referralCode, newTenantId);
   const { data: userData } = await supabase.auth.getUser();
@@ -141,7 +141,10 @@ export async function completeOrganisationSignupAction(locale: string, formData:
   if (rpcError) {
     return { error: rpcError.message };
   }
-  await notifyOwnerOfNewSignup('nursery', tenantName);
+  await notifyOwnerOfNewSignup('nursery', tenantName, {
+    fullName: capitalizeWords(fullName),
+    email: userData.user.email,
+  });
 
   await recordReferralIfPresent(supabase, referralCode, newTenantId);
   await recordLegalAcceptance(supabase, {
@@ -328,7 +331,7 @@ export async function verifyNurserySignUpOtpAction(locale: string, formData: For
     if (rpcError) {
       return { error: rpcError.message };
     }
-    await notifyOwnerOfNewSignup('nursery', tenantName);
+    await notifyOwnerOfNewSignup('nursery', tenantName, { fullName: capitalizeWords(fullName), phone });
     await recordReferralIfPresent(supabase, referralCode, newTenantId);
     const { data: userData } = await supabase.auth.getUser();
     if (userData.user) {

@@ -70,7 +70,7 @@ export async function familySignUpAction(locale: string, formData: FormData): Pr
   if (rpcError) {
     return { error: rpcError.message };
   }
-  await notifyOwnerOfNewSignup('family', familyDisplayName);
+  await notifyOwnerOfNewSignup('family', familyDisplayName, { fullName: capitalizedFullName, email });
 
   await recordReferralIfPresent(supabase, referralCode, newTenantId);
   const { data: userData } = await supabase.auth.getUser();
@@ -159,7 +159,7 @@ export async function verifyFamilySignUpOtpAction(locale: string, formData: Form
     if (rpcError) {
       return { error: rpcError.message };
     }
-    await notifyOwnerOfNewSignup('family', familyDisplayName);
+    await notifyOwnerOfNewSignup('family', familyDisplayName, { fullName: capitalizedFullName, phone });
     await recordReferralIfPresent(supabase, referralCode, newTenantId);
     const { data: userData } = await supabase.auth.getUser();
     if (userData.user) {
@@ -209,7 +209,10 @@ export async function completeFamilySignupAction(locale: string, formData: FormD
   if (rpcError) {
     return { error: rpcError.message };
   }
-  await notifyOwnerOfNewSignup('family', familyDisplayName);
+  await notifyOwnerOfNewSignup('family', familyDisplayName, {
+    fullName: capitalizedFullName,
+    email: userData.user.email,
+  });
 
   await recordReferralIfPresent(supabase, referralCode, newTenantId);
   await recordLegalAcceptance(supabase, {

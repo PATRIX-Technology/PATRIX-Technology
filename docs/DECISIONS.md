@@ -8336,3 +8336,63 @@ The one existing partner row (the demo partner) still has the old
 `ibanLast4` key in its JSON, which just renders as "no IBAN on file" under
 the new `iban` key until it's re-saved -- expected, not a migration gap,
 since a last-4 hint was never usable for a real transfer anyway.
+
+## Partner Terms: in-app agreement instead of a PDF contract
+
+For the affiliate/commission-based launch, the owner asked for a
+lightweight "Partner Terms" section built directly into the Partner
+Portal's `/partner/apply` form, replacing a separate PDF contract:
+commission structure, referral-code rules, payout cycle/threshold, fees
+and clawbacks, content freedom, sample-story scope, tracking, and
+termination -- with a required "I agree to the Ownly Partner Terms"
+checkbox that blocks submission until checked.
+
+Built as a dedicated public page, `/[locale]/partner/terms`, following
+`/legal/page.tsx`'s existing `sections[]` + `t.raw()` + `Card` pattern
+(no tabs needed -- one document), linked from a new checkbox on
+`PartnerApplyForm.tsx` that mirrors `LegalAgreementCheckbox.tsx`'s
+split-token-and-link approach. New `partnerTerms` translation namespace,
+bilingual, in both `en.json`/`ar.json`.
+
+**Acceptance recording**: `/partner/apply` is a public, unauthenticated
+form -- an applicant isn't necessarily a signed-in Supabase Auth user, so
+there's no `user_id` to satisfy the existing `legal_acceptances` table's
+`NOT NULL user_id` constraint (that table is scoped to the authenticated
+sign-up flow). Rather than relax that constraint, migration 0085 adds
+`terms_accepted_at timestamptz` and `terms_version text` directly on
+`partner_applications` itself -- the application row already stores all
+of an anonymous applicant's other submitted fields with no user FK, so
+this follows the same shape. `submitPartnerApplicationAction` now
+requires `agreedToTerms: boolean` and refuses the insert server-side if
+it's false (the checkbox's `required` attribute is only a client nicety,
+same reasoning as `hasAcceptedLegalTerms` for the authenticated flow).
+
+**Two deliberate accuracy choices, not silent deviations from the
+dictated text:**
+
+1. The dictated terms list "new subscriptions and plan upgrades" for the
+   12% bracket and don't mention single-story purchases. The live system
+   (`PARTNER_COMMISSION_RATE_NEW_OR_SINGLE_STORY` in
+   `partner-commission.ts`) already applies 12% to single-story purchases
+   too, matching the existing on-page copy on `/partner/apply`
+   ("...every new subscriber or Single Story purchase..."). The published
+   Terms state 12% on new subscriptions, plan upgrades, *and*
+   single-story purchases, to match what the system actually does rather
+   than contradict it.
+2. The dictated terms specify a combined "$100 USD Total (all orders of
+   the month together per partner)" minimum payout threshold. Live
+   config (`platform_finance_config`) held `min_payout_usd_cents=5000`
+   ($50) and `min_payout_aed_minor=18400` (~AED 184) -- stale
+   placeholders, not $100. Migration 0085 updates both to their $100-USD
+   equivalent (`min_payout_usd_cents=10000`,
+   `min_payout_aed_minor=36725`), so each currency's own threshold now
+   individually matches $100. **Not yet addressed**: `create_partner_payout_batch`
+   still builds payout batches per-currency (0070) -- a partner's USD-
+   and AED-denominated orders are evaluated against their own currency's
+   threshold separately, not combined into one single global pool before
+   comparing against $100. True cross-currency combination (one pool
+   across USD+AED orders together, as the "Total... all orders... together"
+   wording implies) would need a change to that batch-creation RPC. Flagged
+   to the owner as a follow-up decision, not blocking this feature's
+   delivery since no partner has earned in both currencies in the same
+   month yet.

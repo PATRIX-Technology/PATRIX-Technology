@@ -1266,9 +1266,50 @@
       "payoutMethodLabel": "Preferred payout method",
       "payoutMethodWio": "Wio / SWIFT bank transfer",
       "pitchLabel": "Tell us about your audience (optional)",
+      "agreeToTerms": "I agree to the Ownly {terms}.",
+      "termsLink": "Partner Terms",
       "submit": "Submit application",
       "submittedTitle": "Application received",
       "submittedBody": "Thanks for applying to the Ownly Partner Program. We review every application by hand — you'll hear back once it's reviewed. If you don't have an Ownly account yet with this email, create one now so your referral code can activate as soon as you're approved."
     }
+  },
+  "partnerTerms": {
+    "title": "Ownly Partner Program — Terms",
+    "intro": "These terms govern your participation in the Ownly Partner Program and replace a separate PDF contract for this launch. By checking the agreement box on the application form, you accept the terms below — they apply once your application is approved. We may update these terms with notice; continuing as a partner after a published update means you accept the revised terms.",
+    "lastUpdated": "Last updated: December 2026",
+    "sections": [
+      {
+        "heading": "Commission structure",
+        "body": "You earn 12% commission on every new subscription, plan upgrade, or single-story purchase you refer, and 6% on every renewal. Commission is calculated on the net completed payment — after any discounts, taxes, refunds, or chargebacks — never on the sticker price."
+      },
+      {
+        "heading": "Your referral discount code",
+        "body": "Once your application is manually approved by the Ownly team, you may receive a unique referral code giving your audience 10% off. This code applies to subscription plans only — it does not apply to single-story (one-time) purchases. It also can't be combined with other promotional launch offers (such as a limited-time launch discount for the first wave of signups) unless we explicitly say otherwise."
+      },
+      {
+        "heading": "Payout cycle and minimum threshold",
+        "body": "Payouts follow a monthly calendar cycle, not a rolling per-order delay: commissions earned in a calendar month are reconciled and paid on the 1st of the following month, by SWIFT/IBAN bank transfer via Wio Bank. Payouts are subject to a $100 USD minimum per partner — your total balance for the month needs to clear that before it's paid out. A balance below $100 simply rolls over and combines with the next month's, it's never lost."
+        },
+      {
+        "heading": "Transfer fees and post-payout clawbacks",
+        "body": "International SWIFT and intermediary/receiving bank fees, where they apply, come out of the transfer. If an order is refunded, reversed, or charged back after you've already been paid commission on it, that amount is deducted from your future balance or payout."
+      },
+      {
+        "heading": "Content freedom and brand safety",
+        "body": "There's no fixed posting schedule or minimum number of posts — share Ownly in whatever way genuinely fits your audience. The one ask: no misleading claims, no false discount promises, and no spam."
+      },
+      {
+        "heading": "Sample stories",
+        "body": "We provide complimentary sample stories for you to test and review. Right now, a sample story features one main character and is delivered as a print-ready digital PDF (a full front cover and a back/end page). We default to a Birthday theme unless we agree on something else together."
+      },
+      {
+        "heading": "Tracking and transparency",
+        "body": "Every referral, active subscription, upgrade, renewal, and commission earned is tracked for you inside the Partner Portal — nothing about your performance or earnings is hidden or needs to be requested."
+      },
+      {
+        "heading": "Ending the partnership",
+        "body": "Either of us may end the partnership at any time with simple notice. Commissions you'd already earned before ending the partnership stay payable once your balance clears the $100 USD monthly threshold, subject to the clawback rules above and the transfer fees that apply to that final payout."
+      }
+    ]
   }
 }

@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { useTranslations } from 'next-intl';
+import Link from 'next/link';
+import { useTranslations, useLocale } from 'next-intl';
 import { submitPartnerApplicationAction } from '@/lib/actions/partner-apply';
 import { TextField, Label } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -20,19 +21,29 @@ import { Card, CardTitle } from '@/components/ui/Card';
  */
 export function PartnerApplyForm() {
   const t = useTranslations('partner.apply');
+  const locale = useLocale();
   const [email, setEmail] = useState('');
   const [fullName, setFullName] = useState('');
   const [desiredUsername, setDesiredUsername] = useState('');
   const [pitch, setPitch] = useState('');
   const payoutMethod = 'wio_swift' as const;
+  const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
+  const [beforeTerms, afterTerms] = t.raw('agreeToTerms').split('{terms}');
 
   async function handleSubmit() {
     setPending(true);
     setError(null);
-    const result = await submitPartnerApplicationAction({ email, fullName, desiredUsername, pitch, payoutMethod });
+    const result = await submitPartnerApplicationAction({
+      email,
+      fullName,
+      desiredUsername,
+      pitch,
+      payoutMethod,
+      agreedToTerms,
+    });
     setPending(false);
     if (result.error) {
       setError(result.error);
@@ -100,6 +111,27 @@ export function PartnerApplyForm() {
         </div>
       </div>
 
+      <label className="mt-5 flex items-start gap-2 text-xs text-ink-600">
+        <input
+          type="checkbox"
+          checked={agreedToTerms}
+          onChange={(e) => setAgreedToTerms(e.target.checked)}
+          disabled={pending}
+          className="focus-ring mt-0.5 h-4 w-4 shrink-0 rounded border-[rgb(var(--color-border))]"
+        />
+        <span>
+          {beforeTerms}
+          <Link
+            href={`/${locale}/partner/terms`}
+            target="_blank"
+            className="font-medium text-lagoon-600 underline"
+          >
+            {t('termsLink')}
+          </Link>
+          {afterTerms}
+        </span>
+      </label>
+
       {error && (
         <p role="alert" className="mt-3 text-sm text-coral-600">
           {error}
@@ -110,7 +142,7 @@ export function PartnerApplyForm() {
         <Button
           onClick={handleSubmit}
           isLoading={pending}
-          disabled={pending || !email || !fullName || !desiredUsername}
+          disabled={pending || !email || !fullName || !desiredUsername || !agreedToTerms}
         >
           {t('submit')}
         </Button>

@@ -11,12 +11,20 @@ import type { ActionResult } from './auth';
 // same pattern as founding-member.ts's claim/waitlist rate limits.
 const PARTNER_APPLY_RATE_LIMIT = { limit: 5, windowMs: 60 * 60 * 1000 };
 
+/** Bump whenever /partner/terms changes materially -- each accepted
+ * application records the version shown at the time, same convention
+ * as LEGAL_TERMS_VERSION in src/lib/domain/legal.ts. Not exported --
+ * a 'use server' file may only export async functions, and nothing
+ * else needs this constant. */
+const PARTNER_TERMS_VERSION = '2026-12-28';
+
 export interface SubmitPartnerApplicationInput {
   email: string;
   fullName: string;
   desiredUsername: string;
   pitch?: string;
   payoutMethod?: 'wio_swift';
+  agreedToTerms: boolean;
 }
 
 export interface SubmitPartnerApplicationResult extends ActionResult {
@@ -42,6 +50,9 @@ export async function submitPartnerApplicationAction(
   if (!/^[a-z0-9_-]{3,32}$/.test(desiredUsername)) {
     return { error: 'Choose a username of 3-32 characters: letters, numbers, - and _ only.' };
   }
+  // Server-side re-check -- the checkbox's `required` attribute alone is
+  // only a client-side nicety a direct call to this action can skip.
+  if (!input.agreedToTerms) return { error: 'You must agree to the Ownly Partner Terms to apply.' };
 
   try {
     await enforceRateLimit(
@@ -61,6 +72,8 @@ export async function submitPartnerApplicationAction(
     desired_username: desiredUsername,
     pitch: input.pitch?.trim() || null,
     payout_method: input.payoutMethod ?? null,
+    terms_accepted_at: new Date().toISOString(),
+    terms_version: PARTNER_TERMS_VERSION,
   });
   if (error) return { error: errorMessage(error) };
 

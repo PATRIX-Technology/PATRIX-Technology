@@ -1193,7 +1193,8 @@
     "portal": {
       "title": "Ownly Partner Portal",
       "signedOutBody": "Sign in to view your referral code and payouts, or apply if you're new.",
-      "applyCta": "Apply to be a partner",
+      "newPartnerDivider": "New here?",
+      "applyCta": "Become a Partner",
       "pendingTitle": "Application under review",
       "pendingBody": "We received your partner application on {date}. We review every application by hand — check back soon.",
       "rejectedTitle": "Application not approved",

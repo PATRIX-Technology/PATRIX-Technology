@@ -8396,3 +8396,20 @@ dictated text:**
    to the owner as a follow-up decision, not blocking this feature's
    delivery since no partner has earned in both currencies in the same
    month yet.
+
+## Partner Portal sign-in: big logo + separated "Become a Partner" CTA
+
+The signed-out `/partner` view previously buried "Apply to be a partner"
+as a small secondary link under the sign-in form, with no logo anywhere
+on the page -- weak branding for a page that's about to ask for bank
+details, and an easy-to-miss path for a prospective partner who lands
+there cold (most won't have an account yet).
+
+Added a large `Logo` (size 56, linking to the marketing home) above the
+card, and replaced the small secondary link with an `AuthDivider`
+("New here?") + a full-width `size="lg"` secondary button ("Become a
+Partner") -- visually distinct from, but not competing with, the primary
+green "Sign in" button, so returning partners and prospective ones each
+have an obvious, unambiguous next step. `AuthDivider` already existed
+(built for a phone-auth variant, currently unused elsewhere) and needed
+no changes to reuse here.

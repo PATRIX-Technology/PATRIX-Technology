@@ -16,6 +16,8 @@ import {
 import { Card, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { SignInForm } from '@/components/auth/SignInForm';
+import { AuthDivider } from '@/components/auth/AuthDivider';
+import { Logo } from '@/components/brand/Logo';
 import { PartnerDashboard } from '@/components/partner/PartnerDashboard';
 
 export default async function PartnerPortalPage(props: { params: Promise<{ locale: string }> }) {
@@ -27,17 +29,21 @@ export default async function PartnerPortalPage(props: { params: Promise<{ local
   if (!userData.user) {
     return (
       <div className="mx-auto max-w-lg space-y-6 p-6 text-center md:p-10">
+        <Link href={`/${params.locale}`} className="focus-ring inline-flex items-center justify-center rounded-xl2">
+          <Logo size={56} />
+        </Link>
         <Card>
           <CardTitle>{t('title')}</CardTitle>
           <p className="mt-2 text-sm text-ink-600">{t('signedOutBody')}</p>
           <div className="mt-4 text-start">
             <SignInForm locale={params.locale} redirectTo={`/${params.locale}/partner`} />
           </div>
-          <div className="mt-4">
-            <Link href={`/${params.locale}/partner/apply`}>
-              <Button variant="secondary">{t('applyCta')}</Button>
-            </Link>
-          </div>
+          <AuthDivider label={t('newPartnerDivider')} />
+          <Link href={`/${params.locale}/partner/apply`}>
+            <Button variant="secondary" size="lg" className="w-full">
+              {t('applyCta')}
+            </Button>
+          </Link>
         </Card>
       </div>
     );

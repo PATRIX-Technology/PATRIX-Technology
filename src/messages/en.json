@@ -1326,7 +1326,7 @@
       },
       {
         "heading": "Your referral discount code",
-        "body": "Once your application is manually approved by the Ownly team, you may receive a unique referral code giving your audience 10% off. This code applies to subscription plans only — it does not apply to single-story (one-time) purchases. It also can't be combined with other promotional launch offers (such as a limited-time launch discount for the first wave of signups) unless we explicitly say otherwise."
+        "body": "Once your application is manually approved by the Ownly team, you may receive a unique referral code giving your audience 10% off. This code applies to subscription plans only — it does not apply to single-story (one-time) purchases. Right now, the first 20 families to sign up across all Ownly partners combined (one shared pool, not 20 per partner) get a 40% launch discount instead of your 10% code. Once that pool of 20 is used up, every new signup automatically and permanently switches to your 10% partner discount. The two never stack — a family always gets either the 40% launch discount or your 10% referral discount, never both."
       },
       {
         "heading": "Payout cycle and minimum threshold",
@@ -1346,7 +1346,7 @@
       },
       {
         "heading": "Tracking and transparency",
-        "body": "Every referral, active subscription, upgrade, renewal, and commission earned is tracked for you inside the Partner Portal — nothing about your performance or earnings is hidden or needs to be requested."
+        "body": "Every referral, active subscription, upgrade, renewal, commission earned, and payout — live order status and full payout history alike — is tracked for you inside the Partner Portal in real time, nothing about your performance or earnings is hidden or needs to be requested."
       },
       {
         "heading": "Ending the partnership",

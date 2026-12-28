@@ -70,6 +70,7 @@ export function PhotoUpload({
           <span>{t('familyConsentText')}</span>
         </label>
       )}
+      <p className="text-xs text-ink-500">{t('compositionHint')}</p>
       <input
         ref={fileInputRef}
         type="file"

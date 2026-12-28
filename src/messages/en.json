@@ -362,6 +362,7 @@
     "photoUpload": {
       "familyConsentText": "I am this child's parent or legal guardian, and I consent to Ownly and its AI illustration provider (Google Gemini) using this photo solely to personalise this child's storybook illustrations. I understand the photo may be processed on Google's servers outside the UAE under this consent, and I can withdraw it at any time to have the photo deleted immediately.",
       "compositionHint": "Best results: one clear, close-up photo with just this child in it — a square crop works well. Avoid collages, multi-pose reference sheets, or any image containing more than one picture.",
+      "compressing": "Preparing your photo…",
       "referencePhotoAlt": "Reference photo",
       "removePhoto": "Remove photo",
       "uploadPhoto": "Upload photo"

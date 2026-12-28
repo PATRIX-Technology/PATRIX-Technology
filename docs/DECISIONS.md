@@ -8666,3 +8666,27 @@ not be rejected as such. The real restriction (no actual Christmas,
 Halloween, or other non-Islamic religious holiday content) is
 unchanged and unweakened; only the false-positive surface on
 unrelated generic decor is narrowed.
+
+## Compress reference photos client-side before upload
+
+Vercel runtime-error logs showed repeated 413s ("Body exceeded 1 MB
+limit") on the child detail page -- a full-resolution phone photo
+(routinely 3-8MB) was hitting Next.js's default 1MB Server Action body
+limit before it ever reached `uploadChildPhotoAction`'s own 8MB/format
+checks, so the user got a generic platform error with no useful
+message.
+
+Fixed client-side in `PhotoUpload.tsx` rather than by raising the
+server's body limit: a new `src/components/children/image-compression.ts`
+helper downscales (max 1600px long edge) and re-encodes to JPEG,
+targeting under 900KB with iterative quality reduction, entirely via
+Canvas/`createImageBitmap` in the browser. Wired into the file input's
+own `onChange` (replacing its `FileList` via `DataTransfer` once
+compression finishes) rather than intercepting the form's `onSubmit`,
+so the rest of the form -- `useFormState`, `SubmitButton`'s
+`useFormStatus`-driven pending state -- needed no changes; it just
+submits whatever the input now holds. A file already under the target
+size is left untouched rather than needlessly re-encoded. Server-side
+checks (8MB cap, magic-byte sniffing) are unchanged as the real
+boundary -- this is purely about not hitting the platform limit before
+getting there.

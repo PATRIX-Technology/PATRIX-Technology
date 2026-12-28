@@ -8,6 +8,7 @@ import type { ActionResult } from '@/lib/actions/auth';
 import { useSafeFormReducer } from '@/lib/actions/use-safe-form-reducer';
 import { Button } from '@/components/ui/Button';
 import { SubmitButton } from '@/components/ui/SubmitButton';
+import { compressImageFile, ImageCompressionError } from './image-compression';
 
 export function PhotoUpload({
   locale,
@@ -35,11 +36,44 @@ export function PhotoUpload({
     {},
   );
   const [isRemoving, setIsRemoving] = useState(false);
+  const [isCompressing, setIsCompressing] = useState(false);
+  const [compressionError, setCompressionError] = useState<string | null>(null);
 
   async function handleRemove() {
     setIsRemoving(true);
     await removeChildPhotoAction(locale, childId);
     setIsRemoving(false);
+  }
+
+  // A full-resolution phone photo (3-8MB) was hitting Next's 1MB Server
+  // Action body limit before it ever reached our own 8MB/format checks
+  // in uploadChildPhotoAction -- see docs/DECISIONS.md "Compress
+  // reference photos client-side before upload". Replace the file
+  // input's own selection with the compressed version via DataTransfer
+  // so the rest of the form (useFormState, SubmitButton's pending state)
+  // stays untouched -- it just submits whatever the input now holds.
+  async function handleFileChange() {
+    const input = fileInputRef.current;
+    const file = input?.files?.[0];
+    if (!input || !file) return;
+
+    setCompressionError(null);
+    setIsCompressing(true);
+    try {
+      const compressed = await compressImageFile(file);
+      if (compressed !== file) {
+        const dataTransfer = new DataTransfer();
+        dataTransfer.items.add(compressed);
+        input.files = dataTransfer.files;
+      }
+    } catch (error) {
+      input.value = '';
+      setCompressionError(
+        error instanceof ImageCompressionError ? error.message : "Couldn't process that photo — try a different one.",
+      );
+    } finally {
+      setIsCompressing(false);
+    }
   }
 
   if (hasPhoto) {
@@ -77,10 +111,13 @@ export function PhotoUpload({
         name="photo"
         accept="image/jpeg,image/png,image/webp"
         required
+        onChange={handleFileChange}
         className="focus-ring rounded-lg border border-[rgb(var(--color-border))] p-2 text-sm"
       />
+      {isCompressing && <p className="text-xs text-ink-500">{t('compressing')}</p>}
+      {compressionError && <p className="text-sm text-coral-600">{compressionError}</p>}
       {uploadState?.error && <p className="text-sm text-coral-600">{uploadState.error}</p>}
-      <SubmitButton size="sm" className="self-start">
+      <SubmitButton size="sm" className="self-start" disabled={isCompressing}>
         {t('uploadPhoto')}
       </SubmitButton>
     </form>

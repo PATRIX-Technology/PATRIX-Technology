@@ -9365,3 +9365,52 @@ direct-contract subscription, which never touches Stripe at all.
 
 Does not touch `/api/billing/checkout`, the webhook, or print-order
 logic in any way.
+
+## Migration 0092 left record_partner_order's live overload open to any client
+
+While cleaning up `record_partner_order`'s duplicate overload (same
+bug class as the `create_story` one above), found the duplication was
+hiding a live privilege-escalation hole, not just dead code.
+
+`0063_partner_portal.sql`'s original `record_partner_order` (11
+params) was explicitly locked down: `revoke all on function
+record_partner_order(...) from public, anon, authenticated;` -- "only
+the service-role connection... calls this." `0092_stripe_livemode_and_fee_sync.sql`
+added a `livemode_in boolean default false` parameter via `create or
+replace function record_partner_order(...12 params...)`. Because
+Postgres function identity includes the full parameter list, this
+created a second overload rather than replacing the first (exact same
+mechanism as `create_story`/0042/0089 above) -- and a newly created
+function gets Postgres's default privilege, EXECUTE granted to PUBLIC.
+0092 revoked-and-regranted correctly for the sibling `accrue_sadaqah()`
+and `create_partner_payout_batch()` changes right next to this one,
+but the equivalent revoke for `record_partner_order`'s new overload
+was missing.
+
+Net effect, live since 0092 shipped: any authenticated user, or even
+an anonymous client, could call `record_partner_order()` directly via
+PostgREST RPC and insert an arbitrary `partner_orders` row -- including
+an arbitrary `commission_rate`, since the function trusts
+`commission_rate_in` from the caller rather than computing it
+server-side (unlike the new `record_manual_partner_order` above). A
+real financial-fraud vector, not just a test-ambiguity issue.
+
+Checked the live `partner_orders` table before fixing: every existing
+row uses `commission_rate` 0.12 or 0.06 (the legitimate rates) with a
+`dedupe_key` of the seeded `demo-dedupe-*` pattern, not a real
+Stripe-derived `checkout:`/`invoice:` key -- consistent with seed/demo
+data, not exploitation. No evidence this hole was ever actually used.
+
+Fixed by `0098_relock_record_partner_order.sql`: dropped the dead
+11-param overload (nothing calls it -- the webhook always names all 12
+args), re-revoked `public`/`anon`/`authenticated` on the live 12-param
+overload, and dropped `accrue_sadaqah`'s equivalent dead 3-param
+overload from the same 0092 migration (that one was already correctly
+locked down -- no privilege exposure there, just the same dead code
+left behind). Verified live via `information_schema.routine_privileges`
+that `record_partner_order` now grants EXECUTE only to
+`postgres`/`service_role`, and via a schema-wide `pg_proc` query that
+zero duplicate function names remain in `public` at all. Confirmed a
+full from-scratch migration replay (`supabase/migrations` + testing
+grants, same as CI) still passes all 19 integration test files (122
+tests) and all 233 unit tests, lint, and typecheck clean.

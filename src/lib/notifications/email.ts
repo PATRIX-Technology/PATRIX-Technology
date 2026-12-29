@@ -342,6 +342,9 @@ export async function notifyOwnerOfNewPartnerApplication(params: {
   fullName: string;
   email: string;
   desiredUsername: string;
+  /** Advisory only -- see desired_referral_code's column comment
+   * (0090_partner_application_desired_code.sql). */
+  desiredReferralCode?: string | null;
   pitch?: string | null;
 }): Promise<void> {
   const body = [
@@ -350,6 +353,7 @@ export async function notifyOwnerOfNewPartnerApplication(params: {
     `Name: ${params.fullName}`,
     `Email: ${params.email}`,
     `Desired username: ${params.desiredUsername}`,
+    params.desiredReferralCode ? `Desired referral code: ${params.desiredReferralCode} (not yet active -- pre-fills the Approve input)` : null,
     params.pitch ? `Pitch: ${params.pitch}` : null,
     '',
     `Review and approve or reject it in the Owner Portal's "Partners" tab.`,

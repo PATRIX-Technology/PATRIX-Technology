@@ -19,6 +19,10 @@ export interface PartnerApplicationRow {
   email: string;
   full_name: string;
   desired_username: string;
+  /** Advisory only -- see desired_referral_code's column comment
+   * (0090_partner_application_desired_code.sql). The owner's Approve
+   * input is pre-filled with this but stays freely editable. */
+  desired_referral_code: string | null;
   pitch: string | null;
   payout_method: string | null;
   status: 'pending' | 'approved' | 'rejected';
@@ -32,7 +36,9 @@ export async function listPartnerApplicationsAction(): Promise<
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
     .from('partner_applications')
-    .select('id, email, full_name, desired_username, pitch, payout_method, status, rejection_reason, created_at')
+    .select(
+      'id, email, full_name, desired_username, desired_referral_code, pitch, payout_method, status, rejection_reason, created_at',
+    )
     .order('created_at', { ascending: false });
   if (error) return { error: errorMessage(error) };
   return { applications: (data ?? []) as PartnerApplicationRow[] };

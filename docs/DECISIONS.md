@@ -8785,3 +8785,21 @@ founder a new one was waiting to be reviewed in the first place. Added
 same best-effort/no-op-without-RESEND_API_KEY shape as every other
 function there, firing right after the insert succeeds in
 `partner-apply.ts`.
+
+## Optional desired referral code on /partner/apply
+
+Founder asked applicants be able to suggest their own referral code,
+but was explicit that approval decisions -- including the final code
+-- always stay on his side in every case, never auto-applied. Added
+`desired_referral_code` (nullable, 0090) to `partner_applications`,
+a matching optional field on `PartnerApplyForm.tsx`, and shown on each
+pending application in the Owner Portal's Partners tab
+(`OwnerPartnersSection.tsx`) -- both as its own line ("requested code
+X") and pre-filling the existing "Referral code to issue" input the
+owner already had to fill in and click Approve on. The owner can
+still freely edit or replace it before approving; nothing about
+`approve_partner_application` (0063) changed -- it still only ever
+activates whatever code the owner actually submits at approval time,
+and `notifyPartnerOfApproval` still only fires on that click. If the
+applicant left the field blank, the input is simply empty, same as
+before this change.

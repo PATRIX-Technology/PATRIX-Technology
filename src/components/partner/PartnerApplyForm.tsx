@@ -25,6 +25,7 @@ export function PartnerApplyForm() {
   const [email, setEmail] = useState('');
   const [fullName, setFullName] = useState('');
   const [desiredUsername, setDesiredUsername] = useState('');
+  const [desiredReferralCode, setDesiredReferralCode] = useState('');
   const [pitch, setPitch] = useState('');
   const payoutMethod = 'wio_swift' as const;
   const [agreedToTerms, setAgreedToTerms] = useState(false);
@@ -40,6 +41,7 @@ export function PartnerApplyForm() {
       email,
       fullName,
       desiredUsername,
+      desiredReferralCode,
       pitch,
       payoutMethod,
       agreedToTerms,
@@ -92,6 +94,14 @@ export function PartnerApplyForm() {
           required
           value={desiredUsername}
           onChange={(e) => setDesiredUsername(e.target.value)}
+          disabled={pending}
+        />
+        <TextField
+          name="desiredReferralCode"
+          label={t('desiredReferralCode')}
+          hint={t('desiredReferralCodeHint')}
+          value={desiredReferralCode}
+          onChange={(e) => setDesiredReferralCode(e.target.value)}
           disabled={pending}
         />
         <div className="flex flex-col gap-1.5">

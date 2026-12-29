@@ -1305,6 +1305,8 @@
       "emailHint": "Use the same email you'll sign in to Ownly with — that's how we link your approval to your account.",
       "username": "Desired username",
       "usernameHint": "3-32 characters: letters, numbers, - and _ only.",
+      "desiredReferralCode": "Desired referral code (optional)",
+      "desiredReferralCodeHint": "3-20 letters and numbers. Just a suggestion — the Ownly team picks the final code when approving you.",
       "payoutMethodLabel": "Preferred payout method",
       "payoutMethodWio": "Wio / SWIFT bank transfer",
       "pitchLabel": "Tell us about your audience (optional)",

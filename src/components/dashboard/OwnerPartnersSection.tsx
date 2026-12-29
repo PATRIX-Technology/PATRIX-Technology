@@ -319,8 +319,14 @@ export function OwnerPartnersSection({
                     {app.full_name} <span className="text-ink-400">· {app.email}</span>
                   </p>
                   <p className="text-xs text-ink-500">
-                    wants username <span className="font-mono">{app.desired_username}</span> · applied{' '}
-                    {formatDate(app.created_at)}
+                    wants username <span className="font-mono">{app.desired_username}</span>
+                    {app.desired_referral_code && (
+                      <>
+                        {' '}
+                        · requested code <span className="font-mono">{app.desired_referral_code}</span>
+                      </>
+                    )}{' '}
+                    · applied {formatDate(app.created_at)}
                     {app.payout_method ? ` · prefers ${app.payout_method}` : ''}
                   </p>
                   {app.pitch && <p className="mt-1 text-sm text-ink-600">{app.pitch}</p>}
@@ -329,8 +335,8 @@ export function OwnerPartnersSection({
               <div className="mt-3 flex flex-wrap items-end gap-3">
                 <TextField
                   label="Referral code to issue"
-                  placeholder={app.desired_username.toUpperCase()}
-                  value={referralCodeDrafts[app.id] ?? ''}
+                  placeholder={app.desired_referral_code ?? app.desired_username.toUpperCase()}
+                  value={referralCodeDrafts[app.id] ?? app.desired_referral_code ?? ''}
                   onChange={(e) => setReferralCodeDrafts((prev) => ({ ...prev, [app.id]: e.target.value }))}
                   disabled={isPending}
                 />

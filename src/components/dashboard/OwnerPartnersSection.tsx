@@ -11,10 +11,12 @@ import {
   createPartnerPayoutBatchAction,
   listAllPartnerPayoutBatchesAction,
   confirmPartnerPayoutBatchAction,
+  recordManualPartnerOrderAction,
   type PartnerApplicationRow,
   type PartnerRow,
   type PartnerOrderAdminDetailRow,
   type AllPartnerPayoutBatchRow,
+  type NurseryTenantOption,
 } from '@/lib/actions/owner-partners';
 import { Card, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
@@ -150,17 +152,20 @@ export function OwnerPartnersSection({
   initialOrders,
   initialBatches,
   minPayoutAedMinor,
+  initialNurseryTenants,
 }: {
   initialApplications: PartnerApplicationRow[];
   initialPartners: PartnerRow[];
   initialOrders: PartnerOrderAdminDetailRow[];
   initialBatches: AllPartnerPayoutBatchRow[];
   minPayoutAedMinor: number;
+  initialNurseryTenants: NurseryTenantOption[];
 }) {
   const [applications, setApplications] = useState(initialApplications);
   const [partners, setPartners] = useState(initialPartners);
   const [orders, setOrders] = useState(initialOrders);
   const [batches, setBatches] = useState(initialBatches);
+  const [nurseryTenants] = useState(initialNurseryTenants);
   const [referralCodeDrafts, setReferralCodeDrafts] = useState<Record<string, string>>({});
   const [payoutCurrencyDrafts, setPayoutCurrencyDrafts] = useState<Record<string, 'AED' | 'USD'>>({});
   const [confirmDrafts, setConfirmDrafts] = useState<Record<string, { reference: string; fee: string }>>({});
@@ -169,6 +174,14 @@ export function OwnerPartnersSection({
   const showToast = useToast();
   const [selectedPartnerId, setSelectedPartnerId] = useState<string | null>(null);
   const selectedPartner = partners.find((p) => p.id === selectedPartnerId) ?? null;
+
+  const [manualOrderPartnerId, setManualOrderPartnerId] = useState('');
+  const [manualOrderTenantId, setManualOrderTenantId] = useState('');
+  const [manualOrderType, setManualOrderType] = useState<'subscription_new' | 'subscription_renewal'>(
+    'subscription_new',
+  );
+  const [manualOrderAmount, setManualOrderAmount] = useState('');
+  const [manualOrderCurrency, setManualOrderCurrency] = useState<'AED' | 'USD'>('AED');
 
   async function refreshAll() {
     const [apps, parts, allOrders, allBatches] = await Promise.all([
@@ -287,6 +300,38 @@ export function OwnerPartnersSection({
         batch.transfer_fee_minor != null ? ((batch.total_commission_minor - batch.transfer_fee_minor) / 100).toFixed(2) : '',
       ]),
     );
+  }
+
+  function handleRecordManualOrder() {
+    if (!manualOrderPartnerId) {
+      showToast({ title: 'Pick a partner.', tone: 'error' });
+      return;
+    }
+    if (!manualOrderTenantId) {
+      showToast({ title: 'Pick a nursery.', tone: 'error' });
+      return;
+    }
+    const amountMinor = Math.round(Number(manualOrderAmount) * 100);
+    if (!manualOrderAmount || !Number.isFinite(amountMinor) || amountMinor <= 0) {
+      showToast({ title: 'Enter a valid positive amount.', tone: 'error' });
+      return;
+    }
+    startTransition(async () => {
+      const result = await recordManualPartnerOrderAction(
+        manualOrderPartnerId,
+        manualOrderTenantId,
+        manualOrderType,
+        amountMinor,
+        manualOrderCurrency,
+      );
+      if (result.error) {
+        showToast({ title: "Couldn't record order", description: result.error, tone: 'error' });
+        return;
+      }
+      showToast({ title: 'Manual order recorded -- commission added below.', tone: 'success' });
+      setManualOrderAmount('');
+      await refreshAll();
+    });
   }
 
   function handleConfirmBatch(batchId: string) {
@@ -443,6 +488,97 @@ export function OwnerPartnersSection({
             </table>
           </div>
         )}
+      </Card>
+
+      <Card>
+        <CardTitle>Record a direct-contract order</CardTitle>
+        <p className="mt-2 text-sm text-ink-500">
+          For a nursery signed up outside Stripe checkout (a paper/invoice contract) -- credits the introducing
+          partner the same 12% (new/upgrade) or 6% (renewal) commission a real checkout would, without touching
+          family checkout or print-order logic. A nursery can also earn commission the normal way, by sharing
+          its own partner referral code with families -- this form is only for crediting ITS introducer on ITS
+          own direct-contract subscription.
+        </p>
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="flex flex-col gap-1.5">
+            <label className="text-sm font-medium text-ink-700" htmlFor="manual-order-partner">
+              Partner
+            </label>
+            <select
+              id="manual-order-partner"
+              className="focus-ring rounded-lg border border-[rgb(var(--color-border))] bg-[rgb(var(--color-surface))] px-3 py-2 text-sm text-ink-900"
+              value={manualOrderPartnerId}
+              onChange={(e) => setManualOrderPartnerId(e.target.value)}
+            >
+              <option value="">Select a partner…</option>
+              {partners.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.username} ({p.referral_code})
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label className="text-sm font-medium text-ink-700" htmlFor="manual-order-tenant">
+              Nursery
+            </label>
+            <select
+              id="manual-order-tenant"
+              className="focus-ring rounded-lg border border-[rgb(var(--color-border))] bg-[rgb(var(--color-surface))] px-3 py-2 text-sm text-ink-900"
+              value={manualOrderTenantId}
+              onChange={(e) => setManualOrderTenantId(e.target.value)}
+            >
+              <option value="">Select a nursery…</option>
+              {nurseryTenants.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label className="text-sm font-medium text-ink-700" htmlFor="manual-order-type">
+              Order type
+            </label>
+            <select
+              id="manual-order-type"
+              className="focus-ring rounded-lg border border-[rgb(var(--color-border))] bg-[rgb(var(--color-surface))] px-3 py-2 text-sm text-ink-900"
+              value={manualOrderType}
+              onChange={(e) => setManualOrderType(e.target.value as 'subscription_new' | 'subscription_renewal')}
+            >
+              <option value="subscription_new">New subscription (12%)</option>
+              <option value="subscription_renewal">Renewal (6%)</option>
+            </select>
+          </div>
+          <TextField
+            label="Amount paid"
+            type="number"
+            min="0"
+            step="0.01"
+            placeholder="0.00"
+            value={manualOrderAmount}
+            onChange={(e) => setManualOrderAmount(e.target.value)}
+          />
+          <div className="flex flex-col gap-1.5">
+            <label className="text-sm font-medium text-ink-700" htmlFor="manual-order-currency">
+              Currency
+            </label>
+            <select
+              id="manual-order-currency"
+              className="focus-ring rounded-lg border border-[rgb(var(--color-border))] bg-[rgb(var(--color-surface))] px-3 py-2 text-sm text-ink-900"
+              value={manualOrderCurrency}
+              onChange={(e) => setManualOrderCurrency(e.target.value as 'AED' | 'USD')}
+            >
+              <option value="AED">AED</option>
+              <option value="USD">USD</option>
+            </select>
+          </div>
+        </div>
+        <div className="mt-4">
+          <Button size="sm" onClick={handleRecordManualOrder} disabled={isPending}>
+            Record order
+          </Button>
+        </div>
       </Card>
 
       <Card>

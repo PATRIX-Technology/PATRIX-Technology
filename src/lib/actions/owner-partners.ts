@@ -127,6 +127,65 @@ export async function setPartnerStatusAction(partnerId: string, status: 'active'
   return {};
 }
 
+export interface NurseryTenantOption {
+  id: string;
+  name: string;
+}
+
+/**
+ * Every nursery tenant, for the "Record a direct-contract order" picker
+ * below -- only 2 nurseries exist today, so a plain dropdown (no search)
+ * is enough; see docs/DECISIONS.md "Manual partner order for
+ * direct-contract nurseries".
+ */
+export async function listNurseryTenantsAction(): Promise<
+  { tenants: NurseryTenantOption[] } | { error: string }
+> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from('tenants')
+    .select('id, name')
+    .eq('tenant_type', 'nursery')
+    .order('name', { ascending: true });
+  if (error) return { error: errorMessage(error) };
+  return { tenants: (data ?? []) as NurseryTenantOption[] };
+}
+
+/**
+ * Manual commission entry for a direct-contract nursery that never went
+ * through Stripe checkout -- e.g. a colleague brought in a nursery on a
+ * paper/invoice deal, acting as the introducing partner. Credits the
+ * same 12% (new/upgrade) or 6% (renewal) rate record_partner_order
+ * (0063) uses for a real Stripe order, via the owner-only
+ * record_manual_partner_order() RPC (0097), which computes the rate
+ * itself rather than trusting the caller. Does not touch
+ * /api/billing/checkout, the webhook, or print-order logic at all --
+ * this only ever inserts a partner_orders row.
+ */
+export async function recordManualPartnerOrderAction(
+  partnerId: string,
+  tenantId: string,
+  orderType: 'subscription_new' | 'subscription_renewal',
+  grossAmountMinor: number,
+  currency: string,
+): Promise<ActionResult> {
+  if (!Number.isInteger(grossAmountMinor) || grossAmountMinor <= 0) {
+    return { error: 'Enter a valid positive amount.' };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc('record_manual_partner_order', {
+    partner_id_in: partnerId,
+    tenant_id_in: tenantId,
+    order_type_in: orderType,
+    gross_amount_minor_in: grossAmountMinor,
+    currency_in: currency,
+    livemode_in: isStripeLiveMode(),
+  });
+  if (error) return { error: errorMessage(error) };
+  return {};
+}
+
 
 export interface PartnerOrderAdminDetailRow {
   id: string;

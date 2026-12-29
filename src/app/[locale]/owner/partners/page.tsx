@@ -10,6 +10,7 @@ import {
   listPartnersAction,
   listAllPartnerOrdersAction,
   listAllPartnerPayoutBatchesAction,
+  listNurseryTenantsAction,
 } from '@/lib/actions/owner-partners';
 import { getPlatformFinanceConfigAction } from '@/lib/actions/owner-finance';
 
@@ -38,12 +39,13 @@ export default async function OwnerPartnersPage(props: { params: Promise<{ local
     redirect(`/${params.locale}/owner/mfa-challenge`);
   }
 
-  const [applications, partners, orders, batches, financeConfig] = await Promise.all([
+  const [applications, partners, orders, batches, financeConfig, nurseryTenants] = await Promise.all([
     listPartnerApplicationsAction(),
     listPartnersAction(),
     listAllPartnerOrdersAction(),
     listAllPartnerPayoutBatchesAction(),
     getPlatformFinanceConfigAction(),
+    listNurseryTenantsAction(),
   ]);
 
   return (
@@ -63,6 +65,7 @@ export default async function OwnerPartnersPage(props: { params: Promise<{ local
         minPayoutAedMinor={
           'config' in financeConfig ? financeConfig.config.min_payout_aed_minor : 18400
         }
+        initialNurseryTenants={'tenants' in nurseryTenants ? nurseryTenants.tenants : []}
       />
 
       <OwnerPartnerCodesSection />

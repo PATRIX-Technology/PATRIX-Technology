@@ -9308,3 +9308,60 @@ correctly, but never touched the orphaned original). Harmless for the
 app's own named-argument RPC calls, but made any 7-positional-argument
 call ambiguous ("is not unique") -- several integration tests called
 it that way.
+
+(Note, found but out of scope for this fix: `record_partner_order`
+from 0063 has the exact same pattern -- a later migration added a
+`livemode_in boolean default false` parameter via `create or replace`,
+creating a second overload rather than replacing the original, so two
+coexist live today. Not touched here since nothing currently calls it
+ambiguously and it wasn't blocking anything in flight; worth a cleanup
+migration later.)
+
+## Manual partner order for direct-contract nurseries
+
+Some nurseries sign a direct contract (paper/invoice) outside Stripe
+checkout entirely -- e.g. a colleague actively sources these deals and
+acts as the introducing partner. `record_partner_order()` (0063) is
+only ever called by the Stripe webhook (service role), so a
+direct-contract nursery's subscription never generates a
+`partner_orders` row on its own, and the introducing partner would
+never be paid.
+
+Added `0097_manual_partner_orders.sql`: `record_manual_partner_order()`,
+an owner-only RPC (checks `is_platform_owner()` itself, granted to
+`authenticated`) that inserts one `partner_orders` row directly.
+Deliberately narrow:
+- Only `subscription_new` (12%) or `subscription_renewal` (6%) --
+  never `single_story`, since a direct-contract deal is always a
+  subscription.
+- The commission rate is computed inside the function from
+  `order_type_in`, never trusted from the caller.
+- `dedupe_key` is `'manual:' || gen_random_uuid()`, so it can never
+  collide with a real Stripe-derived key, and `livemode` is passed
+  through from the app's own `isStripeLiveMode()` so a manual row
+  always matches the same filter `create_partner_payout_batch` already
+  uses for real orders.
+- Requires the target tenant to be `tenant_type = 'nursery'` -- this
+  is specifically for nursery contracts, not family orders.
+
+Wired up as a small form on `/owner/partners` (`OwnerPartnersSection`):
+pick a partner, pick a nursery (plain dropdown -- only 2 nurseries
+exist today, so no search UI was built), pick new-vs-renewal, enter
+the amount, submit. The resulting row shows up in the existing
+"Referred orders" table and counts toward that partner's existing
+payout-batch flow exactly like a real order -- no new payout/read path
+was needed, since `partner_orders` already keys commission off
+`tenant_id` regardless of how the row was created.
+
+A nursery can independently also be a regular partner (its own
+`partners` row, its own referral code) for families buying
+digital-only stories -- that already works unmodified through the
+existing referral-code + Stripe-webhook path (`resolve_partner_referral_code`
+at checkout -> `record_partner_order` from the webhook), since a
+partner's identity (their own Supabase Auth user id) is independent of
+any tenant they might also own. This manual RPC only covers the one
+gap that path can't: crediting commission on a nursery's OWN
+direct-contract subscription, which never touches Stripe at all.
+
+Does not touch `/api/billing/checkout`, the webhook, or print-order
+logic in any way.

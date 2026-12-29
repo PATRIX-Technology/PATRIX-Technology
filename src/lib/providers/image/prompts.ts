@@ -56,6 +56,19 @@ const NO_ORGANISATION_NAME_INSTRUCTION =
  * drives culturally-appropriate illustration, not separate templates".
  * Backed up, not duplicated, by an explicit rejection category in the
  * post-generation moderation check (safety.ts). */
+/** Confirmed real bug (founder-reported, Kaden's "My First Day at Nursery"
+ * sample): a scene naming a single mascot ("cartoon fox mascot smiling
+ * nearby") rendered as TWO foxes in one frame — nothing in the prompt told
+ * Gemini a named secondary character should appear only once. Unconditional
+ * and applied to every prompt, the same way NO_ORGANISATION_NAME_INSTRUCTION
+ * and ISLAMIC_CONTENT_SAFETY_INSTRUCTION are, since any template's mascot or
+ * named secondary character can hit this, not just this one theme. */
+const SINGLE_INSTANCE_CHARACTER_INSTRUCTION =
+  'If the scene description names a secondary character or mascot (an animal companion, a ' +
+  'classmate, a sidekick), render exactly one instance of that character in the frame. Never ' +
+  'depict the same named character twice, as a duplicate, a mirror copy, or in more than one pose ' +
+  'within a single illustration.';
+
 const ISLAMIC_CONTENT_SAFETY_INSTRUCTION =
   'This illustration is for a children\'s storybook used by nurseries and families in the UAE, ' +
   'for every nationality and background represented on the roster. Regardless of the scene or any ' +
@@ -100,6 +113,7 @@ export function buildIllustrationPrompt(input: IllustrationPromptInput): string 
     BRAND_STYLE_PROMPT,
     NO_ORGANISATION_NAME_INSTRUCTION,
     ISLAMIC_CONTENT_SAFETY_INSTRUCTION,
+    SINGLE_INSTANCE_CHARACTER_INSTRUCTION,
     `Scene: ${input.sceneDescription}`,
   ];
 

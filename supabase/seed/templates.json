@@ -195,12 +195,12 @@
       {
         "order": 5,
         "text": "A week later, {child_name} noticed a new child standing nervously by the door, just like {pronoun:subject} once had. {pronoun:subject_cap} remembered exactly how that felt.",
-        "image_prompt": "{child_name}'s avatar noticing a new nervous classmate standing by the classroom door, cartoon fox mascot nearby, storybook illustration style."
+        "image_prompt": "{child_name}'s avatar noticing a new classmate -- a child with curly brown hair, wearing a yellow hoodie -- standing nervously by the classroom door, cartoon fox mascot nearby, storybook illustration style."
       },
       {
         "order": 6,
         "text": "{child_name} walked over and said, \"Everyone feels wobbly on their first day — even me!\" Together, they walked in side by side, two brave steps instead of one.",
-        "image_prompt": "{child_name}'s avatar walking side by side with a new nervous classmate into the classroom, cartoon fox mascot smiling from behind, warm colours, storybook illustration style."
+        "image_prompt": "{child_name}'s avatar walking side by side with the same new classmate from the previous page -- a child with curly brown hair, wearing a yellow hoodie -- into the classroom, cartoon fox mascot smiling from behind, warm colours, storybook illustration style."
       }
     ]
   },
@@ -236,12 +236,12 @@
       {
         "order": 5,
         "text": "بعد أسبوع، {v:noticed} {child_name} طفلا جديدا يقف متوترا عند الباب. {v:remembered} بالضبط كيف شعر{ps} في ذلك اليوم.",
-        "image_prompt": "شخصية {child_name} تلاحظ زميلا جديدا متوترا يقف عند باب الفصل، الثعلب الكرتوني قريب، أسلوب رسوم كتاب قصص."
+        "image_prompt": "شخصية {child_name} تلاحظ زميلا جديدا -- طفلا بشعر بني مجعد، يرتدي سترة صفراء بقلنسوة -- يقف متوترا عند باب الفصل، الثعلب الكرتوني قريب، أسلوب رسوم كتاب قصص."
       },
       {
         "order": 6,
         "text": "{v:went} {child_name} إليه و{v:said}: «كل شخص يشعر بالتوتر في يومه الأول، حتى أنا!» ومعا، {v:went_together_dual} جنبا إلى جنب، خطوتين شجاعتين بدل خطوة واحدة.",
-        "image_prompt": "شخصية {child_name} تمشي جنبا إلى جنب مع زميل جديد متوتر إلى داخل الفصل، الثعلب الكرتوني يبتسم من الخلف، ألوان دافئة، أسلوب رسوم كتاب قصص."
+        "image_prompt": "شخصية {child_name} تمشي جنبا إلى جنب مع الزميل الجديد نفسه من الصفحة السابقة -- طفل بشعر بني مجعد، يرتدي سترة صفراء بقلنسوة -- إلى داخل الفصل، الثعلب الكرتوني يبتسم من الخلف، ألوان دافئة، أسلوب رسوم كتاب قصص."
       }
     ]
   },

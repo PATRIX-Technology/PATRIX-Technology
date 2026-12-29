@@ -8803,3 +8803,50 @@ activates whatever code the owner actually submits at approval time,
 and `notifyPartnerOfApproval` still only fires on that click. If the
 applicant left the field blank, the input is simply empty, same as
 before this change.
+
+## Two confirmed bugs from a real partner sample ("My First Day at Nursery", Kaden)
+
+A founder-reported real PDF sample for the `first_day_school` template
+showed two distinct, confirmed bugs, both traced to the same root
+cause: the image-generation pipeline tracks visual continuity only
+for the main child (`hasReferenceImage` in `prompts.ts` passes the
+PREVIOUS page's render back to Gemini, see its own comment) -- a
+template's mascot or any other named secondary character gets no such
+reference and is re-imagined from scratch on every page, from text
+alone.
+
+1. **Duplication within one frame**: page 4's prompt said "cartoon fox
+   mascot smiling nearby" (singular) but rendered as two foxes in one
+   illustration -- nothing told Gemini a named secondary character
+   should appear only once. Fixed generally, not just for this theme:
+   added `SINGLE_INSTANCE_CHARACTER_INSTRUCTION` to
+   `buildIllustrationPrompt` (`src/lib/providers/image/prompts.ts`),
+   unconditionally appended to every prompt the same way the
+   organisation-name and Islamic-content-safety instructions already
+   are.
+2. **Secondary-character drift across pages**: the "new classmate"
+   introduced on page 5 (text only -- no hair/outfit descriptor, no
+   image reference) rendered as a boy with short hair on page 5 and a
+   girl with braids on page 6 -- genuinely a different character, not
+   the same one continuing. Since there's no reference-image
+   mechanism for a secondary character, fixed by giving it a concrete,
+   identical visual anchor baked into both pages' `image_prompt` text
+   ("a child with curly brown hair, wearing a yellow hoodie"), with
+   page 6 also saying "the same new classmate from the previous page"
+   -- the best available mitigation without a secondary-character
+   reference-image system (a larger piece of work, not attempted
+   here). Applied to both the `en` and `ar` `first_day_school` rows,
+   live in `story_theme_templates` (via direct SQL, matching how this
+   repo's own `scripts/resync-arabic-story-text.ts` describes the live
+   DB as the actual source of truth) and in the checked-in
+   `supabase/seed/templates.json` so a future `npm run db:seed` stays
+   in sync. Only `image_prompt` (the hidden instruction sent to
+   Gemini) changed -- the reader-facing `text` on both locales, and
+   the `ar` row's native-`reviewed` status, are untouched; the `ar`
+   `image_prompt` wording is new and not separately native-reviewed,
+   since that field is never shown to a reader, only to the image
+   model.
+
+Neither fix touches core story generation logic, prompts outside
+these two additions, or regeneration caps -- see `tests/unit/prompts.test.ts`'s
+new case for the duplication instruction.

@@ -51,6 +51,12 @@ describe('buildIllustrationPrompt', () => {
     expect(arPrompt).toMatch(/nursery|organisation|family.*name/i);
   });
 
+  it('tells Gemini to render a named secondary character or mascot exactly once, never duplicated', () => {
+    const prompt = buildIllustrationPrompt(baseInput);
+    expect(prompt).toMatch(/exactly one instance/i);
+    expect(prompt).toMatch(/never depict the same named character twice/i);
+  });
+
   it('keeps the image text-free for a bilingual story even when locale is ar -- both captions get drawn afterwards via pdf-lib instead', () => {
     const prompt = buildIllustrationPrompt({
       ...baseInput,

@@ -1288,7 +1288,7 @@
         },
         {
           "question": "Does Ownly use a real photo of my child?",
-          "answer": "Not yet — today's personalization is avatar-based: you build your child's look (hair, skin tone, outfit, and more) and the story is generated around that character. Real-photo personalization is on our roadmap, held back for now while we complete a formal UAE data-protection review."
+          "answer": "Yes — real photo personalization is available alongside the cartoon avatar. If you opt in, you upload a clear reference photo and give explicit, one-time consent; the photo is used only to guide the AI illustration and is never shown, printed, or shared as a photo itself — only the finished cartoon-style illustration appears in the book. You can withdraw consent at any time, which deletes the photo immediately. Avatar-only personalization remains available by default if you'd rather not upload a photo."
         },
         {
           "question": "Can I get the story in Arabic, English, or both?",
@@ -1325,7 +1325,7 @@
         },
         {
           "question": "Is the story library and personalization the same as the family app?",
-          "answer": "Yes — the same bilingual, avatar-personalized story library, one-click page regeneration, and \"Suggest a Story\" tool are all available to your nursery account. We just tailor the onboarding conversation to your classroom's goals rather than a purely self-serve flow."
+          "answer": "Yes — the same bilingual story library, avatar personalization, one-click page regeneration, and \"Suggest a Story\" tool are all available to your nursery account. Real photo personalization can also be turned on for your organisation from Settings → Photo personalisation; each child's parent must still separately verify and grant photo consent before any photo is used. We just tailor the onboarding conversation to your classroom's goals rather than a purely self-serve flow."
         }
       ]
     }
@@ -1444,6 +1444,10 @@
         {
           "question": "Can families you refer get a printed book shipped home?",
           "answer": "Yes — families can order a printed, home-delivered copy of their story directly from their own dashboard. We don't commit to a specific delivery date yet, so avoid promising one to your audience."
+        },
+        {
+          "question": "Can families I refer personalize with a real photo, not just an avatar?",
+          "answer": "Yes — families can opt in to upload a real reference photo so the illustrated character looks more like their child, alongside the default avatar option. Photo use always requires the parent/guardian's explicit, one-time consent and can be withdrawn at any time."
         }
       ]
     }

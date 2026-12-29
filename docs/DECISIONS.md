@@ -8847,6 +8847,72 @@ alone.
    since that field is never shown to a reader, only to the image
    model.
 
+## All-templates QA audit: caption-band clearance + 6 more character-drift templates
+
+Following the `first_day_school` fix above, a read-only QA audit (via a
+subagent, independently re-verified where its claims were quantitative)
+covered all 18 templates across 5 dimensions. Two Must-Fix findings were
+approved and fixed; everything else (PDF page-count/spread integrity,
+regeneration caps, "Suggest a Story" flow, EN/AR metadata parity) came
+back clean -- see the audit's own report for the full breakdown; only the
+two fixes are recorded here.
+
+1. **English caption band taller than its own prompt's "15%" promise.**
+   `buildIllustrationPrompt`'s non-bilingual branch told Gemini to leave
+   15% of the frame clear for the caption, but `render.ts`'s actual band
+   height grows with wrapped-line count (`captionLineHeight = 23`,
+   `captionFirstLineY = pageNumberY + 16 + (lines-1)*23`). Measured with
+   the real embedded font (Fraunces-Display-Static) against every
+   English page across all 18 templates: 98 of 108 pages (91%) produce a
+   band taller than 15%, worst case `donut_maker` page 3 at 29.3% (a
+   6-line wrap) -- the same failure class as the bilingual branch's own
+   mascot-crop bug, already fixed by raising its clearance to 30%. Fixed
+   by raising the non-bilingual branch to the same 30% (matching the
+   bilingual branch's already-tuned value, since both bands are drawn by
+   the same grows-with-line-count logic and reach the same range in
+   practice), rather than inventing a different number for a
+   structurally identical problem.
+2. **The `first_day_school` "classmate drift" pattern recurs, unfixed,
+   in 6 more templates**: `new_sibling` (a baby depicted on 4 consecutive
+   pages, orders 3-6 -- the worst case), `bedtime_fears` ("another
+   child" on its last two pages, 5-6), `tidying_up` ("a friend" on 5-6),
+   `honesty` ("a friend" on 5-6), `being_kind` (a friend across pages 1,
+   3, 4), `sharing_and_feelings` ("a friend" on pages 1 and 4). Same
+   mitigation as `first_day_school`: baked one concrete, identical visual
+   descriptor (hair + one outfit colour -- deliberately varied per
+   template so none reads as literally the same character as another
+   theme's) into every occurrence of that page's recurring character, in
+   both `en`/`ar` `image_prompt` text only (never `text`), continuation
+   pages also saying "the same [X] from the previous page". Applied to
+   `supabase/seed/templates.json` and the matching live
+   `story_theme_templates` rows (12 rows: 6 templates x 2 locales) via
+   direct SQL, same source-of-truth-sync pattern as `first_day_school`.
+   `being_kind`'s page 4 prompt ("Two children... in the middle", which
+   doesn't parse for exactly 2 children) was also tightened to name the
+   same friend directly while fixing the drift there, since the two
+   edits touched the same sentence; no other page's existing wording was
+   altered beyond inserting the descriptor. 5 of these 6 templates' `ar`
+   rows are already `native_review_status: 'reviewed'`, so as with
+   `first_day_school` the new `ar` `image_prompt` wording is not itself
+   separately native-reviewed (that field is never reader-facing).
+   `being_kind`'s own `ar` row is `draft` regardless (see below).
+
+   Checked but intentionally **not** flagged as a bug: `birthday_wishes`
+   (its "friend" is drawn only once, not at risk) and several lower-
+   confidence Polish items (generic-plural family/cousin groups, Grandma
+   Amal's anchor phrase dropped on one page) the audit judged weaker risk
+   than these 6 -- left untouched per the explicit "keep core story
+   generation logic... untouched unless a concrete bug requires a scoped
+   fix" instruction.
+
+   **`being_kind`/`keep_smiling` Arabic `draft` status**: confirmed
+   intentional, not an oversight -- both were added as new educational
+   templates (see "Add 2 new Educational templates" entry above) with
+   their Arabic rows deliberately seeded `draft` pending a native
+   reviewer, the same process every other template went through before
+   its own native-review pass (see "Arabic native review pass" entry).
+   Their English rows are unaffected either way.
+
 Neither fix touches core story generation logic, prompts outside
 these two additions, or regeneration caps -- see `tests/unit/prompts.test.ts`'s
 new case for the duplication instruction.

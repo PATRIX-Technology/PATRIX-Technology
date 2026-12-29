@@ -44,6 +44,12 @@ describe('buildIllustrationPrompt', () => {
     expect(prompt).toMatch(/no signs, labels, book covers, clothing text, or watermarks/i);
   });
 
+  it('reserves 30%, not 15%, of the frame for the English caption band -- it commonly wraps to 3+ lines at print size', () => {
+    const prompt = buildIllustrationPrompt({ ...baseInput, locale: 'en' });
+    expect(prompt).toMatch(/30% of the/i);
+    expect(prompt).not.toMatch(/15% of the/i);
+  });
+
   it('tells Gemini to never render the nursery/organisation/family name, in either locale', () => {
     const enPrompt = buildIllustrationPrompt({ ...baseInput, locale: 'en' });
     const arPrompt = buildIllustrationPrompt({ ...baseInput, locale: 'ar', captionText: 'الثعلب في الحديقة' });

@@ -169,11 +169,21 @@ export function buildIllustrationPrompt(input: IllustrationPromptInput): string 
         'composed, and comfortably inside the upper 70% of the frame instead.',
     );
   } else {
+    // Confirmed real bug (all-templates audit): render.ts's English caption
+    // band grows with wrapped line count, and a real page's text commonly
+    // wraps to 3+ lines at print size -- measured against every English
+    // page across every template with the actual embedded font, 98 of 108
+    // pages produce a band taller than a 15% clearance, worst case 29.3%
+    // (donut_maker page 3, a 6-line wrap). 30% matches the bilingual
+    // branch's own already-tuned value above, which was raised for this
+    // exact failure (a mascot cropped behind the band) -- same fix, same
+    // number, since the single-language band is drawn by the same
+    // grows-with-line-count logic and reaches the same range in practice.
     parts.push(
       'Absolutely no text, letters, words, numbers, logos, or writing anywhere in the image — no ' +
         'signs, labels, book covers, clothing text, or watermarks. The caption is added separately ' +
-        'afterwards; the illustration itself must be text-free. Leave the very top and very bottom ' +
-        '15% of the frame free of important detail for that text overlay.',
+        'afterwards and can wrap to several lines; leave the very top and very bottom 30% of the ' +
+        'frame free of important detail for that text overlay.',
     );
   }
 

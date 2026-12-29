@@ -107,6 +107,11 @@ export interface PartnerPayoutBatchRow {
   period_end: string;
   total_commission_minor: number;
   status: 'pending' | 'sent' | 'confirmed';
+  /** Set only once confirmed -- the bank/transfer fee deducted from
+   * THIS payout (see /partner/terms "Transfer fees and post-payout
+   * clawbacks"), never absorbed by Ownly. total_commission_minor -
+   * transfer_fee_minor = what was actually transferred. */
+  transfer_fee_minor: number | null;
   paid_at: string | null;
   created_at: string;
 }
@@ -120,7 +125,7 @@ export async function getMyPartnerPayoutBatchesAction(): Promise<
 
   const { data, error } = await supabase
     .from('partner_payout_batches')
-    .select('id, currency, period_start, period_end, total_commission_minor, status, paid_at, created_at')
+    .select('id, currency, period_start, period_end, total_commission_minor, status, transfer_fee_minor, paid_at, created_at')
     .order('created_at', { ascending: false });
   if (error) return { error: errorMessage(error) };
 

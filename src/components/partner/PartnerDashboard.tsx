@@ -187,12 +187,14 @@ export function PartnerDashboard({
   function handleExportPayouts() {
     downloadCsv(
       `ownly-partner-payouts-${partner.referralCode}.csv`,
-      ['Period start', 'Period end', 'Total commission', 'Currency', 'Status', 'Paid at'],
+      ['Period start', 'Period end', 'Gross commission', 'Currency', 'Transfer fee', 'Net received', 'Status', 'Paid at'],
       batches.map((b) => [
         formatDate(b.period_start, locale),
         formatDate(b.period_end, locale),
         (b.total_commission_minor / 100).toFixed(2),
         b.currency,
+        b.transfer_fee_minor != null ? (b.transfer_fee_minor / 100).toFixed(2) : '',
+        b.transfer_fee_minor != null ? ((b.total_commission_minor - b.transfer_fee_minor) / 100).toFixed(2) : '',
         b.status,
         b.paid_at ? formatDate(b.paid_at, locale) : '',
       ]),
@@ -348,6 +350,8 @@ export function PartnerDashboard({
                 <tr className="border-b border-[rgb(var(--color-border))] text-left text-xs uppercase tracking-wide text-ink-500">
                   <th className="py-2 pe-4">{t('colPeriod')}</th>
                   <th className="py-2 pe-4">{t('colTotal')}</th>
+                  <th className="py-2 pe-4">{t('colFee')}</th>
+                  <th className="py-2 pe-4">{t('colNet')}</th>
                   <th className="py-2 pe-4">{t('colStatus')}</th>
                   <th className="py-2 pe-4">{t('colPaid')}</th>
                 </tr>
@@ -360,6 +364,14 @@ export function PartnerDashboard({
                     </td>
                     <td className="py-3 pe-4 font-medium text-ink-800">
                       {formatMoney(batch.total_commission_minor, batch.currency)}
+                    </td>
+                    <td className="py-3 pe-4 text-ink-600">
+                      {batch.transfer_fee_minor != null ? formatMoney(batch.transfer_fee_minor, batch.currency) : '—'}
+                    </td>
+                    <td className="py-3 pe-4 font-medium text-ink-800">
+                      {batch.transfer_fee_minor != null
+                        ? formatMoney(batch.total_commission_minor - batch.transfer_fee_minor, batch.currency)
+                        : '—'}
                     </td>
                     <td className="py-3 pe-4">
                       <Badge tone={payoutStatusTone(batch.status)}>{batch.status}</Badge>

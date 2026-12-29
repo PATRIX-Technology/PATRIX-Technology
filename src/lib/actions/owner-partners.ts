@@ -3,6 +3,7 @@
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { errorMessage } from '@/lib/errors';
 import { notifyPartnerOfApproval, notifyPartnerOfRejection } from '@/lib/notifications/email';
+import { isStripeLiveMode } from '@/lib/billing/stripe';
 import type { ActionResult } from './auth';
 
 /**
@@ -227,6 +228,7 @@ export async function createPartnerPayoutBatchAction(
     target_partner_id: partnerId,
     payout_currency: payoutCurrency.toUpperCase(),
     min_payout_minor: minPayoutMinor,
+    target_livemode: isStripeLiveMode(),
   });
   if (error) return { error: errorMessage(error) };
   return { batchId: data as string };
@@ -260,6 +262,11 @@ export interface AllPartnerPayoutBatchRow {
   source_breakdown_minor: Record<string, number>;
   status: 'pending' | 'sent' | 'confirmed';
   transfer_reference: string | null;
+  /** Set only once confirmed (confirm_partner_payout_batch, 0063) --
+   * the bank/transfer fee deducted from the PARTNER's payout, never
+   * absorbed by Ownly. total_commission_minor - transfer_fee_minor =
+   * what was actually transferred. */
+  transfer_fee_minor: number | null;
   paid_at: string | null;
 }
 
@@ -270,7 +277,7 @@ export async function listAllPartnerPayoutBatchesAction(): Promise<
   const { data, error } = await supabase
     .from('partner_payout_batches')
     .select(
-      'id, partner_id, currency, period_start, period_end, total_commission_minor, source_breakdown_minor, status, transfer_reference, paid_at, partners(username)',
+      'id, partner_id, currency, period_start, period_end, total_commission_minor, source_breakdown_minor, status, transfer_reference, transfer_fee_minor, paid_at, partners(username)',
     )
     .order('created_at', { ascending: false });
   if (error) return { error: errorMessage(error) };
@@ -287,6 +294,7 @@ export async function listAllPartnerPayoutBatchesAction(): Promise<
       source_breakdown_minor: (row.source_breakdown_minor as Record<string, number> | null) ?? {},
       status: row.status,
       transfer_reference: row.transfer_reference,
+      transfer_fee_minor: row.transfer_fee_minor,
       paid_at: row.paid_at,
     })),
   };

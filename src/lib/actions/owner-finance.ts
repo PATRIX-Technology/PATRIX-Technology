@@ -3,6 +3,7 @@
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { errorMessage } from '@/lib/errors';
 import { AED_PER_USD } from '@/lib/domain/partner-commission';
+import { isStripeLiveMode } from '@/lib/billing/stripe';
 import type { ActionResult } from './auth';
 
 /**
@@ -251,6 +252,7 @@ export async function getMonthlyPnlAction(): Promise<
     supabase
       .from('platform_order_ledger')
       .select('net_paid_amount_minor, currency, partner_id, commission_amount_minor')
+      .eq('livemode', isStripeLiveMode())
       .gte('created_at', monthStart.toISOString()),
     supabase
       .from('owner_expenses')
@@ -543,6 +545,14 @@ export interface MonthlyPnlReportRow {
   variableCosts: { category: string; amount_minor: number; currency: string }[];
   otherCosts: { category: string; amount_minor: number; currency: string }[];
   partnerCommissionByCurrency: Record<string, number>;
+  /** Summed from stripe_fee_sync_entries for this month (filtered to the
+   * deployment's own current livemode) -- already folded into
+   * totalVariableAedMinor/UsdMinor, shown separately so the P&L never
+   * hides what came from the automated sync vs. the manual override
+   * line. Empty until /api/cron/stripe-fee-sync has actually run and
+   * found something for this month -- see docs/DECISIONS.md "Automated
+   * Stripe fee sync". */
+  stripeFeesSyncedByCurrency: Record<string, number>;
   sadaqahAccruedByCurrency: Record<string, number>;
   sadaqahDisbursedByCurrency: Record<string, number>;
   totalRevenueAedMinor: number;
@@ -581,6 +591,8 @@ async function computeMonthlyPnlReport(
   const monthStartStr = monthStart.toISOString().slice(0, 10);
   const nextMonthStartStr = nextMonthStart.toISOString().slice(0, 10);
 
+  const liveMode = isStripeLiveMode();
+
   const [
     { data: orders },
     { data: manualRevenue },
@@ -588,10 +600,12 @@ async function computeMonthlyPnlReport(
     { data: templates },
     { data: sadaqah },
     { data: taxSettings },
+    { data: stripeFeeEntries },
   ] = await Promise.all([
     supabase
       .from('platform_order_ledger')
       .select('net_paid_amount_minor, currency, partner_id, commission_amount_minor')
+      .eq('livemode', liveMode)
       .gte('created_at', monthStart.toISOString())
       .lt('created_at', nextMonthStart.toISOString()),
     supabase
@@ -606,8 +620,19 @@ async function computeMonthlyPnlReport(
     supabase.from('monthly_expense_templates').select('category, is_variable'),
     supabase
       .from('sadaqah_ledger')
-      .select('amount_minor, currency, status, created_at, disbursed_at'),
+      .select('amount_minor, currency, status, created_at, disbursed_at')
+      .eq('livemode', liveMode),
     supabase.from('corporate_tax_settings').select(CORPORATE_TAX_SETTINGS_COLUMNS).maybeSingle(),
+    // stripe_fee_sync_entries.stripe_created_at is when Stripe itself
+    // created the balance transaction, not when this app synced it --
+    // the right clock to bucket by month, same as platform_order_ledger
+    // above uses its own created_at rather than a sync timestamp.
+    supabase
+      .from('stripe_fee_sync_entries')
+      .select('fee_minor, currency')
+      .eq('livemode', liveMode)
+      .gte('stripe_created_at', monthStart.toISOString())
+      .lt('stripe_created_at', nextMonthStart.toISOString()),
   ]);
 
   const revenueByCurrency: Record<string, number> = {};
@@ -658,6 +683,19 @@ async function computeMonthlyPnlReport(
     }
   }
 
+  // Auto-synced Stripe fees (src/lib/billing/stripe-fee-sync.ts) are the
+  // authoritative "Stripe fees" cost -- the manual "Stripe fees &
+  // dispute buffer" owner_expenses line (already folded into
+  // variableCosts/otherCosts above via variableCategorySet) is an
+  // ADDITIVE top-up for anything the sync missed, not a parallel total,
+  // so summing both here is correct, never a double-count of the same
+  // fee -- see this migration's own note update and docs/DECISIONS.md
+  // "Automated Stripe fee sync".
+  const stripeFeesSyncedByCurrency: Record<string, number> = {};
+  for (const f of stripeFeeEntries ?? []) {
+    stripeFeesSyncedByCurrency[f.currency] = (stripeFeesSyncedByCurrency[f.currency] ?? 0) + f.fee_minor;
+  }
+
   const fixedByCurrency: Record<string, number> = {};
   for (const f of fixedCosts)
     fixedByCurrency[f.currency] = (fixedByCurrency[f.currency] ?? 0) + f.amount_minor;
@@ -666,6 +704,9 @@ async function computeMonthlyPnlReport(
     variableByCurrency[v.currency] = (variableByCurrency[v.currency] ?? 0) + v.amount_minor;
   }
   for (const [currency, minor] of Object.entries(partnerCommissionByCurrency)) {
+    variableByCurrency[currency] = (variableByCurrency[currency] ?? 0) + minor;
+  }
+  for (const [currency, minor] of Object.entries(stripeFeesSyncedByCurrency)) {
     variableByCurrency[currency] = (variableByCurrency[currency] ?? 0) + minor;
   }
 
@@ -698,6 +739,7 @@ async function computeMonthlyPnlReport(
     variableCosts,
     otherCosts,
     partnerCommissionByCurrency,
+    stripeFeesSyncedByCurrency,
     sadaqahAccruedByCurrency,
     sadaqahDisbursedByCurrency,
     totalRevenueAedMinor,

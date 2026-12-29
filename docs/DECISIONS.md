@@ -9047,3 +9047,129 @@ nothing. `tests/unit/real-image-provider.test.ts` updated to assert
 `retryable: true` for a genuine rejection instead of `false`. `tsc`,
 `eslint`, the full unit suite (225 passed), and a production build are
 all clean.
+
+**Stripe livemode isolation, automated fee sync, and partner payout fee
+transparency -- made production-ready now on sandbox.** Three related
+gaps closed in one migration (`0092_stripe_livemode_and_fee_sync.sql`)
+plus matching app code, so production cutover needs only swapping Stripe
+env keys/webhook secret -- no schema change, no later migration required.
+
+*Livemode isolation.* Before this, zero `livemode` columns existed
+anywhere -- `platform_order_ledger`, `partner_orders`, `sadaqah_ledger`,
+`stripe_webhook_events`, and `partner_payout_batches` had no way to tell
+a real production row from sandbox/test-mode data once Production
+switches to Live Stripe keys. All five now carry `livemode boolean not
+null default false`, set directly from the Stripe webhook `Event`'s own
+`event.livemode` field (never guessed) at every one of the 10 write
+sites in `src/app/api/billing/webhook/route.ts` (3 ledger inserts, 3
+`record_partner_order` RPC calls, 3 `accrue_sadaqah` RPC calls, 1
+`stripe_webhook_events` insert). `record_partner_order()` and
+`accrue_sadaqah()` both gained a new `livemode_in boolean default
+false` parameter (backward-compatible default, so nothing else calling
+them needed updating). `create_partner_payout_batch()` was
+dropped/recreated with a new `target_livemode boolean default false`
+parameter that filters every one of its three internal
+`partner_orders` queries and stamps the new batch row, so a payout
+batch can never combine test and live commission.
+`src/lib/billing/stripe.ts` gained `isStripeLiveMode()` (`process.env.STRIPE_MODE
+=== 'live'`, the same condition `getStripeClient()`'s own safety guard
+already uses) as the single source of truth every read side agrees
+with: `owner-finance.ts`'s `platform_order_ledger`/`sadaqah_ledger`
+reads, the finance CSV/PDF export's `sadaqah_ledger` read, and
+`createPartnerPayoutBatchAction`'s RPC call all filter/pass by it. Once
+Production gets real Live keys, real rows land as `livemode = true` in
+the same tables and every financial read automatically excludes the
+existing sandbox test rows -- no manual cleanup step is a precondition
+for correctness anymore (the existing `cleanup_demo_records`/
+`cleanup_finance_entries` go-live checklist items still run for
+tidiness, as defense-in-depth).
+
+*Automated Stripe fee sync.* `/owner/finance` Net Profit previously
+relied entirely on a manual "Stripe fees & dispute buffer" expense-
+template line that defaults to AED 0 and has to be typed in by hand
+from the Stripe Dashboard every month (confirmed via live DB query: it
+had sat at AED 0 for the then-current month). New
+`src/lib/billing/stripe-fee-sync.ts` (`syncStripeFees()`) calls
+`stripe.balanceTransactions.list()` incrementally from a one-row cursor
+(`stripe_fee_sync_state`, same singleton pattern as
+`platform_finance_config`: `id boolean primary key default true`), and
+upserts each transaction's real `fee`/`net`/`amount` into a new
+`stripe_fee_sync_entries` table (`stripe_balance_transaction_id`
+unique, so a re-synced overlap window is a harmless no-op). Tagged with
+`isStripeLiveMode()` at sync time, not a per-transaction field --
+Stripe's `BalanceTransaction` object has no `livemode` field of its own
+(confirmed from the installed `stripe` package's own TypeScript
+definitions); which mode every transaction a given API key can see
+belongs to is exactly the mode that key is in. A new cron route
+(`/api/cron/stripe-fee-sync`, same `CRON_SECRET`/`isCronRequestAuthorized`
+pattern as every other cron here) and GitHub Actions workflow
+(`.github/workflows/stripe-fee-sync-cron.yml`, every 6 hours, reusing
+the existing `APP_URL`/`CRON_SECRET` repo secrets -- no new secret
+needed) drive it; the route skips harmlessly (200, not an error) when
+billing isn't configured on a deployment, matching every other cron's
+stance toward its own missing prerequisites. `owner-finance.ts`'s
+`computeMonthlyPnlReport` now also fetches `stripe_fee_sync_entries` for
+the reporting month (filtered by `livemode`) and folds the sum into
+`totalVariableAedMinor`/`UsdMinor` alongside the existing manual line --
+additive, never a replacement, so entering a one-off correction in the
+manual "Stripe fees & dispute buffer" line (its guidance note was
+updated by the migration to say exactly this) never double-counts
+against the synced total. `OwnerPnlReportTab.tsx` renders the new total
+as its own "Stripe fees (auto-synced)" row, with an inline note
+explaining the manual line is a top-up, not a duplicate; the CSV export
+includes it too.
+
+*Partner payout fee transparency.* `partner_payout_batches.transfer_fee_minor`
+had existed since the original partner-portal migration (`0063`) but
+was never read back anywhere -- not in the owner's own admin batch list
+(`AllPartnerPayoutBatchRow`'s `.select()` didn't include it), not on the
+partner's own dashboard (`PartnerPayoutBatchRow`'s `.select()` didn't
+either), so "gross commission, fee deducted, net transferred" was
+invisible everywhere outside a direct Postgres query, even though the
+owner already enters the fee when confirming a batch. Both selects now
+include `transfer_fee_minor`; `OwnerPartnersSection.tsx` shows a
+Gross/Fee/Net line under each confirmed batch and in its CSV export,
+and `PartnerDashboard.tsx`'s own payout table gained `colFee`/`colNet`
+columns (new keys in `partner.dashboard` in both `en.json`/`ar.json`)
+plus the same breakdown in its CSV export. `/partner/terms`'
+"Transfer fees and post-payout clawbacks" section (both locales) was
+rewritten to say explicitly that the payout is gross commission minus
+the transfer fee, that Ownly never absorbs or covers it, and that the
+Portal shows gross/fee/net side by side for every payout -- strengthening
+existing substance rather than adding a new policy; the P&L calculation
+in `owner-finance.ts` already only ever used the *gross*
+`commission_amount_minor` and never read `transfer_fee_minor` into any
+cost total, so there was nothing to fix there to avoid double-counting
+-- confirmed this stays true, not newly made true, by this round's
+changes.
+
+*Go-live checklist.* Three new items inserted by the same migration:
+`stripe_livemode_isolation_verified` and `stripe_fee_sync_confirmed`
+(section `stripe_cutover`), and `partner_payout_fee_terms_live` (section
+`final_qa`) -- copy added to both `en.json`/`ar.json` and to
+`OwnerGoLiveSection.tsx`'s hardcoded `SECTIONS`/`itemIds` list (the
+component owns display ordering; the DB only stores check/note state).
+
+*Does Stripe test mode give realistic fee data for this sync to sync?*
+Yes -- Stripe's test-mode balance transactions are computed using the
+account's actual configured processing-fee rate (the same rate Live
+mode would use), not a placeholder value, so `BalanceTransaction.fee`
+in sandbox is a realistic preview of what a real transaction's fee
+would be, just against test-mode charges. It will not be the *exact*
+number a Live transaction produces (card brand/country/currency affect
+the real rate, and a sandbox test card is arbitrary), but it's genuinely
+representative for demo/QA purposes, not a stand-in zero or mock value.
+
+Files added: `supabase/migrations/0092_stripe_livemode_and_fee_sync.sql`,
+`src/lib/billing/stripe-fee-sync.ts`,
+`src/app/api/cron/stripe-fee-sync/route.ts`,
+`.github/workflows/stripe-fee-sync-cron.yml`.
+Files modified: `src/lib/billing/stripe.ts`,
+`src/app/api/billing/webhook/route.ts`, `src/lib/actions/owner-finance.ts`,
+`src/app/api/owner/finance/export/route.ts`, `src/lib/actions/owner-partners.ts`,
+`src/lib/actions/partner-dashboard.ts`, `src/components/dashboard/OwnerPartnersSection.tsx`,
+`src/components/partner/PartnerDashboard.tsx`, `src/components/dashboard/OwnerPnlReportTab.tsx`,
+`src/components/dashboard/OwnerGoLiveSection.tsx`, `src/messages/en.json`, `src/messages/ar.json`.
+No new environment variables or webhooks -- the fee-sync cron reuses the
+existing `CRON_SECRET`/`APP_URL` repo secrets and the existing Stripe
+API key already configured for Preview/Development.

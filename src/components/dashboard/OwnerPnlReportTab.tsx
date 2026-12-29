@@ -186,6 +186,11 @@ export function OwnerPnlReportTab({
         v.currency,
         (v.amount_minor / 100).toFixed(2),
       ]),
+      ...Object.entries(report.stripeFeesSyncedByCurrency).map(([c, m]) => [
+        'Stripe fees (auto-synced)',
+        c,
+        (m / 100).toFixed(2),
+      ]),
       ...Object.entries(report.partnerCommissionByCurrency).map(([c, m]) => [
         'Partner commission',
         c,
@@ -371,6 +376,19 @@ export function OwnerPnlReportTab({
                       <td className="py-2 pe-4 text-coral-700">
                         -{money(v.amount_minor, v.currency)}
                       </td>
+                    </tr>
+                  ))}
+                  {Object.entries(report.stripeFeesSyncedByCurrency).map(([c, m]) => (
+                    <tr key={`stripe-fee-${c}`}>
+                      <td className="py-2 pe-4 text-ink-600">
+                        Stripe fees (auto-synced)
+                        <span className="block text-xs text-ink-400">
+                          From real Stripe balance transactions -- the manual &quot;Stripe fees &amp;
+                          dispute buffer&quot; line above is a top-up for anything this missed, not a
+                          duplicate.
+                        </span>
+                      </td>
+                      <td className="py-2 pe-4 text-coral-700">-{money(m, c)}</td>
                     </tr>
                   ))}
                   {Object.entries(report.partnerCommissionByCurrency).map(([c, m]) => (

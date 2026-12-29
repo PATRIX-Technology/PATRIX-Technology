@@ -1,0 +1,40 @@
+name: Stripe fee sync
+
+# Syncs real Stripe balance-transaction fees (processing/dispute/refund)
+# into stripe_fee_sync_entries, which owner-finance.ts reads as the
+# authoritative "Stripe fees" P&L cost line -- see
+# src/lib/billing/stripe-fee-sync.ts and docs/DECISIONS.md "Automated
+# Stripe fee sync".
+#
+# Runs every 6 hours -- this only feeds a monthly-aggregate report, not
+# anything real-time, so it doesn't need the 5-minute cadence the
+# story-worker safety net uses.
+#
+# Needs the same two repository secrets as the other crons here (see
+# docs/NEEDS_FROM_ME.md): APP_URL and CRON_SECRET. Without both set,
+# this job fails harmlessly on every run. The route itself also skips
+# (200, not an error) whenever billing isn't configured on the target
+# deployment yet.
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch: {}
+
+jobs:
+  trigger-stripe-fee-sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Hit /api/cron/stripe-fee-sync
+        run: |
+          if [ -z "$APP_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "APP_URL and/or CRON_SECRET repository secrets are not set -- see docs/NEEDS_FROM_ME.md. Skipping."
+            exit 0
+          fi
+          status=$(curl -sS -o /dev/null -w '%{http_code}' -X GET "$APP_URL/api/cron/stripe-fee-sync" -H "Authorization: Bearer $CRON_SECRET" || echo "curl_error")
+          echo "Stripe fee sync responded with HTTP $status"
+          if [ "$status" != "200" ]; then
+            echo "::warning::Stripe fee sync did not return 200 (got $status) -- check Vercel logs."
+          fi
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}

@@ -258,7 +258,19 @@ export function OwnerPartnersSection({
   function handleExportBatches() {
     downloadCsv(
       'ownly-partner-payout-batches.csv',
-      ['Partner', 'Period start', 'Period end', 'Total commission', 'Currency', 'Source breakdown', 'Status', 'Paid at', 'Transfer reference'],
+      [
+        'Partner',
+        'Period start',
+        'Period end',
+        'Gross commission',
+        'Currency',
+        'Source breakdown',
+        'Status',
+        'Paid at',
+        'Transfer reference',
+        'Transfer fee (deducted from partner)',
+        'Net transferred',
+      ],
       batches.map((batch) => [
         batch.partner_username,
         formatDate(batch.period_start),
@@ -271,6 +283,8 @@ export function OwnerPartnersSection({
         batch.status,
         batch.paid_at ? formatDate(batch.paid_at) : '',
         batch.transfer_reference ?? '',
+        batch.transfer_fee_minor != null ? (batch.transfer_fee_minor / 100).toFixed(2) : '',
+        batch.transfer_fee_minor != null ? ((batch.total_commission_minor - batch.transfer_fee_minor) / 100).toFixed(2) : '',
       ]),
     );
   }
@@ -683,6 +697,14 @@ export function OwnerPartnersSection({
               )}
               {batch.transfer_reference && (
                 <p className="mt-2 text-xs text-ink-500">Ref: {batch.transfer_reference}</p>
+              )}
+              {batch.status === 'confirmed' && batch.transfer_fee_minor != null && batch.transfer_fee_minor > 0 && (
+                <p className="mt-1 text-xs text-ink-500">
+                  Gross {formatMoney(batch.total_commission_minor, batch.currency)} − fee{' '}
+                  {formatMoney(batch.transfer_fee_minor, batch.currency)} = net{' '}
+                  {formatMoney(batch.total_commission_minor - batch.transfer_fee_minor, batch.currency)} transferred
+                  to the partner
+                </p>
               )}
             </div>
           ))}

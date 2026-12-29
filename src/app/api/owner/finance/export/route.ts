@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { isStripeLiveMode } from '@/lib/billing/stripe';
 
 export const runtime = 'nodejs';
 
@@ -35,6 +36,7 @@ export async function GET(request: Request) {
     supabase
       .from('sadaqah_ledger')
       .select('source_type, amount_minor, currency, status, recipient, reference, created_at, disbursed_at')
+      .eq('livemode', isStripeLiveMode())
       .order('created_at', { ascending: false }),
     supabase
       .from('platform_finance_config')

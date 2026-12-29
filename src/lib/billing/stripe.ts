@@ -49,3 +49,17 @@ export function getStripeWebhookSecret(): string {
   }
   return secret;
 }
+
+/**
+ * The single source of truth for "is this deployment currently configured
+ * for real Stripe Live payments" — the exact same condition
+ * getStripeClient() already uses as its own safety guard, factored out so
+ * the fee-sync job (src/lib/billing/stripe-fee-sync.ts) and every
+ * financial report (owner-finance.ts) agree with it rather than each
+ * re-deriving their own version. Stays false (test mode) until the
+ * founder explicitly sets STRIPE_MODE=live as part of the Go-Live key
+ * swap — see docs/DECISIONS.md "Billing stays in Stripe test mode".
+ */
+export function isStripeLiveMode(): boolean {
+  return process.env.STRIPE_MODE === 'live';
+}

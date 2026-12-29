@@ -54,7 +54,7 @@ export async function POST(request: Request) {
 
   const { error: idempotencyError } = await serviceClient
     .from('stripe_webhook_events')
-    .insert({ stripe_event_id: event.id, event_type: event.type });
+    .insert({ stripe_event_id: event.id, event_type: event.type, livemode: event.livemode });
 
   if (idempotencyError) {
     if (idempotencyError.code === '23505') {
@@ -151,6 +151,7 @@ async function handleEvent(
               commission_rate_in: PARTNER_COMMISSION_RATE_NEW_OR_SINGLE_STORY,
               stripe_payment_intent_id_in: paymentIntentId ?? null,
               stripe_checkout_session_id_in: session.id,
+              livemode_in: event.livemode,
             });
             if (partnerOrderError) throw partnerOrderError;
             singleStoryCommissionMinor = Math.round(amountMinor * PARTNER_COMMISSION_RATE_NEW_OR_SINGLE_STORY);
@@ -172,6 +173,7 @@ async function handleEvent(
             currency,
             partner_id: partnerId ?? null,
             commission_amount_minor: singleStoryCommissionMinor,
+            livemode: event.livemode,
           });
           if (ledgerError) throw ledgerError;
 
@@ -179,6 +181,7 @@ async function handleEvent(
             dedupe_key_in: sadaqahDedupeKey('checkout', session.id),
             source_type_in: 'single_story',
             tenant_id_in: tenantId,
+            livemode_in: event.livemode,
           });
           if (sadaqahError) throw sadaqahError;
 
@@ -367,6 +370,7 @@ async function handleEvent(
           commission_rate_in: PARTNER_COMMISSION_RATE_NEW_OR_SINGLE_STORY,
           stripe_checkout_session_id_in: session.id,
           stripe_subscription_id_in: subscriptionId,
+          livemode_in: event.livemode,
         });
         if (partnerOrderError) throw partnerOrderError;
         newSubscriptionCommissionMinor = Math.round(newSubNetMinor * PARTNER_COMMISSION_RATE_NEW_OR_SINGLE_STORY);
@@ -388,6 +392,7 @@ async function handleEvent(
         currency: newSubCurrency,
         partner_id: partnerId ?? null,
         commission_amount_minor: newSubscriptionCommissionMinor,
+        livemode: event.livemode,
       });
       if (newSubLedgerError) throw newSubLedgerError;
 
@@ -398,6 +403,7 @@ async function handleEvent(
         dedupe_key_in: sadaqahDedupeKey('checkout', session.id),
         source_type_in: 'subscription_new',
         tenant_id_in: tenantId,
+        livemode_in: event.livemode,
       });
       if (sadaqahNewError) throw sadaqahNewError;
 
@@ -455,6 +461,7 @@ async function handleEvent(
           commission_rate_in: PARTNER_COMMISSION_RATE_RENEWAL,
           stripe_invoice_id_in: invoice.id ?? null,
           stripe_subscription_id_in: subscriptionId,
+          livemode_in: event.livemode,
         });
         if (partnerOrderError) throw partnerOrderError;
         renewalCommissionMinor = Math.round(renewalNetMinor * PARTNER_COMMISSION_RATE_RENEWAL);
@@ -476,6 +483,7 @@ async function handleEvent(
         currency: renewalCurrency,
         partner_id: partnerId ?? null,
         commission_amount_minor: renewalCommissionMinor,
+        livemode: event.livemode,
       });
       if (renewalLedgerError) throw renewalLedgerError;
 
@@ -483,6 +491,7 @@ async function handleEvent(
         dedupe_key_in: sadaqahDedupeKey('invoice', invoice.id ?? subscriptionId),
         source_type_in: 'subscription_renewal',
         tenant_id_in: tenantId,
+        livemode_in: event.livemode,
       });
       if (sadaqahRenewalError) throw sadaqahRenewalError;
 

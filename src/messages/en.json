@@ -736,6 +736,16 @@
         "why": "Sandbox-level checks already passed — webhook signature verification, DEMOTEST referral attribution, and the 12%/6% commission math are all covered by automated tests (tests/unit/stripe-webhook-signature.test.ts, tests/unit/partner-commission.test.ts) — but none of that exercises real Live-mode Stripe infrastructure end to end.",
         "what": "After the keys above are live, make one small real purchase and confirm: the receipt arrives, and quotas, partner_orders, platform_order_ledger, and sadaqah_ledger all got the expected rows, and a print order appears in the queue if applicable."
       },
+      "stripe_livemode_isolation_verified": {
+        "title": "Verify livemode isolation before the first real transaction",
+        "why": "Every Stripe-driven financial row (platform_order_ledger, partner_orders, sadaqah_ledger, stripe_webhook_events, partner_payout_batches) carries a livemode flag set from the real Stripe event, and every P&L/payout read filters to the deployment's own current mode -- so sandbox rows can never inflate real revenue, but this is worth confirming once rather than assuming.",
+        "what": "After switching to Live keys, confirm STRIPE_MODE=live is set, then check that /owner/finance's Net Profit for the current month shows zero orders until the first real purchase lands -- it should not show any of the existing sandbox test revenue."
+      },
+      "stripe_fee_sync_confirmed": {
+        "title": "Confirm automated Stripe fee sync is running and updating Net Profit",
+        "why": "/api/cron/stripe-fee-sync pulls real processing/dispute fees from Stripe's balance transactions into stripe_fee_sync_entries, which /owner/finance sums as the authoritative \"Stripe fees (auto-synced)\" P&L line -- without this confirmed, Net Profit would silently omit real Stripe fees.",
+        "what": "Confirm .github/workflows/stripe-fee-sync-cron.yml is running (check its Actions history) and that after the first real charge, /owner/finance's P&L report shows a non-zero \"Stripe fees (auto-synced)\" line for that month. Leave the manual \"Stripe fees & dispute buffer\" line at 0 unless adding a one-off correction."
+      },
       "cleanup_demo_records": {
         "title": "Remove test/demo partner & customer records",
         "why": "demo-partner@ownlystories.com, the DEMOTEST referral code, and their test orders are clearly-labeled sandbox fixtures — they shouldn't appear in a live partner list or revenue report.",
@@ -790,6 +800,11 @@
         "title": "Smoke-test both /en and /ar key flows",
         "why": "The Partner Portal's bilingual login issue was already fixed separately — this is the final confirmation pass that nothing else regressed, in either language, right before real users arrive.",
         "what": "Walk through home, pricing, /partner, /partner/apply, /contact, and a full checkout in both /en and /ar, checking layout, RTL mirroring, and that every action actually completes."
+      },
+      "partner_payout_fee_terms_live": {
+        "title": "Confirm partner payout fee terms are live and reviewed",
+        "why": "/partner/terms now explicitly states transfer fees are deducted from the partner's payout, never absorbed by Ownly, and both the owner admin view and the partner's own dashboard display the gross/fee/net breakdown per payout -- worth a final human check that the copy and the numbers actually agree before real partners see a real payout.",
+        "what": "Re-read the \"Transfer fees and post-payout clawbacks\" section on /partner/terms in both English and Arabic, and confirm one real (or realistic test) confirmed payout batch shows matching Gross/Fee/Net figures on both /owner (OwnerPartnersSection) and the partner's own /partner dashboard."
       },
       "qa_announce_launch": {
         "title": "Announce launch (nurseries + organic social channels)",
@@ -1292,6 +1307,8 @@
       "noPayouts": "No payout batches yet.",
       "colPeriod": "Period",
       "colTotal": "Total",
+      "colFee": "Transfer fee",
+      "colNet": "Net received",
       "colPaid": "Paid",
       "ordersTitle": "Orders",
       "noOrders": "No referred orders yet.",
@@ -1357,7 +1374,7 @@
         },
       {
         "heading": "Transfer fees and post-payout clawbacks",
-        "body": "International SWIFT and intermediary/receiving bank fees, where they apply, come out of the transfer. If an order is refunded, reversed, or charged back after you've already been paid commission on it, that amount is deducted from your future balance or payout."
+        "body": "Your payout is your gross commission minus any transfer fee — international SWIFT and intermediary/receiving bank fees, where they apply, are deducted directly from your payout amount before it reaches you. Ownly never absorbs or covers these fees on your behalf; they reduce what you receive, not Ownly's recorded cost. Your Partner Portal payout history shows the gross commission, the fee deducted, and the net amount actually transferred for every payout, side by side. If an order is refunded, reversed, or charged back after you've already been paid commission on it, that amount is deducted from your future balance or payout."
       },
       {
         "heading": "Content freedom and brand safety",

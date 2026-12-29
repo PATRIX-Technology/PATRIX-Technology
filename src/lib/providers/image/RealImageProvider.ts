@@ -71,13 +71,24 @@ export class RealImageProvider implements ImageProvider {
 
     const safety = await this.safetyChecker.check(bytes, contentType);
     if (!safety.safe) {
-      // A transient failure (the moderation call itself timed out or hit
-      // a network error, never actually reviewed the image) is retryable
-      // — a genuine completed review that flagged the image is not, see
-      // ImageSafetyResult.transient's docstring.
+      // Retryable either way, under the same bounded backoff/max_attempts
+      // framework as every other job failure (see worker.ts's
+      // handleJobFailure) — a transient failure (the moderation call
+      // itself timed out or hit a network error, never actually reviewed
+      // the image) obviously deserves a retry, but a genuine completed
+      // review that flagged the image does too: the moderation model's
+      // verdict on a borderline image isn't deterministic (confirmed live
+      // — see docs/DECISIONS.md "Investigated and declined: removing
+      // ISLAMIC_CONTENT_SAFETY_INSTRUCTION from runtime generation", the
+      // birthday_wishes wreath false positive), so one request that was
+      // never actually unsafe shouldn't permanently fail the story and
+      // cost the tenant one of their 1-2 allowed manual regenerations
+      // just because this one roll of a probabilistic check went against
+      // it. Both the prompt-time instruction and this moderation check
+      // still run in full, unweakened, on every retry.
       throw new ImageGenerationError(
         `Image failed the safety check (${this.safetyChecker.name}): ${safety.reason ?? 'unspecified reason'}`,
-        Boolean(safety.transient),
+        true,
       );
     }
 

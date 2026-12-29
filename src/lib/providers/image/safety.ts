@@ -5,16 +5,16 @@ export interface ImageSafetyResult {
   reason?: string;
   /** True when `safe: false` came from an infrastructure failure (a
    * network error, or MODERATION_REQUEST_TIMEOUT_MS firing) rather than
-   * the model actually completing a review and flagging the image —
-   * worth retrying (the next attempt gets a fresh timeout window and may
-   * well succeed) rather than treated as a genuine, permanent moderation
-   * rejection. See docs/DECISIONS.md "Gemini request timeout caps
-   * worker wave duration" for why an uncapped moderation call could
-   * itself crash a customer's tab the exact same way an uncapped
-   * image-generation call did -- capping the call alone isn't enough if
-   * every timeout is then treated as non-retryable, since that would
-   * turn an ordinary transient slowdown into a permanently failed story
-   * instead of a job-queue retry. */
+   * the model actually completing a review and flagging the image. Both
+   * cases are retryable under the same bounded backoff/max_attempts
+   * framework (RealImageProvider.generate no longer branches on this
+   * field for retry eligibility -- see docs/DECISIONS.md "Investigated
+   * and declined: removing ISLAMIC_CONTENT_SAFETY_INSTRUCTION from
+   * runtime generation", since the moderation model's verdict on a
+   * borderline image isn't deterministic either). This field stays for
+   * diagnostics and `last_error` wording -- distinguishing "the call
+   * itself failed" from "the model reviewed this and flagged it" is
+   * still useful context, just not a retryability gate any more. */
   transient?: boolean;
 }
 

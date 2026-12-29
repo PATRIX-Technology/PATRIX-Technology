@@ -63,7 +63,7 @@ describe('RealImageProvider', () => {
     );
   });
 
-  it('blocks the image (non-retryable) when the safety checker rejects it, but spend was still recorded', async () => {
+  it('blocks the image but keeps it retryable (under the normal backoff/max_attempts cap) when the safety checker rejects it, and spend was still recorded', async () => {
     const supabase = makeSupabase({ canSpend: true });
     const rejecting: ImageSafetyChecker = {
       name: 'test',
@@ -79,7 +79,11 @@ describe('RealImageProvider', () => {
     }
 
     expect(caught).toBeInstanceOf(ImageGenerationError);
-    expect((caught as ImageGenerationError).retryable).toBe(false);
+    // Retryable, not a one-shot permanent block — see RealImageProvider's
+    // own comment: a genuine moderation rejection gets the same bounded
+    // retry allowance as a transient one, since the vendor's verdict on a
+    // borderline image isn't deterministic.
+    expect((caught as ImageGenerationError).retryable).toBe(true);
     expect((caught as ImageGenerationError).message).toContain('inappropriate content');
     expect((supabase as unknown as { rpc: ReturnType<typeof vi.fn> }).rpc).toHaveBeenCalledWith(
       'record_ai_spend',

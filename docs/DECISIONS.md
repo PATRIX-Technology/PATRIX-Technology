@@ -9016,11 +9016,34 @@ colourful balloons and a Happy Birthday banner", again no wreath in the
 prompt). Both predate the narrowing fix committed 20 minutes after the
 second one (`83365f9`, 2026-12-28 16:14); the `birthday_wishes` rejection
 is in fact the exact incident that prompted that fix same-day. Zero genuine
-rejections have recurred since. The `birthday_wishes` case cost that
-tenant one of their 1-2 allowed manual regenerations to recover from (the
-original, non-regeneration job fails non-retryable on a genuine rejection
-by design, and `regenerate_story_page` is the only way to try again) --
-real, if small, customer cost from a false positive, but not a new pattern:
-the existing wording-narrowing fix already addresses the one pattern found,
-and it's holding. No further wording changes made; nothing here weakens
-`ISLAMIC_CONTENT_SAFETY_INSTRUCTION` or `MODERATION_PROMPT`.
+rejections have recurred since. At the time, the `birthday_wishes` case
+cost that tenant one of their 1-2 allowed manual regenerations to recover
+from, since a genuine rejection on the original, non-regeneration job
+failed the story non-retryable by design, and `regenerate_story_page` was
+the only way to try again -- real, if small, customer cost from a false
+positive, but not a new wording pattern: the existing wording-narrowing
+fix already addresses the one pattern found, and it's holding. No further
+wording changes made; nothing here weakens `ISLAMIC_CONTENT_SAFETY_INSTRUCTION`
+or `MODERATION_PROMPT`.
+
+**Genuine safety rejections made retryable too.** Fixed the "costs a
+regeneration credit" part of the `birthday_wishes` case directly:
+`RealImageProvider.generate` used to throw a non-retryable
+`ImageGenerationError` for a genuine (non-transient) moderation rejection,
+by design -- the reasoning being that retrying the identical prompt against
+the identical rule would just fail again. The `birthday_wishes` wreath
+case shows that reasoning doesn't hold: the moderation model's verdict on
+a borderline image isn't deterministic (balloons + a birthday banner, no
+wreath in the prompt at all, flagged as "non-Islamic holiday decorations"
+on one call). Changed the throw to always pass `retryable: true`, so a
+genuine rejection now gets the same bounded backoff/`max_attempts=4`
+retry allowance as a transient one (`ImageSafetyResult.transient` stays as
+a diagnostic field for `last_error` wording, no longer a retryability
+gate). Both `ISLAMIC_CONTENT_SAFETY_INSTRUCTION` and the moderation check
+still run in full, unweakened, on every retry attempt -- this doesn't
+loosen either guard, it just stops one noisy verdict from permanently
+failing a story and burning a family's scarce regeneration allowance for
+nothing. `tests/unit/real-image-provider.test.ts` updated to assert
+`retryable: true` for a genuine rejection instead of `false`. `tsc`,
+`eslint`, the full unit suite (225 passed), and a production build are
+all clean.

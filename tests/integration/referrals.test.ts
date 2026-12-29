@@ -20,7 +20,7 @@ describe('referral program (invite -> free stories)', () => {
   beforeAll(async () => {
     db = await createTestDatabase();
     referrerOwnerId = await createUser(db.adminClient, 'Referrer');
-    referrerTenantId = await createTenantWithOwner(db.adminClient, referrerOwnerId, 'Referrer Family');
+    referrerTenantId = await createTenantWithOwner(db.adminClient, referrerOwnerId, 'Referrer Family', 'family');
 
     const codeRow = await db.adminClient.query('select referral_code from tenants where id = $1', [
       referrerTenantId,
@@ -37,9 +37,12 @@ describe('referral program (invite -> free stories)', () => {
 
   afterAll(async () => db.teardown());
 
-  async function createInvitee(label: string): Promise<{ ownerId: string; tenantId: string }> {
+  async function createInvitee(
+    label: string,
+    tenantType: 'nursery' | 'family' = 'family',
+  ): Promise<{ ownerId: string; tenantId: string }> {
     const ownerId = await createUser(db.adminClient, label);
-    const tenantId = await createTenantWithOwner(db.adminClient, ownerId, `${label} Family`);
+    const tenantId = await createTenantWithOwner(db.adminClient, ownerId, `${label} Family`, tenantType);
     return { ownerId, tenantId };
   }
 
@@ -95,6 +98,45 @@ describe('referral program (invite -> free stories)', () => {
 
     const client = await db.connectAs({ role: 'authenticated', userId: invitee.ownerId });
     await client.query("select record_referral('', $1)", [invitee.tenantId]);
+    await client.end();
+
+    const { rows } = await db.adminClient.query(
+      'select count(*)::int as count from referrals where invitee_tenant_id = $1',
+      [invitee.tenantId],
+    );
+    expect(rows[0].count).toBe(0);
+  });
+
+  it('is a silent no-op when the invitee is a nursery tenant (family-only program)', async () => {
+    const invitee = await createInvitee('Invitee Nursery', 'nursery');
+
+    const client = await db.connectAs({ role: 'authenticated', userId: invitee.ownerId });
+    await client.query('select record_referral($1, $2)', [referrerCode, invitee.tenantId]);
+    await client.end();
+
+    const { rows } = await db.adminClient.query(
+      'select count(*)::int as count from referrals where invitee_tenant_id = $1',
+      [invitee.tenantId],
+    );
+    expect(rows[0].count).toBe(0);
+  });
+
+  it('is a silent no-op when the referring tenant is a nursery', async () => {
+    const nurseryReferrerOwnerId = await createUser(db.adminClient, 'Nursery Referrer');
+    const nurseryReferrerTenantId = await createTenantWithOwner(
+      db.adminClient,
+      nurseryReferrerOwnerId,
+      'Nursery Referrer Org',
+      'nursery',
+    );
+    const nurseryReferrerCode = (
+      await db.adminClient.query('select referral_code from tenants where id = $1', [nurseryReferrerTenantId])
+    ).rows[0].referral_code;
+
+    const invitee = await createInvitee('Invitee Of Nursery Referrer');
+
+    const client = await db.connectAs({ role: 'authenticated', userId: invitee.ownerId });
+    await client.query('select record_referral($1, $2)', [nurseryReferrerCode, invitee.tenantId]);
     await client.end();
 
     const { rows } = await db.adminClient.query(

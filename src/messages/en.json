@@ -46,7 +46,7 @@
     },
     "familyCallout": {
       "title": "A parent yourself?",
-      "body": "Create a free family account and make a personalised story for your own child — then invite friends and earn free stories when they subscribe.",
+      "body": "Create a free family account and make a personalised story for your own child — then invite friends and earn free stories once they subscribe to a paid plan.",
       "cta": "Create a family account"
     },
     "useCases": {
@@ -1052,17 +1052,17 @@
   },
   "referrals": {
     "title": "Invite friends, earn free stories",
-    "body": "Share your invite link. When someone signs up with it and subscribes, you get free stories added to your account — matching whatever plan they choose.",
+    "body": "Share your invite link with other families. Once they sign up through your link and subscribe to a paid plan, you get free stories added to your account automatically — matching whatever plan they choose.",
     "copyLink": "Copy link",
     "copied": "Copied!",
     "loading": "Loading your invite link…",
     "stats": "{pending, plural, one {# invite pending} other {# invites pending}}, {rewarded, plural, one {# completed} other {# completed}} — you've earned {stories, plural, one {# free story} other {# free stories}} so far.",
     "pageTitle": "Invite friends, earn free stories",
-    "pageBody": "Every person who signs up with your link and subscribes earns you free stories — automatically, matching whatever plan they choose. No limit on how many people you invite.",
+    "pageBody": "Every family who signs up through your link and subscribes to a paid plan earns you free stories — automatically, matching whatever plan they choose. No limit on how many people you invite.",
     "yourLink": "Your invite link",
     "howItWorksTitle": "How it works",
     "step1": "Share your link — by WhatsApp, email, or however you'd reach them.",
-    "step2": "They sign up with it and subscribe to any plan.",
+    "step2": "They sign up through your link and subscribe to a paid plan.",
     "step3": "You get free stories added to your account automatically — matching their plan, no waiting.",
     "yourStats": "Your stats",
     "pendingLabel": "Pending",

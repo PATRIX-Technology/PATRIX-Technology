@@ -180,20 +180,26 @@ export function DashboardNav({
           gift icon + gold accent) and placed right under the tenant
           header, so it's the first thing seen regardless of which page
           is active — this is a growth lever, not routine navigation.
-          See docs/DECISIONS.md "Referral program replaces gifting". */}
-      <Link
-        href={`${base}/invite`}
-        className={`focus-ring mt-4 flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors ${
-          pathname === `${base}/invite`
-            ? 'bg-saffron-900/70 text-saffron-300'
-            : 'bg-saffron-900/40 text-saffron-300 hover:bg-saffron-900/60'
-        }`}
-      >
-        <span aria-hidden className="text-lg">
-          🎁
-        </span>
-        <span>{labels.invite}</span>
-      </Link>
+          See docs/DECISIONS.md "Referral program replaces gifting".
+          Family-only, per the same decision: record_referral() now
+          no-ops for a nursery tenant on either side, so the nav entry
+          point is hidden to match -- a hidden link isn't the real
+          enforcement boundary, the RPC's own tenant_type check is. */}
+      {tenantType === 'family' && (
+        <Link
+          href={`${base}/invite`}
+          className={`focus-ring mt-4 flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors ${
+            pathname === `${base}/invite`
+              ? 'bg-saffron-900/70 text-saffron-300'
+              : 'bg-saffron-900/40 text-saffron-300 hover:bg-saffron-900/60'
+          }`}
+        >
+          <span aria-hidden className="text-lg">
+            🎁
+          </span>
+          <span>{labels.invite}</span>
+        </Link>
+      )}
       {linksList}
     </>
   );

@@ -9216,3 +9216,45 @@ both fixed at first module import) proves: a live key with
 unset still throws, and a test key never throws this guard regardless
 of mode. `tsc`, `eslint`, the full unit suite (233 passed, up from 229),
 and a production build are all clean.
+
+## Referral "Invite & Earn Free Stories" restricted to family tenants
+
+Founder decision: the invite-a-friend-for-free-stories referral
+program (0022 "Referral program replaces gifting") is family-only on
+both sides -- a nursery tenant can no longer hold a referral code that
+rewards it, nor be recorded as someone else's invitee. Previously
+`record_referral()` had no `tenant_type` check at all, so nothing
+stopped either. Checked the live `referrals` table before making this
+change: it was empty (no referral had ever completed), so this is a
+pure tightening with no retroactive impact -- nothing to revoke.
+
+This is a different feature from the nursery-specific cash-commission
+"Partner Program" (`partner.apply`, 12%/6% commission, apply-and-get-
+approved) -- the two were already documented as separate mechanics in
+0022's own entry; this change just makes the free-stories one match
+its now family-only intent in both logic and copy.
+
+Changes:
+- **`0094_referral_family_only.sql`**: `record_referral()` now no-ops
+  (same silent-no-op pattern as an unknown code or a self-referral)
+  unless both the referrer tenant and the newly-created tenant are
+  `tenant_type = 'family'`. `reward_referral()` needed no change --
+  it only ever acts on rows `record_referral()` created.
+- **`DashboardNav.tsx`**: the persistent "🎁 Invite & Earn" link is now
+  `tenantType === 'family'`-gated. `/dashboard/invite` itself keeps no
+  explicit redirect for a nursery tenant who navigates there directly --
+  same precedent as `/dashboard/orders` and `/dashboard/staff`: the
+  nav-level hide plus the RPC's own tenant_type check is the real
+  boundary, not the page.
+- **Copy** (`marketing.familyCallout.body`, `referrals.body`/`pageBody`/
+  `step2`, EN + AR): now explicitly names "families" and "a paid plan"
+  as the trigger, replacing vaguer "when they subscribe" wording that
+  didn't rule out a trial-only signup or a nursery referrer.
+- **`tests/integration/referrals.test.ts`**: `createTenantWithOwner()`
+  gained an optional `tenantType` parameter (default `'nursery'`,
+  preserving every other caller's behavior); the referral tests now
+  create `'family'` tenants to match the new real-world requirement,
+  plus two new cases asserting a nursery invitee and a nursery referrer
+  are both silent no-ops. Could not be executed in this environment (no
+  local Postgres reachable on 127.0.0.1:5432) -- verified by `tsc`
+  (clean) and manual review, not by running the suite.

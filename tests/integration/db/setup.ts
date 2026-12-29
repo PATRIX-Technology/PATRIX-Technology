@@ -104,10 +104,16 @@ export async function createTenantWithOwner(
   admin: Client,
   ownerId: string,
   name: string,
+  tenantType: 'nursery' | 'family' = 'nursery',
 ): Promise<string> {
   const id = randomUUID();
   const slug = `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${id.slice(0, 8)}`;
-  await admin.query('INSERT INTO tenants (id, name, slug) VALUES ($1, $2, $3)', [id, name, slug]);
+  await admin.query('INSERT INTO tenants (id, name, slug, tenant_type) VALUES ($1, $2, $3, $4)', [
+    id,
+    name,
+    slug,
+    tenantType,
+  ]);
   await admin.query(
     'INSERT INTO tenant_members (tenant_id, user_id, role) VALUES ($1, $2, $3)',
     [id, ownerId, 'nursery_owner'],

@@ -718,8 +718,8 @@
       },
       "stripe_live_keys": {
         "title": "Switch Vercel Production env vars from Stripe Sandbox to Stripe Live keys",
-        "why": "Production currently has no Stripe keys configured at all (by design — see docs/NEEDS_FROM_ME.md) — real checkout cannot run until these are set.",
-        "what": "In Vercel, set STRIPE_SECRET_KEY, NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY, and STRIPE_WEBHOOK_SECRET on the Production environment only, using Live-mode values from the Stripe Dashboard."
+        "why": "Production currently has no Stripe keys configured at all (by design — see docs/NEEDS_FROM_ME.md) — real checkout cannot run until these are set. STRIPE_MODE must switch too, not just the keys: getStripeClient()'s own safety check refuses to initialize a live key unless STRIPE_MODE is exactly \"live\", and isStripeLiveMode() (which gates livemode isolation and the Stripe fee sync) checks the identical condition — leaving STRIPE_MODE at its \"test\" default would either break checkout outright or silently keep every P&L/payout read filtering for test-mode rows forever.",
+        "what": "In Vercel, set STRIPE_SECRET_KEY, NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY, and STRIPE_WEBHOOK_SECRET on the Production environment only, using Live-mode values from the Stripe Dashboard, AND set STRIPE_MODE=live alongside them."
       },
       "stripe_live_prices": {
         "title": "Verify/recreate Live Prices & Products matching current plans and single-story pricing",

@@ -9173,3 +9173,46 @@ Files modified: `src/lib/billing/stripe.ts`,
 No new environment variables or webhooks -- the fee-sync cron reuses the
 existing `CRON_SECRET`/`APP_URL` repo secrets and the existing Stripe
 API key already configured for Preview/Development.
+
+**Fixed `getStripeClient()`'s live-key guard comparing against the wrong
+value -- it was silently incompatible with `isStripeLiveMode()` above and
+would have broken the very cutover this round was built to make
+key-swap-only.** Caught while double-checking that claim: the guard
+(present before this round, untouched by it) read
+`process.env.STRIPE_MODE !== 'test' && secretKey.startsWith('sk_live_')`
+-- throwing precisely when `STRIPE_MODE=live` is set with a real live
+key, which is the actual go-live configuration, while silently allowing
+a live key through when `STRIPE_MODE` is left at its `'test'` default
+(an actual leak the guard was meant to prevent). Confirmed empirically
+with a throwaway Node snippet before touching anything. The guard's own
+error message already said "while STRIPE_MODE is not explicitly 'live'"
+-- the code just compared against the wrong literal (`'test'` instead of
+`'live'`), a one-word mismatch between the check and its own stated
+intent, not a deliberately weaker design. Changed the comparison to
+`!== 'live'`, which makes `getStripeClient()` and `isStripeLiveMode()`
+agree on the exact same condition and makes a true key-only cutover
+possible: set `STRIPE_SECRET_KEY`/`NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`/
+`STRIPE_WEBHOOK_SECRET` to Live values AND `STRIPE_MODE=live` on
+Production, nothing else. The go-live checklist's `stripe_live_keys`
+item (both locales) now says explicitly to set `STRIPE_MODE=live`
+alongside the three Stripe keys -- it previously only mentioned the
+keys, which combined with the old guard would have either thrown on
+every Stripe call (if `STRIPE_MODE` were also flipped to `live`) or
+left Net Profit/fee-sync/payout reads permanently filtering for
+`livemode=false` while real orders arrived tagged `livemode=true` (if
+`STRIPE_MODE` were left at `test`) -- a silent zero-revenue-forever bug
+that would only have surfaced after real money started moving.
+`getStripeClient()`'s own module comment explains the `'live'` vs
+`'test'` choice is deliberate, not just a style preference, so this
+isn't something to accidentally flip back later. Per the standing rule
+on touching Stripe test/live-mode safety controls, this was not changed
+silently -- the finding (including the empirical throw-table) was
+presented first and the fix explicitly approved before editing
+`stripe.ts`. New `getStripeClient live-key guard` test block in
+`tests/unit/stripe-live-mode.test.ts` (4 cases, using `vi.resetModules()`
++ dynamic import since `flags.billing` and the cached Stripe client are
+both fixed at first module import) proves: a live key with
+`STRIPE_MODE=live` now passes, a live key with `STRIPE_MODE=test` or
+unset still throws, and a test key never throws this guard regardless
+of mode. `tsc`, `eslint`, the full unit suite (233 passed, up from 229),
+and a production build are all clean.

@@ -23,10 +23,16 @@ export function getStripeClient(): Stripe {
     throw new Error('FEATURE_BILLING is on but STRIPE_SECRET_KEY is not set.');
   }
 
-  if (process.env.STRIPE_MODE !== 'test' && secretKey.startsWith('sk_live_')) {
+  if (process.env.STRIPE_MODE !== 'live' && secretKey.startsWith('sk_live_')) {
     // Belt-and-braces: this build is not meant to ever run live payments
     // without an explicit, separate decision — see docs/DECISIONS.md
-    // "Billing stays in Stripe test mode".
+    // "Billing stays in Stripe test mode". Comparing against 'live' (not
+    // 'test') is deliberate: a live key must never pass silently just
+    // because STRIPE_MODE was left at its 'test' default or unset by
+    // accident -- STRIPE_MODE=live has to be set explicitly, matching
+    // the exact condition isStripeLiveMode() below checks, so a real
+    // go-live cutover only ever needs an env var change, never a
+    // follow-up code change here.
     throw new Error(
       'Refusing to initialise Stripe with a live secret key while STRIPE_MODE is not explicitly "live". ' +
         'This is a deliberate safety check — see docs/DECISIONS.md.',

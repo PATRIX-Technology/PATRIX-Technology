@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
+import { useTranslations } from 'next-intl';
 import { PartnerApplyForm } from '@/components/partner/PartnerApplyForm';
+import { Accordion } from '@/components/ui/Accordion';
 import { isLocale, type Locale } from '@/i18n/config';
 import { buildPageMetadata } from '@/lib/seo/metadata';
 import { buildBreadcrumbJsonLd, JsonLdScript } from '@/lib/seo/json-ld';
@@ -49,6 +51,17 @@ export default async function PartnerApplyPage(props: { params: Promise<{ locale
         ])}
       />
       <PartnerApplyForm />
+      <PartnerApplyFaq />
     </div>
+  );
+}
+
+function PartnerApplyFaq() {
+  const t = useTranslations('partner.applyFaq');
+  return (
+    <section>
+      <h2 className="mb-4 font-display text-xl text-ink-900">{t('heading')}</h2>
+      <Accordion items={t.raw('items')} />
+    </section>
   );
 }

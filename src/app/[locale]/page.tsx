@@ -402,6 +402,9 @@ export default function MarketingHome(props: { params: Promise<{ locale: string 
             {brand('name')}
           </HomeLink>
           <div className="flex items-center gap-4">
+            <Link href={`/${locale}/faq`} className="focus-ring rounded hover:text-ink-700">
+              {nav('faq')}
+            </Link>
             <Link href={`/${locale}/legal`} className="focus-ring rounded hover:text-ink-700">
               {nav('legal')}
             </Link>

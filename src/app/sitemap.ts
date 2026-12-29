@@ -11,7 +11,15 @@ const BASE_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://ownlystories.com';
  * sign-in gate (same treatment, see robots.ts) -- only its public
  * /apply and /terms sub-pages belong here.
  */
-const PUBLIC_PATHS = ['', '/contact', '/legal', '/partner/apply', '/partner/terms', '/family/sign-up'];
+const PUBLIC_PATHS = [
+  '',
+  '/contact',
+  '/legal',
+  '/faq',
+  '/partner/apply',
+  '/partner/terms',
+  '/family/sign-up',
+];
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();

@@ -12,6 +12,7 @@
     "signIn": "Sign in",
     "signUp": "Sign up",
     "legal": "Legal",
+    "faq": "FAQ",
     "tiktokAriaLabel": "Ownly on TikTok",
     "instagramAriaLabel": "Ownly on Instagram",
     "becomePartner": "Become a Partner"
@@ -1266,6 +1267,64 @@
       ]
     }
   },
+  "faqPage": {
+    "title": "FAQ",
+    "intro": "Answers for families and nurseries about how Ownly's stories, regeneration, and printing actually work today.",
+    "tabs": {
+      "families": "Families",
+      "nurseries": "Nurseries & Schools"
+    },
+    "families": {
+      "heading": "Families",
+      "items": [
+        {
+          "question": "How many pages is a story, and how long does it take to make one?",
+          "answer": "Every Ownly story is a complete 8-page book: a cover, 6 story pages, and a closing \"The End\" page — intentionally short and paced to hold a young child's attention from start to finish. Pick an avatar and a template, and your story is ready in minutes."
+        },
+        {
+          "question": "Does Ownly use a real photo of my child?",
+          "answer": "Not yet — today's personalization is avatar-based: you build your child's look (hair, skin tone, outfit, and more) and the story is generated around that character. Real-photo personalization is on our roadmap, held back for now while we complete a formal UAE data-protection review."
+        },
+        {
+          "question": "Can I get the story in Arabic, English, or both?",
+          "answer": "Your story is generated in whichever language you're browsing Ownly in. If your child has an Arabic name and the chosen template supports it, you can also turn on a bilingual option so the finished book includes both languages together."
+        },
+        {
+          "question": "What if I don't like how a page came out?",
+          "answer": "You can regenerate any page you're not happy with in one click, right from your dashboard. Paid, active subscribers get up to 2 regenerations per story; free/trial accounts get 1."
+        },
+        {
+          "question": "What if Ownly doesn't have the story I'm looking for?",
+          "answer": "Use \"Suggest a Story\" to tell us what's missing. Our team reviews every suggestion by hand, tests it, and gets back to you — we aim for within 24 hours."
+        },
+        {
+          "question": "Can I get my story printed and shipped home?",
+          "answer": "Yes. Every story is delivered as a print-ready digital PDF so you can choose whatever paper stock or print shop fits your child, and you can also order a printed copy with home delivery directly from your dashboard. We don't commit to a specific delivery date yet — that part of the experience is still maturing."
+        },
+        {
+          "question": "How much does Ownly cost?",
+          "answer": "Pricing is shown once you create your free account and sign in — create an account to see current plans and pricing for your family."
+        }
+      ]
+    },
+    "nurseries": {
+      "heading": "Nurseries & Schools",
+      "items": [
+        {
+          "question": "How do we get started as a nursery or school?",
+          "answer": "Nurseries don't sign up the same self-serve way families do. Request a demo and our team will set up a short alignment session to understand your educational goals and how Ownly fits your classroom routine, before anything is set up."
+        },
+        {
+          "question": "Can we order printed storybooks for a whole classroom?",
+          "answer": "Yes — nurseries can order bulk/batch printed copies directly from their dashboard, with automatic volume pricing that improves the more you order (for example, a 10-49 copy class set is priced lower per copy than a single copy). There's no separate negotiation needed for standard volume pricing."
+        },
+        {
+          "question": "Is the story library and personalization the same as the family app?",
+          "answer": "Yes — the same bilingual, avatar-personalized story library, one-click page regeneration, and \"Suggest a Story\" tool are all available to your nursery account. We just tailor the onboarding conversation to your classroom's goals rather than a purely self-serve flow."
+        }
+      ]
+    }
+  },
   "partner": {
     "portal": {
       "title": "Ownly Partner Portal",
@@ -1353,6 +1412,35 @@
       "submit": "Submit application",
       "submittedTitle": "Application received",
       "submittedBody": "Thanks for applying to the Ownly Partner Program. We review every application by hand — you'll hear back once it's reviewed. If you don't have an Ownly account yet with this email, create one now so your referral code can activate as soon as you're approved."
+    },
+    "applyFaq": {
+      "heading": "Partner Program FAQ",
+      "items": [
+        {
+          "question": "What can I see about my referrals, and is any customer data exposed?",
+          "answer": "Your Partner Portal shows every order you've referred, your commission rate, and your running payout balance — but never any customer's name, email, or phone number. Referrals are tracked using an anonymous reference internally, so you get full visibility into your own performance with zero exposure to your referred customers' personal data."
+        },
+        {
+          "question": "How much commission do I earn, and when do I get paid?",
+          "answer": "12% on every new subscription, plan upgrade, or Single Story purchase you refer, and 6% on every renewal — calculated on the amount actually paid, after any discount. Payouts run monthly: commission earned in a calendar month is reconciled and paid on the 1st of the following month, once your balance clears a $100 USD minimum. Your dashboard shows both your \"Payable now\" balance and what's \"Accruing this month\" so far — there isn't a separate closed last-month report, just these two live running totals."
+        },
+        {
+          "question": "Are any fees deducted from my payout?",
+          "answer": "Your payout is your gross commission minus any transfer fee that applies (international SWIFT/intermediary bank fees) — Ownly never absorbs that fee on your behalf. Every confirmed payout, in your dashboard and in your CSV export, shows the gross commission, the fee deducted, and the net amount actually transferred, side by side."
+        },
+        {
+          "question": "Can I export my referral and payout data?",
+          "answer": "Yes — you can export your full referred-orders history and your payout-batch history as CSV any time, directly from your Partner Portal dashboard."
+        },
+        {
+          "question": "What if my audience asks for a story we don't have yet?",
+          "answer": "Use \"Suggest a Story\" from your dashboard — it's a great way to show your audience Ownly listens. Our team reviews every suggestion by hand; we don't promise an exact turnaround time, but we move quickly."
+        },
+        {
+          "question": "Can families you refer get a printed book shipped home?",
+          "answer": "Yes — families can order a printed, home-delivered copy of their story directly from their own dashboard. We don't commit to a specific delivery date yet, so avoid promising one to your audience."
+        }
+      ]
     }
   },
   "partnerTerms": {

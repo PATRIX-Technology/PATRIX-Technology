@@ -331,6 +331,36 @@ export async function notifyOwnerOfPaidOrder(params: {
 }
 
 /**
+ * Notifies the founder a new Partner Program application just landed in
+ * partner_applications as 'pending' (submitPartnerApplicationAction,
+ * 0063_partner_portal.sql) -- same "new thing awaiting you" pattern as
+ * notifyOwnerOfNewSignup/notifyOwnerOfNewStorySuggestion. Before this,
+ * a pending application was invisible until the founder happened to open
+ * the Owner Portal's Partners tab and check.
+ */
+export async function notifyOwnerOfNewPartnerApplication(params: {
+  fullName: string;
+  email: string;
+  desiredUsername: string;
+  pitch?: string | null;
+}): Promise<void> {
+  const body = [
+    `${params.fullName} just applied to the Ownly Partner Program.`,
+    '',
+    `Name: ${params.fullName}`,
+    `Email: ${params.email}`,
+    `Desired username: ${params.desiredUsername}`,
+    params.pitch ? `Pitch: ${params.pitch}` : null,
+    '',
+    `Review and approve or reject it in the Owner Portal's "Partners" tab.`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  await sendNotificationEmail(`New partner application: ${params.fullName}`, body);
+}
+
+/**
  * Notifies an applicant their Partner Program application was approved,
  * with the referral code the owner just issued (approve_partner_application,
  * 0063) -- the only place a partner first learns their own code, since

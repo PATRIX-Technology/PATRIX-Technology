@@ -4,6 +4,7 @@ import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { getClientIp } from '@/lib/request-ip';
 import { enforceRateLimit, RateLimitExceededError } from '@/lib/rate-limit';
 import { errorMessage } from '@/lib/errors';
+import { notifyOwnerOfNewPartnerApplication } from '@/lib/notifications/email';
 import type { ActionResult } from './auth';
 
 // Generous enough for a genuine applicant retrying a typo, tight enough
@@ -76,6 +77,16 @@ export async function submitPartnerApplicationAction(
     terms_version: PARTNER_TERMS_VERSION,
   });
   if (error) return { error: errorMessage(error) };
+
+  // Best-effort -- the application is already saved above; a failed
+  // notification is never a reason to tell the applicant their submission
+  // didn't go through.
+  await notifyOwnerOfNewPartnerApplication({
+    fullName,
+    email,
+    desiredUsername,
+    pitch: input.pitch?.trim() || null,
+  });
 
   return { submitted: true };
 }

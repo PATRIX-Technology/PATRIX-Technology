@@ -8772,3 +8772,16 @@ will be globally"), and the company's legal jurisdiction has since
 moved between emirates (see "Jurisdiction switched from Meydan Free
 Zone (Dubai) to Sharjah Media City / SHAMS (Sharjah)") -- naming one
 specific city risks being both off-brand and simply wrong again later.
+
+## Email notification for new pending partner applications
+
+`submitPartnerApplicationAction` (0063_partner_portal.sql) saved every
+application as 'pending' with no notification at all -- the founder
+only found out by happening to open the Owner Portal's Partners tab.
+`notifyPartnerOfApproval`/`notifyPartnerOfRejection` already existed
+(the applicant's side, once the founder acts), but nothing told the
+founder a new one was waiting to be reviewed in the first place. Added
+`notifyOwnerOfNewPartnerApplication` to `src/lib/notifications/email.ts`,
+same best-effort/no-op-without-RESEND_API_KEY shape as every other
+function there, firing right after the insert succeeds in
+`partner-apply.ts`.

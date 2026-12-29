@@ -1303,8 +1303,8 @@
           "answer": "Use \"Suggest a Story\" to tell us what's missing. Our team reviews every suggestion by hand, tests it, and gets back to you — we aim for within 24 hours."
         },
         {
-          "question": "Can I get my story printed and shipped home?",
-          "answer": "Yes. Every story is delivered as a print-ready digital PDF so you can choose whatever paper stock or print shop fits your child, and you can also order a printed copy with home delivery directly from your dashboard. We don't commit to a specific delivery date yet — that part of the experience is still maturing."
+          "question": "Can I print my story?",
+          "answer": "Yes — every story is delivered as a print-ready digital PDF with a cover and a closing \"The End\" page, so you can print it yourself at home or at any print shop, on whatever paper or material you like. Printed copies with home delivery aren't offered for family accounts — that's a separate bulk-order service for nurseries and schools."
         },
         {
           "question": "How much does Ownly cost?",
@@ -1442,8 +1442,8 @@
           "answer": "Use \"Suggest a Story\" from your dashboard — it's a great way to show your audience Ownly listens. Our team reviews every suggestion by hand; we don't promise an exact turnaround time, but we move quickly."
         },
         {
-          "question": "Can families you refer get a printed book shipped home?",
-          "answer": "Yes — families can order a printed, home-delivered copy of their story directly from their own dashboard. We don't commit to a specific delivery date yet, so avoid promising one to your audience."
+          "question": "Can families you refer print their story?",
+          "answer": "Families can print their story themselves from a print-ready PDF with a cover and a closing \"The End\" page — there's no in-app home delivery for family accounts, so avoid promising that to your audience. Printed, delivered copies are a separate bulk-order service for nurseries and schools."
         },
         {
           "question": "Can families I refer personalize with a real photo, not just an avatar?",

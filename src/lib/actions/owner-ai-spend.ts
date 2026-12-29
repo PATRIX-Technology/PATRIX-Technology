@@ -80,6 +80,113 @@ export async function resetGlobalSpendCapPeriodAction(): Promise<ActionResult> {
   return { message: 'Spend period reset.' };
 }
 
+/** Static planning figure from docs/en/pricing.md "Cost basis" -- used only
+ * as a fallback for the estimate below when gemini_usage_stats() has no
+ * GENERATED pages yet to compute a real average from (pricedStoryCount /
+ * pricedImageCount === 0), e.g. a brand-new environment. Never silently
+ * swapped in once real data exists -- isEstimateFallback tells the UI which
+ * case it's in so it can say so, rather than presenting a planning figure as
+ * if it were observed spend. */
+const PLANNING_COST_PER_STORY_USD = 1.5;
+const PLANNING_COST_PER_IMAGE_USD = 0.101;
+
+export interface GeminiPaidCreditsTopup {
+  id: string;
+  amountUsd: number;
+  note: string | null;
+  createdAt: string;
+}
+
+export interface GeminiPaidCreditsSummary {
+  topups: GeminiPaidCreditsTopup[];
+  totalToppedUpUsd: number;
+  totalSpentAllTimeUsd: number;
+  remainingUsd: number;
+  avgCostPerStoryUsd: number;
+  avgCostPerImageUsd: number;
+  isEstimateFallback: boolean;
+  estimatedStoriesRemaining: number;
+  estimatedImagesRemaining: number;
+}
+
+export async function getGeminiPaidCreditsSummaryAction(): Promise<
+  { summary: GeminiPaidCreditsSummary } | { error: string }
+> {
+  const supabase = await createSupabaseServerClient();
+
+  const [topupsResult, statsResult] = await Promise.all([
+    supabase
+      .from('gemini_paid_credits_topups')
+      .select('id, amount_usd, note, created_at')
+      .order('created_at', { ascending: false }),
+    supabase.rpc('gemini_usage_stats').maybeSingle(),
+  ]);
+
+  if (topupsResult.error) return { error: errorMessage(topupsResult.error) };
+  if (statsResult.error) return { error: errorMessage(statsResult.error) };
+
+  const topups: GeminiPaidCreditsTopup[] = (topupsResult.data ?? []).map((row) => ({
+    id: row.id,
+    amountUsd: Number(row.amount_usd),
+    note: row.note,
+    createdAt: row.created_at,
+  }));
+  const totalToppedUpUsd = topups.reduce((sum, row) => sum + row.amountUsd, 0);
+
+  const stats = statsResult.data as {
+    total_spent_all_time_usd: number | string | null;
+    avg_cost_per_story_usd: number | string | null;
+    priced_story_count: number | string | null;
+    avg_cost_per_image_usd: number | string | null;
+    priced_image_count: number | string | null;
+  } | null;
+
+  const totalSpentAllTimeUsd = Number(stats?.total_spent_all_time_usd ?? 0);
+  const pricedStoryCount = Number(stats?.priced_story_count ?? 0);
+  const pricedImageCount = Number(stats?.priced_image_count ?? 0);
+  const isEstimateFallback = pricedStoryCount === 0 || pricedImageCount === 0;
+  const avgCostPerStoryUsd = isEstimateFallback
+    ? PLANNING_COST_PER_STORY_USD
+    : Number(stats?.avg_cost_per_story_usd ?? PLANNING_COST_PER_STORY_USD);
+  const avgCostPerImageUsd = isEstimateFallback
+    ? PLANNING_COST_PER_IMAGE_USD
+    : Number(stats?.avg_cost_per_image_usd ?? PLANNING_COST_PER_IMAGE_USD);
+
+  const remainingUsd = totalToppedUpUsd - totalSpentAllTimeUsd;
+  const estimatedStoriesRemaining = remainingUsd > 0 ? remainingUsd / avgCostPerStoryUsd : 0;
+  const estimatedImagesRemaining = remainingUsd > 0 ? remainingUsd / avgCostPerImageUsd : 0;
+
+  return {
+    summary: {
+      topups,
+      totalToppedUpUsd,
+      totalSpentAllTimeUsd,
+      remainingUsd,
+      avgCostPerStoryUsd,
+      avgCostPerImageUsd,
+      isEstimateFallback,
+      estimatedStoriesRemaining,
+      estimatedImagesRemaining,
+    },
+  };
+}
+
+export async function addGeminiPaidCreditsTopupAction(
+  amountUsd: number,
+  note: string,
+): Promise<ActionResult> {
+  if (!Number.isFinite(amountUsd) || amountUsd <= 0) {
+    return { error: 'Enter a valid positive top-up amount.' };
+  }
+  const supabase = await createSupabaseServerClient();
+  const trimmedNote = note.trim();
+  const { error } = await supabase
+    .from('gemini_paid_credits_topups')
+    .insert({ amount_usd: amountUsd, note: trimmedNote.length > 0 ? trimmedNote : null });
+  if (error) return { error: errorMessage(error) };
+  return { message: 'Top-up logged.' };
+}
+
 export interface RecentImageJobSummary {
   succeeded: number;
   failed: number;

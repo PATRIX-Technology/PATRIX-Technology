@@ -8916,3 +8916,36 @@ two fixes are recorded here.
 Neither fix touches core story generation logic, prompts outside
 these two additions, or regeneration caps -- see `tests/unit/prompts.test.ts`'s
 new case for the duplication instruction.
+
+## Manual paid-credits balance on the Gemini Monitor
+
+Founder asked to see, on `/owner/ai-usage`, how much of the real prepaid
+Gemini/Google AI Studio balance is left and roughly how many more
+stories that buys -- the existing "AI image-generation spend cap" card
+only ever tracked spend against an in-app cap (reset every calendar
+month), never an actual account balance; the page's own "This is not
+your Gemini billing account" note already says so. There is no API
+integration with Google billing to read the real balance from, so this
+has to be manual: the owner logs each real top-up by hand after
+checking Google's own console.
+
+Added `gemini_paid_credits_topups` (migration 0091, a simple append-only
+log: `amount_usd`, optional `note`, `created_at`), owner-only RLS (same
+`is_platform_owner()` convention as `global_spend_cap`), and a
+`gemini_usage_stats()` SQL function (security definer, explicit
+`is_platform_owner()` guard since it aggregates across every tenant)
+returning the real all-time total from `ai_spend_ledger` (never reset,
+unlike `global_spend_cap.current_period_spend_usd`) plus the real
+observed average cost per story/image from actually-`GENERATED`
+`story_pages` rows. The new "Paid credits balance (manual)" card
+(`OwnerAiUsageSection.tsx`) shows total topped up, total spent all-time,
+remaining balance, and an estimate of stories/images the remaining
+balance still buys -- using the real observed average once any
+generated pages exist (101 live rows at the time of writing), falling
+back to the static $1.50/story, $0.101/image planning figures from
+`docs/en/pricing.md` "Cost basis" only when there's no generated-page
+data yet to measure from (a brand-new environment), and saying
+explicitly which case it's in rather than presenting a planning figure
+as if it were observed spend. A small form lets the owner log a new
+top-up (amount + optional note); the list below it is the full history,
+newest first.

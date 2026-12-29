@@ -8,6 +8,7 @@ import { OwnerAiUsageSection } from '@/components/dashboard/OwnerAiUsageSection'
 import {
   getGlobalSpendCapAction,
   getRecentImageJobSummaryAction,
+  getGeminiPaidCreditsSummaryAction,
 } from '@/lib/actions/owner-ai-spend';
 
 export default async function OwnerAiUsagePage(props: { params: Promise<{ locale: string }> }) {
@@ -36,9 +37,10 @@ export default async function OwnerAiUsagePage(props: { params: Promise<{ locale
   }
 
   const t = await getTranslations({ locale: params.locale, namespace: 'ownerAiUsage' });
-  const [capResult, jobSummaryResult] = await Promise.all([
+  const [capResult, jobSummaryResult, paidCreditsResult] = await Promise.all([
     getGlobalSpendCapAction(),
     getRecentImageJobSummaryAction(),
+    getGeminiPaidCreditsSummaryAction(),
   ]);
 
   return (
@@ -59,6 +61,7 @@ export default async function OwnerAiUsagePage(props: { params: Promise<{ locale
         locale={params.locale}
         initialCap={'cap' in capResult ? capResult.cap : null}
         initialJobSummary={'summary' in jobSummaryResult ? jobSummaryResult.summary : null}
+        initialPaidCredits={'summary' in paidCreditsResult ? paidCreditsResult.summary : null}
       />
     </div>
   );

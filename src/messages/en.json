@@ -849,6 +849,27 @@
       "title": "This is not your Gemini billing account",
       "body": "This cap and kill switch only control spend inside Ownly's own ledger. Google AI Studio / Cloud Billing (Pay-as-you-go + budget alerts) is a separate control on the account side — set it up independently so paid generation never stops because a prepaid balance ran out. See the \"Configure Gemini API Pay-as-you-go billing & budget alerts\" item on the Go-Live checklist."
     },
+    "paidCredits": {
+      "title": "Paid credits balance (manual)",
+      "subtitle": "Log each real top-up you make in Google AI Studio / Cloud Billing here, so Ownly can estimate how much prepaid balance is left and how far it goes — there is no live link to Google's own balance.",
+      "totalToppedUp": "Total topped up",
+      "totalSpent": "Total spent (all time)",
+      "remaining": "Remaining balance",
+      "estimateTitle": "Estimated budget left",
+      "estimatedStories": "{count, plural, one {≈# more story} other {≈# more stories}}",
+      "estimatedImages": "{count, plural, one {≈# more image} other {≈# more images}}",
+      "estimateFromRealData": "Based on the real observed average cost per story ({costPerStory}) from actual generated pages.",
+      "estimateFromPlanningFigure": "No generated pages yet to measure a real average from — using the {costPerStory}/story planning figure from docs/en/pricing.md instead.",
+      "amountInputLabel": "Top-up amount (USD)",
+      "noteInputLabel": "Note (optional)",
+      "logTopup": "Log top-up",
+      "loggedToast": "Top-up logged.",
+      "logErrorTitle": "Couldn't log top-up",
+      "invalidAmountTitle": "Enter a valid positive amount",
+      "loadError": "Could not load the paid-credits summary.",
+      "historyTitle": "Top-up history",
+      "noTopups": "No top-ups logged yet."
+    },
     "jobs": {
       "title": "Recent image-generation jobs",
       "subtitle": "Real (paid) image-generation jobs from the last 30 days.",

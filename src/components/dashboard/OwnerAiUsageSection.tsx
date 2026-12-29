@@ -5,8 +5,10 @@ import { useTranslations } from 'next-intl';
 import {
   updateGlobalSpendCapAction,
   resetGlobalSpendCapPeriodAction,
+  addGeminiPaidCreditsTopupAction,
   type GlobalSpendCapRow,
   type RecentImageJobSummary,
+  type GeminiPaidCreditsSummary,
 } from '@/lib/actions/owner-ai-spend';
 import { Card, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
@@ -50,16 +52,70 @@ export function OwnerAiUsageSection({
   locale,
   initialCap,
   initialJobSummary,
+  initialPaidCredits,
 }: {
   locale: string;
   initialCap: GlobalSpendCapRow | null;
   initialJobSummary: RecentImageJobSummary | null;
+  initialPaidCredits: GeminiPaidCreditsSummary | null;
 }) {
   const t = useTranslations('ownerAiUsage');
   const [cap, setCap] = useState(initialCap);
   const [capDraft, setCapDraft] = useState(initialCap ? String(initialCap.monthlyCapUsd) : '');
+  const [paidCredits, setPaidCredits] = useState(initialPaidCredits);
+  const [topupAmountDraft, setTopupAmountDraft] = useState('');
+  const [topupNoteDraft, setTopupNoteDraft] = useState('');
   const [isPending, startTransition] = useTransition();
   const showToast = useToast();
+
+  function handleLogTopup() {
+    const parsed = Number(topupAmountDraft);
+    if (!Number.isFinite(parsed) || parsed <= 0) {
+      showToast({
+        title: t('paidCredits.invalidAmountTitle'),
+        tone: 'error',
+      });
+      return;
+    }
+    startTransition(async () => {
+      const result = await addGeminiPaidCreditsTopupAction(parsed, topupNoteDraft);
+      if (result.error) {
+        showToast({
+          title: t('paidCredits.logErrorTitle'),
+          description: result.error,
+          tone: 'error',
+        });
+        return;
+      }
+      setPaidCredits((prev) =>
+        prev
+          ? {
+              ...prev,
+              topups: [
+                {
+                  id: `pending-${Date.now()}`,
+                  amountUsd: parsed,
+                  note: topupNoteDraft.trim().length > 0 ? topupNoteDraft.trim() : null,
+                  createdAt: new Date().toISOString(),
+                },
+                ...prev.topups,
+              ],
+              totalToppedUpUsd: prev.totalToppedUpUsd + parsed,
+              remainingUsd: prev.remainingUsd + parsed,
+              estimatedStoriesRemaining:
+                (prev.remainingUsd + parsed > 0 ? prev.remainingUsd + parsed : 0) /
+                prev.avgCostPerStoryUsd,
+              estimatedImagesRemaining:
+                (prev.remainingUsd + parsed > 0 ? prev.remainingUsd + parsed : 0) /
+                prev.avgCostPerImageUsd,
+            }
+          : prev,
+      );
+      setTopupAmountDraft('');
+      setTopupNoteDraft('');
+      showToast({ title: t('paidCredits.loggedToast'), tone: 'success' });
+    });
+  }
 
   function handleSaveCap() {
     const parsed = Number(capDraft);
@@ -128,6 +184,27 @@ export function OwnerAiUsageSection({
       <Card>
         <CardTitle>{t('billingNote.title')}</CardTitle>
         <p className="mt-2 text-sm text-ink-600">{t('billingNote.body')}</p>
+      </Card>
+
+      <Card>
+        {!paidCredits ? (
+          <>
+            <CardTitle>{t('paidCredits.title')}</CardTitle>
+            <p className="mt-2 text-sm text-coral-600">{t('paidCredits.loadError')}</p>
+          </>
+        ) : (
+          <PaidCreditsCard
+            paidCredits={paidCredits}
+            locale={locale}
+            t={t}
+            amountDraft={topupAmountDraft}
+            setAmountDraft={setTopupAmountDraft}
+            noteDraft={topupNoteDraft}
+            setNoteDraft={setTopupNoteDraft}
+            isPending={isPending}
+            onLogTopup={handleLogTopup}
+          />
+        )}
       </Card>
 
       <Card>
@@ -279,6 +356,131 @@ function SpendCapCard({
         <Button type="button" variant="secondary" onClick={onReset} disabled={isPending}>
           {t('spendCap.resetPeriod')}
         </Button>
+      </div>
+    </>
+  );
+}
+
+function PaidCreditsCard({
+  paidCredits,
+  locale,
+  t,
+  amountDraft,
+  setAmountDraft,
+  noteDraft,
+  setNoteDraft,
+  isPending,
+  onLogTopup,
+}: {
+  paidCredits: GeminiPaidCreditsSummary;
+  locale: string;
+  t: ReturnType<typeof useTranslations<'ownerAiUsage'>>;
+  amountDraft: string;
+  setAmountDraft: (value: string) => void;
+  noteDraft: string;
+  setNoteDraft: (value: string) => void;
+  isPending: boolean;
+  onLogTopup: () => void;
+}) {
+  const remainingTone = paidCredits.remainingUsd <= 0 ? 'text-coral-600' : 'text-lagoon-600';
+
+  return (
+    <>
+      <CardTitle>{t('paidCredits.title')}</CardTitle>
+      <p className="mt-1 text-sm text-ink-500">{t('paidCredits.subtitle')}</p>
+
+      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="rounded-xl border border-[rgb(var(--color-border))] p-3 text-center">
+          <p className="text-2xl font-semibold text-ink-900">
+            ${paidCredits.totalToppedUpUsd.toFixed(2)}
+          </p>
+          <p className="mt-1 text-xs text-ink-500">{t('paidCredits.totalToppedUp')}</p>
+        </div>
+        <div className="rounded-xl border border-[rgb(var(--color-border))] p-3 text-center">
+          <p className="text-2xl font-semibold text-ink-900">
+            ${paidCredits.totalSpentAllTimeUsd.toFixed(2)}
+          </p>
+          <p className="mt-1 text-xs text-ink-500">{t('paidCredits.totalSpent')}</p>
+        </div>
+        <div className="rounded-xl border border-[rgb(var(--color-border))] p-3 text-center">
+          <p className={`text-2xl font-semibold ${remainingTone}`}>
+            ${paidCredits.remainingUsd.toFixed(2)}
+          </p>
+          <p className="mt-1 text-xs text-ink-500">{t('paidCredits.remaining')}</p>
+        </div>
+      </div>
+
+      <div className="mt-4 rounded-xl border border-[rgb(var(--color-border))] p-3">
+        <p className="text-sm font-medium text-ink-700">{t('paidCredits.estimateTitle')}</p>
+        <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <p className="text-sm text-ink-600">
+            {t('paidCredits.estimatedStories', {
+              count: Math.max(0, Math.floor(paidCredits.estimatedStoriesRemaining)),
+            })}
+          </p>
+          <p className="text-sm text-ink-600">
+            {t('paidCredits.estimatedImages', {
+              count: Math.max(0, Math.floor(paidCredits.estimatedImagesRemaining)),
+            })}
+          </p>
+        </div>
+        <p className="mt-2 text-xs text-ink-500">
+          {paidCredits.isEstimateFallback
+            ? t('paidCredits.estimateFromPlanningFigure', {
+                costPerStory: `$${paidCredits.avgCostPerStoryUsd.toFixed(2)}`,
+              })
+            : t('paidCredits.estimateFromRealData', {
+                costPerStory: `$${paidCredits.avgCostPerStoryUsd.toFixed(2)}`,
+              })}
+        </p>
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-end gap-3">
+        <TextField
+          label={t('paidCredits.amountInputLabel')}
+          type="number"
+          min="0.01"
+          step="0.01"
+          value={amountDraft}
+          onChange={(event) => setAmountDraft(event.target.value)}
+          disabled={isPending}
+          className="w-40"
+        />
+        <TextField
+          label={t('paidCredits.noteInputLabel')}
+          type="text"
+          value={noteDraft}
+          onChange={(event) => setNoteDraft(event.target.value)}
+          disabled={isPending}
+          className="w-56"
+        />
+        <Button type="button" onClick={onLogTopup} disabled={isPending}>
+          {t('paidCredits.logTopup')}
+        </Button>
+      </div>
+
+      <div className="mt-5">
+        <p className="text-sm font-medium text-ink-700">{t('paidCredits.historyTitle')}</p>
+        {paidCredits.topups.length === 0 ? (
+          <p className="mt-2 text-sm text-ink-500">{t('paidCredits.noTopups')}</p>
+        ) : (
+          <ul className="mt-2 flex flex-col gap-2">
+            {paidCredits.topups.map((topup) => (
+              <li
+                key={topup.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[rgb(var(--color-border))] p-3 text-sm"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-semibold text-ink-900">
+                    ${topup.amountUsd.toFixed(2)}
+                  </span>
+                  {topup.note && <span className="text-xs text-ink-500">{topup.note}</span>}
+                </div>
+                <span className="text-xs text-ink-400">{formatDate(topup.createdAt, locale)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </>
   );

@@ -38,6 +38,17 @@ export async function GET(request: Request) {
   }
 
   const supabase = createSupabaseServiceRoleClient();
-  const result = await runWorkerOnce(supabase, 50);
+  // runWorkerOnce's own deadlineMs defaults to 30_000, tuned for
+  // kickStoryWorkerAction's tight client-polled budget (see its docstring
+  // in worker.ts) -- this route doesn't share that constraint since the
+  // Vercel Pro upgrade raised its own maxDuration to 300 (see
+  // docs/DECISIONS.md "Vercel Pro upgrade"), but it was still inheriting
+  // the 30s default. 240_000 leaves a full minute of margin under this
+  // route's 300s ceiling for claiming, uploads, and other latency beyond
+  // the per-call GEMINI_REQUEST_TIMEOUT_MS/MODERATION_REQUEST_TIMEOUT_MS
+  // caps (25s/15s each), whose combined worst case per page (40s) was
+  // tighter than the old 30s wave deadline on its own -- see docs/DECISIONS.md
+  // "Cron worker deadline raised to use its real Vercel Pro ceiling".
+  const result = await runWorkerOnce(supabase, 50, 240_000);
   return NextResponse.json(result);
 }

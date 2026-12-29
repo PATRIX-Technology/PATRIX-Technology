@@ -8949,3 +8949,78 @@ explicitly which case it's in rather than presenting a planning figure
 as if it were observed spend. A small form lets the owner log a new
 top-up (amount + optional note); the list below it is the full history,
 newest first.
+
+## Investigated and declined: removing ISLAMIC_CONTENT_SAFETY_INSTRUCTION from runtime generation
+
+**The request.** Asked to remove `ISLAMIC_CONTENT_SAFETY_INSTRUCTION` from
+per-story image generation and shift all compliance review to
+template-authoring time, citing "blocking page 1 that happened in Kaden's
+First of Nursery story" as the justification.
+
+**What the evidence actually showed.** Pulled every `story_jobs` row for
+Kaden's story (`first_day_school`, id `79eb8e3b-da04-44ac-b817-cd05ddb16413`)
+directly from the live DB: all 6 pages ended `SUCCEEDED`; 5 retried once with
+`last_error` reading `"Moderation request failed: This operation was
+aborted"` or `"Real image provider request failed: This operation was
+aborted"` -- transient network/timeout aborts in the moderation/image API
+calls, self-healed by the existing retry path, with zero mention of
+`ISLAMIC_CONTENT_SAFETY_INSTRUCTION` anywhere in the chain. There was no
+content-based block in this story at all. `ISLAMIC_CONTENT_SAFETY_INSTRUCTION`
+was also a deliberate founder directive (see "Islamic-content safety,
+unconditional and nationality-independent" above), and a template's
+`image_prompt` text can't guarantee what a generative model renders
+pixel-wise for a given real child at request time -- approving the text in
+advance doesn't move the safety guarantee to template-approval time, it
+just removes it. Presented this to the founder with a recommendation not to
+remove the instruction; the founder agreed and redirected to the real
+causes instead: tuning timeouts/retries, and auditing for recurring
+false-positive moderation patterns.
+
+**Timeout/retry audit.** `runWorkerOnce`'s wave-level `deadlineMs` (used by
+both the cron route and `kickStoryWorkerAction`) defaulted to 30 seconds at
+both call sites, dating from before the Vercel Pro upgrade. A single page's
+worst case is the image-generation call (`GEMINI_REQUEST_TIMEOUT_MS` =
+25s) plus the moderation call (`MODERATION_REQUEST_TIMEOUT_MS` = 15s) run
+sequentially -- up to 40 seconds, already longer than that 30-second wave
+deadline on its own, even before any concurrency contention from running
+several pages' worth of calls in parallel. Querying `story_jobs` platform-wide
+found every "aborted" error recorded (5 of 6 in Kaden's story; zero
+elsewhere) clustered in that single story's generation wave, consistent
+with this mismatch. The cron route (`/api/cron/worker`) has carried
+`maxDuration = 300` since the Pro upgrade but was still calling
+`runWorkerOnce(supabase, 50)` with no explicit `deadlineMs`, so it never
+used that headroom. Changed it to
+`runWorkerOnce(supabase, 50, 240_000)` -- a full minute of margin under its
+300s ceiling, giving a cron-triggered wave enough room for a page's full
+sequential call chain (plus claiming, other DB round-trips, and the
+storage upload) to finish instead of getting raced out and deferred to
+`reclaim_stale_story_jobs` on the next tick. `kickStoryWorkerAction`'s own
+call is deliberately left at the 30s default -- its docstring already
+establishes that a timeout there just fails that one client-triggered poll
+silently (caught and retried by `WorkerKicker` on the next tick), never
+the page's own render, so it doesn't share the cron route's problem and
+doesn't need the larger budget. The per-call timeouts themselves
+(25s/15s) were left untouched -- there's no evidence either is individually
+mistuned, and they already carry documented incident history of their own
+(see "Cap the image safety check's own Gemini call too" and "Gemini request
+timeout caps worker wave duration").
+
+**False-positive audit.** Queried every genuine (non-transient) safety-check
+rejection across the platform's entire history: exactly two, both the
+identical "wreath on a door" pattern already described in "Narrow the
+holiday-decor safety check to avoid false positives" above --
+`national_day_gratitude` (2026-11-02, a neighbours'-doors community scene
+with UAE flags, no wreath mentioned in the prompt at all) and
+`birthday_wishes` (2026-12-28, 15:54, page 1 -- "front door decorated with
+colourful balloons and a Happy Birthday banner", again no wreath in the
+prompt). Both predate the narrowing fix committed 20 minutes after the
+second one (`83365f9`, 2026-12-28 16:14); the `birthday_wishes` rejection
+is in fact the exact incident that prompted that fix same-day. Zero genuine
+rejections have recurred since. The `birthday_wishes` case cost that
+tenant one of their 1-2 allowed manual regenerations to recover from (the
+original, non-regeneration job fails non-retryable on a genuine rejection
+by design, and `regenerate_story_page` is the only way to try again) --
+real, if small, customer cost from a false positive, but not a new pattern:
+the existing wording-narrowing fix already addresses the one pattern found,
+and it's holding. No further wording changes made; nothing here weakens
+`ISLAMIC_CONTENT_SAFETY_INSTRUCTION` or `MODERATION_PROMPT`.

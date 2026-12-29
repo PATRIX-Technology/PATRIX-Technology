@@ -747,6 +747,11 @@
         "why": "/api/cron/stripe-fee-sync pulls real processing/dispute fees from Stripe's balance transactions into stripe_fee_sync_entries, which /owner/finance sums as the authoritative \"Stripe fees (auto-synced)\" P&L line -- without this confirmed, Net Profit would silently omit real Stripe fees.",
         "what": "Confirm .github/workflows/stripe-fee-sync-cron.yml is running (check its Actions history) and that after the first real charge, /owner/finance's P&L report shows a non-zero \"Stripe fees (auto-synced)\" line for that month. Leave the manual \"Stripe fees & dispute buffer\" line at 0 unless adding a one-off correction."
       },
+      "stripe_fee_sync_first_prod_run_verified": {
+        "title": "Verify the first production cron run after cutover",
+        "why": "Switching to Live keys and STRIPE_MODE=live activates real-money crons (stripe-fee-sync, partner payout batching) against real Stripe infrastructure and real webhook traffic for the first time -- sandbox runs proved the logic, not this. A silent fault here (a duplicated fee-sync row, a live order mixed into test-mode reporting, a stuck webhook) would misstate real revenue before anyone notices.",
+        "what": "After the first production stripe-fee-sync cron run: (1) check its GitHub Actions run and confirm success with no errors, and that stripe_fee_sync_entries has no duplicate stripe_balance_transaction_id rows for that run; (2) confirm the first live orders are tagged livemode=true and appear correctly in /owner/finance's Net Profit, the partner payout batch list, and both CSV exports, with zero test-mode rows mixed in; (3) confirm a payout batch's Gross minus Fee equals Net once transfer fees sync in; (4) check webhook delivery and server logs for any 5xx responses, webhook signature failures, or payout-batching errors."
+      },
       "cleanup_demo_records": {
         "title": "Remove test/demo partner & customer records",
         "why": "demo-partner@ownlystories.com, the DEMOTEST referral code, and their test orders are clearly-labeled sandbox fixtures — they shouldn't appear in a live partner list or revenue report.",

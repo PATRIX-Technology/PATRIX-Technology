@@ -37,6 +37,7 @@ const SECTIONS: { key: string; itemIds: string[] }[] = [
       'stripe_live_test_purchase',
       'stripe_livemode_isolation_verified',
       'stripe_fee_sync_confirmed',
+      'stripe_fee_sync_first_prod_run_verified',
     ],
   },
   { key: 'data_cleanup', itemIds: ['cleanup_demo_records', 'cleanup_finance_entries'] },

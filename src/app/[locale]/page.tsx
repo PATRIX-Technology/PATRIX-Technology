@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Button } from '@/components/ui/Button';
+import { Accordion } from '@/components/ui/Accordion';
 import { HomeLink } from '@/components/brand/HomeLink';
 import { Logo } from '@/components/brand/Logo';
 import { LocaleSwitcher } from '@/components/ui/LocaleSwitcher';
@@ -390,6 +391,18 @@ export default function MarketingHome(props: { params: Promise<{ locale: string 
         <div className="mt-6">
           <DemoRequestForm locale={locale} />
         </div>
+      </section>
+
+      <section id="faq" className="mx-auto max-w-2xl scroll-mt-20 px-6 pb-16">
+        <h2 className="text-center font-display text-xl text-ink-900">{t('faqTeaser.title')}</h2>
+        <div className="mt-6">
+          <Accordion items={t.raw('faqTeaser.items')} />
+        </div>
+        <p className="mt-4 text-center text-sm">
+          <Link href={`/${locale}/faq`} className="focus-ring rounded font-medium text-lagoon-400 hover:underline">
+            {t('faqTeaser.linkLabel')}
+          </Link>
+        </p>
       </section>
 
       <footer className="border-t border-[rgb(var(--color-border))] px-6 py-10">

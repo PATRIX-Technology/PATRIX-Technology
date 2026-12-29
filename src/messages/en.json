@@ -77,6 +77,28 @@
       "whatsappCta": "Or WhatsApp us directly",
       "whatsappMessage": "Hi! I would like to book a demo of Ownly."
     },
+    "faqTeaser": {
+      "title": "Frequently asked questions",
+      "items": [
+        {
+          "question": "How many pages is a story, and how long does it take to make one?",
+          "answer": "Every Ownly story is a complete 8-page book: a cover, 6 story pages, and a closing \"The End\" page — intentionally short and paced to hold a young child's attention from start to finish. Pick an avatar and a template, and your story is ready in minutes."
+        },
+        {
+          "question": "What if I don't like how a page came out?",
+          "answer": "You can regenerate any page you're not happy with in one click, right from your dashboard. Paid, active subscribers get up to 2 regenerations per story; free/trial accounts get 1."
+        },
+        {
+          "question": "Can I print my story?",
+          "answer": "Yes — every story is delivered as a print-ready digital PDF with a cover and a closing \"The End\" page, so you can print it yourself at home or at any print shop, on whatever paper or material you like. Ordering a printed copy directly in the app is on our roadmap."
+        },
+        {
+          "question": "How much does Ownly cost?",
+          "answer": "Pricing is shown once you create your free account and sign in — create an account to see current plans and pricing for your family."
+        }
+      ],
+      "linkLabel": "See all FAQs"
+    },
     "foundingMember": {
       "badge": "Founding Members • {remaining} of {cap} Spots Left",
       "headline": "Your Child. The Hero.",
@@ -1304,7 +1326,7 @@
         },
         {
           "question": "Can I print my story?",
-          "answer": "Yes — every story is delivered as a print-ready digital PDF with a cover and a closing \"The End\" page, so you can print it yourself at home or at any print shop, on whatever paper or material you like. Printed copies with home delivery aren't offered for family accounts — that's a separate bulk-order service for nurseries and schools."
+          "answer": "Yes — every story is delivered as a print-ready digital PDF with a cover and a closing \"The End\" page, so you can print it yourself at home or at any print shop, on whatever paper or material you like. Ordering a printed copy directly in the app is on our roadmap."
         },
         {
           "question": "How much does Ownly cost?",
@@ -1443,7 +1465,7 @@
         },
         {
           "question": "Can families you refer print their story?",
-          "answer": "Families can print their story themselves from a print-ready PDF with a cover and a closing \"The End\" page — there's no in-app home delivery for family accounts, so avoid promising that to your audience. Printed, delivered copies are a separate bulk-order service for nurseries and schools."
+          "answer": "Yes — families can print their story themselves from a print-ready PDF with a cover and a closing \"The End\" page, on whatever paper or material they like. Ordering a printed copy directly in the app is on our roadmap."
         },
         {
           "question": "Can families I refer personalize with a real photo, not just an avatar?",

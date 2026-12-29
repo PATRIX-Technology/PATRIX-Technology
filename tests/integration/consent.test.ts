@@ -115,7 +115,7 @@ describe('consent workflow', () => {
     await otherClient.end();
   });
 
-  describe('photo-scoped requests require phone verification (migration 0036)', () => {
+  describe('photo-scoped requests require a verified consent code (migration 0053 replaces the SMS-OTP flow from 0036)', () => {
     it('rejects granting a photo-scoped request until the phone is OTP-verified', async () => {
       const rawToken = 'test-token-photo-unverified';
       await db.adminClient.query(
@@ -131,16 +131,21 @@ describe('consent workflow', () => {
       await anonClient.end();
     });
 
-    it('allows granting a photo-scoped request after mark_consent_otp_verified', async () => {
+    it('allows granting a photo-scoped request after verify_consent_code', async () => {
       const rawToken = 'test-token-photo-verified';
+      const code = '123456';
       await db.adminClient.query(
-        `insert into consent_requests (tenant_id, child_id, token_hash, scope, parent_phone)
-         values ($1, $2, $3, '{"story": true, "photo": true}'::jsonb, '+971500000002')`,
-        [tenantId, childId, sha256(rawToken)],
+        `insert into consent_requests (tenant_id, child_id, token_hash, scope, parent_phone, consent_code_hash)
+         values ($1, $2, $3, '{"story": true, "photo": true}'::jsonb, '+971500000002', $4)`,
+        [tenantId, childId, sha256(rawToken), sha256(code)],
       );
 
       const anonClient = await db.connectAs({ role: 'anon' });
-      await anonClient.query('select mark_consent_otp_verified($1)', [rawToken]);
+      const { rows: verifyRows } = await anonClient.query('select verify_consent_code($1, $2) as ok', [
+        rawToken,
+        code,
+      ]);
+      expect(verifyRows[0].ok).toBe(true);
       await anonClient.query(`select respond_to_consent($1, 'granted')`, [rawToken]);
       await anonClient.end();
 
@@ -171,31 +176,12 @@ describe('consent workflow', () => {
       expect(rows[0].status).toBe('granted');
     });
 
-    it('send_consent_otp_target returns the phone only for a pending photo-scoped request', async () => {
-      const rawToken = 'test-token-otp-target';
-      await db.adminClient.query(
-        `insert into consent_requests (tenant_id, child_id, token_hash, scope, parent_phone)
-         values ($1, $2, $3, '{"story": true, "photo": true}'::jsonb, '+971500000003')`,
-        [tenantId, childId, sha256(rawToken)],
-      );
-
-      const anonClient = await db.connectAs({ role: 'anon' });
-      const { rows } = await anonClient.query('select send_consent_otp_target($1) as phone', [rawToken]);
-      expect(rows[0].phone).toBe('+971500000003');
-
-      const { rows: nonPhotoRows } = await anonClient.query('select send_consent_otp_target($1) as phone', [
-        'test-token-double-answer',
-      ]);
-      expect(nonPhotoRows[0].phone).toBeNull();
-      await anonClient.end();
-    });
-
     it('get_consent_request_info reports otp_required and a masked phone, never the raw number', async () => {
       const rawToken = 'test-token-lookup-masked';
       await db.adminClient.query(
-        `insert into consent_requests (tenant_id, child_id, token_hash, scope, parent_phone)
-         values ($1, $2, $3, '{"story": true, "photo": true}'::jsonb, '+971501234567')`,
-        [tenantId, childId, sha256(rawToken)],
+        `insert into consent_requests (tenant_id, child_id, token_hash, scope, parent_phone, consent_code_hash)
+         values ($1, $2, $3, '{"story": true, "photo": true}'::jsonb, '+971501234567', $4)`,
+        [tenantId, childId, sha256(rawToken), sha256('654321')],
       );
 
       const anonClient = await db.connectAs({ role: 'anon' });

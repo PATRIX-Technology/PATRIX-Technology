@@ -22,6 +22,16 @@ describe('print orders (RLS)', () => {
     tenantAId = await createTenantWithOwner(db.adminClient, ownerAId, 'Nursery A');
     tenantBId = await createTenantWithOwner(db.adminClient, ownerBId, 'Nursery B');
 
+    // print_orders_tenant_insert's RLS policy (migration 0089) requires
+    // the tenant's subscription to not be 'pending_approval' -- a real
+    // nursery always has a subscriptions row (create_tenant() inserts
+    // one), but createTenantWithOwner is a bare test helper that
+    // doesn't. Give tenant A an active subscription to match what a
+    // real print-ordering nursery looks like.
+    await db.adminClient.query(`insert into subscriptions (tenant_id, status) values ($1, 'active')`, [
+      tenantAId,
+    ]);
+
     const { rows: childRows } = await db.adminClient.query(
       `insert into children (tenant_id, first_name, pronoun, nationality) values ($1, 'Noor', 'she', 'other') returning id`,
       [tenantAId],

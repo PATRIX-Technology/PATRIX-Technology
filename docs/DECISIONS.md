@@ -9258,3 +9258,53 @@ Changes:
   are both silent no-ops. Could not be executed in this environment (no
   local Postgres reachable on 127.0.0.1:5432) -- verified by `tsc`
   (clean) and manual review, not by running the suite.
+
+## Migration 0046 silently reopened the profiles self-escalation hole
+
+Found while chasing a pre-existing, previously-never-run CI failure in
+`profiles-privilege-escalation.test.ts`: migration 0029 ("lock down
+profiles and AI spend") deliberately revoked insert/update on
+`profiles` from anon/authenticated and granted update back on only
+`(full_name, mfa_enrolled)`, specifically because RLS's `id =
+auth.uid()` check only restricts which *row* a user can touch, not
+which *columns* -- without the narrower grant, any signed-in account
+could `update profiles set is_platform_owner = true where id =
+auth.uid()` and grant itself full platform-owner access.
+
+Migration 0046 ("explicit Data API grants"), added later for an
+unrelated reason -- restoring Supabase's default PostgREST grants on
+every table before Supabase stopped doing that automatically -- did
+`grant select, insert, update, delete on all tables in schema public
+to anon, authenticated, service_role`. That blanket, unqualified grant
+runs after 0029 in migration order, so it silently re-widened
+`authenticated`'s UPDATE on `profiles` back to every column (and
+re-opened direct INSERT too, bypassing the SECURITY DEFINER RPCs that
+are the only legitimate way a `profiles` row is ever created). This
+was live in production from the moment 0046 shipped until today --
+confirmed by replaying every real migration in order against a fresh
+database and watching the privilege-escalation UPDATE succeed instead
+of being rejected.
+
+No other table's column-level lockdown was affected: `0061` (tenant
+discount columns) and `0066` (partner_orders columns) both run after
+`0046`, so their own revoke/grant statements already apply on top of
+0046's blanket grant correctly. `0029`'s `record_ai_spend` fix is a
+function-level revoke, untouched by 0046's table-grant statement.
+
+Fixed by `0095_relock_profiles_grants.sql`, which re-applies 0029's
+exact revoke/grant after 0046's position so it wins -- applied live
+immediately given the severity, with explicit confirmation obtained
+first per the standing rule on security-control changes. Verified via
+`information_schema.column_privileges` on the live project that
+`authenticated` now has UPDATE on only `full_name`/`mfa_enrolled` and
+no INSERT at all.
+
+Also fixed while in this code path: `0096_drop_orphaned_create_story_overload.sql`
+drops a dead 7-parameter `create_story()` left behind since migration
+0030 (0042 added an 8th `bilingual` parameter via `create or replace`,
+which creates a new overload rather than replacing one with a
+different signature -- 0089 later replaced 0042's 8-param version
+correctly, but never touched the orphaned original). Harmless for the
+app's own named-argument RPC calls, but made any 7-positional-argument
+call ambiguous ("is not unique") -- several integration tests called
+it that way.

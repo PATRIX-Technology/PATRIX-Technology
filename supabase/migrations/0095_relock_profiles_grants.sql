@@ -1,0 +1,34 @@
+-- ============================================================================
+-- 0095_relock_profiles_grants.sql
+-- Re-closes a privilege-escalation hole that migration 0046 silently
+-- reopened.
+--
+-- Migration 0029 ("lock_down_profiles_and_ai_spend") deliberately
+-- revoked insert/update on profiles from anon/authenticated and
+-- granted update back on only (full_name, mfa_enrolled) -- RLS's
+-- `with check (id = auth.uid())` on profiles_self_update restricts
+-- which ROW a user can touch, not which COLUMNS, so without this a
+-- single `update profiles set is_platform_owner = true where id =
+-- auth.uid()` from any signed-up account grants itself full platform
+-- owner access. Migration 0046 ("explicit_data_api_grants"), added
+-- later for an unrelated reason -- restoring Supabase's default
+-- PostgREST grants on new tables before Supabase stopped doing that
+-- automatically -- did `grant select, insert, update, delete on all
+-- tables in schema public to anon, authenticated, service_role`. That
+-- blanket, unqualified grant runs after 0029 in migration order, so it
+-- silently re-widened authenticated's UPDATE on profiles back to every
+-- column (and re-opened direct INSERT too, bypassing the
+-- SECURITY DEFINER RPCs that are the only legitimate way a profiles
+-- row is ever created). Nothing between 0046 and this migration
+-- re-narrows it, so this has been live since 0046 shipped.
+--
+-- This only re-applies 0029's own statements verbatim, positioned
+-- after 0046 so they win. No other table's column-level lockdown
+-- (0061 tenant discount columns, 0066 partner_orders columns) is
+-- affected -- both of those migrations run after 0046 already, so
+-- their own revoke/grant statements already apply on top of 0046's
+-- blanket grant correctly.
+-- ============================================================================
+
+revoke insert, update on profiles from anon, authenticated;
+grant update (full_name, mfa_enrolled) on profiles to authenticated;

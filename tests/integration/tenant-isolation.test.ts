@@ -24,7 +24,7 @@ describe('tenant isolation (RLS)', () => {
     tenantBId = await createTenantWithOwner(db.adminClient, ownerBId, 'Nursery B');
 
     const { rows } = await db.adminClient.query(
-      `insert into children (tenant_id, first_name, pronoun) values ($1, 'Maya', 'she') returning id`,
+      `insert into children (tenant_id, first_name, pronoun, nationality) values ($1, 'Maya', 'she', 'other') returning id`,
       [tenantAId],
     );
     childInTenantAId = rows[0].id;
@@ -62,7 +62,7 @@ describe('tenant isolation (RLS)', () => {
     // violating WITH CHECK raises a policy violation — assert on that.
     await expect(
       clientB.query(
-        `insert into children (tenant_id, first_name, pronoun) values ($1, 'Intruder', 'she')`,
+        `insert into children (tenant_id, first_name, pronoun, nationality) values ($1, 'Intruder', 'she', 'other')`,
         [tenantAId],
       ),
     ).rejects.toThrow(/row-level security/i);

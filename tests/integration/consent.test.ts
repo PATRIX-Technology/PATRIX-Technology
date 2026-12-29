@@ -17,7 +17,7 @@ describe('consent workflow', () => {
     ownerId = await createUser(db.adminClient, 'Owner');
     tenantId = await createTenantWithOwner(db.adminClient, ownerId, 'Nursery');
     const { rows } = await db.adminClient.query(
-      `insert into children (tenant_id, first_name, pronoun) values ($1, 'Zayd', 'he') returning id`,
+      `insert into children (tenant_id, first_name, pronoun, nationality) values ($1, 'Zayd', 'he', 'other') returning id`,
       [tenantId],
     );
     childId = rows[0].id;

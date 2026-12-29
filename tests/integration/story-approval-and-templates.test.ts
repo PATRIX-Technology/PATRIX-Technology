@@ -13,7 +13,7 @@ describe('story approval workflow', () => {
     ownerId = await createUser(db.adminClient, 'Owner');
     tenantId = await createTenantWithOwner(db.adminClient, ownerId, 'Nursery');
     const child = await db.adminClient.query(
-      `insert into children (tenant_id, first_name, pronoun) values ($1, 'Maya', 'she') returning id`,
+      `insert into children (tenant_id, first_name, pronoun, nationality) values ($1, 'Maya', 'she', 'other') returning id`,
       [tenantId],
     );
     childId = child.rows[0].id;

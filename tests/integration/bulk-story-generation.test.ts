@@ -32,10 +32,10 @@ describe('bulk story generation: quota-insufficient partial success', () => {
     );
 
     const children = await db.adminClient.query(
-      `insert into children (tenant_id, first_name, pronoun, consent_status)
-       values ($1, 'Maya', 'she', 'granted'),
-              ($1, 'Noor', 'she', 'granted'),
-              ($1, 'Omar', 'he', 'granted')
+      `insert into children (tenant_id, first_name, pronoun, consent_status, nationality)
+       values ($1, 'Maya', 'she', 'granted', 'other'),
+              ($1, 'Noor', 'she', 'granted', 'other'),
+              ($1, 'Omar', 'he', 'granted', 'other')
        returning id`,
       [tenantId],
     );
@@ -89,7 +89,7 @@ describe('bulk story generation: quota-insufficient partial success', () => {
 
   it('never creates a story for a child without granted consent, even with quota to spare', async () => {
     const noConsentChild = await db.adminClient.query(
-      `insert into children (tenant_id, first_name, pronoun, consent_status) values ($1, 'Zayed', 'he', 'pending') returning id`,
+      `insert into children (tenant_id, first_name, pronoun, consent_status, nationality) values ($1, 'Zayed', 'he', 'pending', 'other') returning id`,
       [tenantId],
     );
     const client = await db.connectAs({ role: 'authenticated', userId: ownerId });

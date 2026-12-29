@@ -57,7 +57,7 @@ describe('family tenants (Phase 4 scaffolding)', () => {
     const tenantId = rows[0].tenant_id;
 
     const child = await client.query(
-      `insert into children (tenant_id, first_name, pronoun) values ($1, 'Layla', 'she') returning consent_status`,
+      `insert into children (tenant_id, first_name, pronoun, nationality) values ($1, 'Layla', 'she', 'other') returning consent_status`,
       [tenantId],
     );
     expect(child.rows[0].consent_status).toBe('granted');
@@ -75,14 +75,14 @@ describe('family tenants (Phase 4 scaffolding)', () => {
     const tenantId = rows[0].tenant_id;
 
     const child = await client.query(
-      `insert into children (tenant_id, first_name, pronoun) values ($1, 'Omar', 'he') returning consent_status`,
+      `insert into children (tenant_id, first_name, pronoun, nationality) values ($1, 'Omar', 'he', 'other') returning consent_status`,
       [tenantId],
     );
     expect(child.rows[0].consent_status).toBe('not_requested');
     await client.end();
   });
 
-  it('create_tenant also ties a new nursery to a trialing subscription immediately, not only after Stripe checkout', async () => {
+  it('create_tenant ties a new nursery to a pending_approval subscription, not trialing -- see docs/DECISIONS.md "Nursery sign-up requires manual approval before any access"', async () => {
     const userId = await createUser(db.adminClient, 'Another Nursery Owner');
     const client = await db.connectAs({ role: 'authenticated', userId });
     const { rows } = await client.query(`select create_tenant($1, $2, $3) as tenant_id`, [
@@ -98,7 +98,7 @@ describe('family tenants (Phase 4 scaffolding)', () => {
       [tenantId],
     );
     expect(subscription.rows).toHaveLength(1);
-    expect(subscription.rows[0].status).toBe('trialing');
+    expect(subscription.rows[0].status).toBe('pending_approval');
     expect(subscription.rows[0].plan_id).toBeNull();
     expect(subscription.rows[0].stripe_customer_id).toBeNull();
   });
@@ -111,9 +111,10 @@ describe('family tenants (Phase 4 scaffolding)', () => {
       'Owner A',
     ]);
     const tenantAId = tenantARow.rows[0].tenant_id;
-    await clientA.query(`insert into children (tenant_id, first_name, pronoun) values ($1, 'Kid A', 'she')`, [
-      tenantAId,
-    ]);
+    await clientA.query(
+      `insert into children (tenant_id, first_name, pronoun, nationality) values ($1, 'Kid A', 'she', 'other')`,
+      [tenantAId],
+    );
     await clientA.end();
 
     const ownerBId = await createUser(db.adminClient, 'Family B Owner');
@@ -139,7 +140,7 @@ describe('family tenants (Phase 4 scaffolding)', () => {
     ]);
     const tenantId = tenantRow.rows[0].tenant_id;
     const childRow = await client.query(
-      `insert into children (tenant_id, first_name, pronoun) values ($1, 'Sara', 'she') returning id`,
+      `insert into children (tenant_id, first_name, pronoun, nationality) values ($1, 'Sara', 'she', 'other') returning id`,
       [tenantId],
     );
     const childId = childRow.rows[0].id;
@@ -173,7 +174,7 @@ describe('family tenants (Phase 4 scaffolding)', () => {
     ]);
     const tenantId = tenantRow.rows[0].tenant_id;
     const childRow = await client.query(
-      `insert into children (tenant_id, first_name, pronoun) values ($1, 'Nour', 'she') returning id`,
+      `insert into children (tenant_id, first_name, pronoun, nationality) values ($1, 'Nour', 'she', 'other') returning id`,
       [tenantId],
     );
     const childId = childRow.rows[0].id;

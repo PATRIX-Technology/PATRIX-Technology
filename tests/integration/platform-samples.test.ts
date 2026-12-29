@@ -12,7 +12,7 @@ describe('platform sample stories (replacing the free trial)', () => {
     ownerId = await createUser(db.adminClient, 'Sample Owner');
     tenantId = await createTenantWithOwner(db.adminClient, ownerId, 'Sample Nursery');
     const child = await db.adminClient.query(
-      `insert into children (tenant_id, first_name, pronoun) values ($1, 'Sara', 'she') returning id`,
+      `insert into children (tenant_id, first_name, pronoun, nationality) values ($1, 'Sara', 'she', 'other') returning id`,
       [tenantId],
     );
     childId = child.rows[0].id;

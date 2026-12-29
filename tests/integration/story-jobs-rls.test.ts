@@ -30,7 +30,7 @@ describe('story_jobs RLS (queueing a generation job)', () => {
     tenantBId = await createTenantWithOwner(db.adminClient, ownerBId, 'Nursery B');
 
     const child = await db.adminClient.query(
-      `insert into children (tenant_id, first_name, pronoun) values ($1, 'Maya', 'she') returning id`,
+      `insert into children (tenant_id, first_name, pronoun, nationality) values ($1, 'Maya', 'she', 'other') returning id`,
       [tenantAId],
     );
     const story = await db.adminClient.query(

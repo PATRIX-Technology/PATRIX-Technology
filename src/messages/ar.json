@@ -1098,7 +1098,20 @@
       "copyKey": "نسخ المفتاح",
       "copied": "تم النسخ!",
       "codeLabel": "أدخل الرمز المكون من ٦ أرقام من التطبيق",
-      "verifyAndEnable": "تحقق وفعل"
+      "verifyAndEnable": "تحقق وفعل",
+      "stepOf": "الخطوة {current} من {total}",
+      "stepIntroLabel": "تثبيت التطبيق",
+      "stepScanLabel": "مسح الرمز",
+      "stepVerifyLabel": "التأكيد",
+      "introTitle": "ستحتاج إلى ثلاثة أشياء",
+      "introStep1": "تطبيق مصادقة على هاتفك — يعمل كل من Google Authenticator و1Password وAuthy.",
+      "introStep2": "رمز QR سنعرضه لك بعد قليل، تقوم بمسحه داخل ذلك التطبيق.",
+      "introStep3": "الرمز المكون من ٦ أرقام الذي يولّده التطبيق بعدها، تكتبه هنا للتأكيد.",
+      "introNoAppYet": "ليس لديك تطبيق بعد؟ ثبّت Google Authenticator أو Authy من متجر تطبيقات هاتفك، ثم عد إلى هنا.",
+      "scanStepTitle": "امسح هذا الرمز بتطبيق المصادقة",
+      "continueToVerify": "أضفته — متابعة",
+      "back": "رجوع",
+      "verifyStepTitle": "أدخل الرمز الذي يظهره لك"
     },
     "challenge": {
       "title": "تحقق من هويتك",

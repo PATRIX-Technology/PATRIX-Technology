@@ -1098,7 +1098,20 @@
       "copyKey": "Copy key",
       "copied": "Copied!",
       "codeLabel": "Enter the 6-digit code from your app",
-      "verifyAndEnable": "Verify and enable"
+      "verifyAndEnable": "Verify and enable",
+      "stepOf": "Step {current} of {total}",
+      "stepIntroLabel": "Get an app",
+      "stepScanLabel": "Scan code",
+      "stepVerifyLabel": "Confirm",
+      "introTitle": "You'll need three things",
+      "introStep1": "An authenticator app on your phone — Google Authenticator, 1Password, and Authy all work.",
+      "introStep2": "A QR code we'll show you next, which you scan inside that app.",
+      "introStep3": "The 6-digit code the app then generates, which you type back in here to confirm.",
+      "introNoAppYet": "Don't have one yet? Install Google Authenticator or Authy from your phone's app store, then come back here.",
+      "scanStepTitle": "Scan this with your authenticator app",
+      "continueToVerify": "I've added it — continue",
+      "back": "Back",
+      "verifyStepTitle": "Enter the code it shows you"
     },
     "challenge": {
       "title": "Verify your identity",

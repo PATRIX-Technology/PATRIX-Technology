@@ -9697,3 +9697,45 @@ Verified: `npx tsc --noEmit` and `npm run lint` clean; full local
 from-scratch migration replay -- 355/355 tests (unit + integration)
 passed (no migration touched, so this is confirming nothing else
 broke); `npm run build` succeeds and lists the route with no errors.
+
+## MFA enrollment: 3-step guided wizard, not removal
+
+A partner asked whether mandatory MFA could be removed for the Partner
+Portal, citing friction at `/partner/mfa-enroll`. Declined to remove
+it -- see "MFA is mandatory for the Partner Portal" above: a partner
+account controls real payout routing (bank/Wise/Payoneer), so a
+compromised account with no second factor is a direct fraud vector
+(redirecting a future commission payout). That risk doesn't apply to a
+family account, which has no money-movement capability. Chose to fix
+the likely actual friction instead: `MfaEnrollForm.tsx` crammed "scan
+a QR code" and "type the 6-digit code" onto one screen with a bare
+"Start setup" button and no explanation of what's coming, which reads
+as more intimidating than the task actually is.
+
+Rebuilt it as an explicit 3-step wizard (`intro` -> `scan` -> `verify`)
+with a step indicator (numbered circles + labels, checkmark on
+completed steps) so the user always knows where they are and how much
+is left:
+1. **Intro** -- lists the 3 things they'll need before clicking
+   "Start setup" (an app, a QR scan, a 6-digit code), with a note for
+   anyone who doesn't have an authenticator app yet.
+2. **Scan** -- QR code + manual-entry key, now with no code input on
+   this screen (moved to step 3) so this step is just "scan, then
+   continue" -- the enrollment API call (`supabase.auth.mfa.enroll`)
+   still fires immediately on leaving the intro step, same as before,
+   so the QR code is already waiting when they land here.
+3. **Verify** -- the 6-digit input + "Verify and enable", with a
+   "Back" button to step 2 (does not re-call `mfa.enroll` -- same
+   `factorId`/QR code stays valid) in case they need to re-scan.
+
+Shared by both `/partner/mfa-enroll` and `/owner/mfa-enroll` (same
+component, `mandatory` prop only swaps the description copy) and by
+the optional regular-dashboard flow -- all three benefit, no separate
+implementation needed. No Supabase MFA logic changed: same
+`mfa.enroll`/`mfa.challenge`/`mfa.verify` calls, same
+`markMfaEnrolledAction`, same `redirectTo`. New `mfa.enroll.*`
+translation keys (en + ar) for the step labels, intro copy, and the
+new screen titles. Verified: `npx tsc --noEmit` and `npm run lint`
+clean; full local migration-replay test suite -- 355/355 passed (no
+migration/RPC touched, so this confirms nothing else broke); `npm run
+build` succeeds.

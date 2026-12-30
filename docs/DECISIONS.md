@@ -9788,3 +9788,16 @@ to `/partner/mfa-enroll` when not enabled, "On" when it is. New
 Verified: `npx tsc --noEmit` and `npm run lint` clean; full local
 migration-replay test suite (now including 0102) -- 355/355 passed;
 `npm run build` succeeds.
+
+## Partner approval email includes a direct referral link, not just the code
+
+`notifyPartnerOfApproval` previously only gave the referral code
+itself ("share this at checkout"). Added a ready-to-share link next to
+it: `${BASE_URL}/en/family/sign-up?ref=<code>` -- the same `?ref=`
+query param `GoogleAuthButton.tsx` and `family/sign-up/page.tsx`
+already read and carry through `api/auth/callback/route.ts` into
+`record_referral()`, so this is wiring the email to an existing
+mechanism, not inventing a new one. Hardcoded to the `en` sign-up path
+-- `notifyPartnerOfApproval` isn't locale-aware (the owner's approval
+action doesn't know or care which locale the applicant prefers), same
+simplification the rest of this email already makes.

@@ -14,4 +14,15 @@
 -- holes (security audit)".
 alter default privileges in schema public grant select, insert, update, delete on tables to authenticated;
 alter default privileges in schema public grant select, insert, update, delete on tables to anon;
+
+-- Same bootstrap behavior, for functions: a real Supabase project
+-- also defaults every newly created function to an EXPLICIT execute
+-- grant for anon/authenticated (separate from -- and in addition to --
+-- Postgres's own implicit PUBLIC default). Without mirroring this, a
+-- later migration that revokes only the PUBLIC/anon default (see
+-- 0100_revoke_stray_anon_grants.sql) looks, in a from-scratch local
+-- replay, like it ALSO strips `authenticated`'s access -- it doesn't,
+-- live, because `authenticated` has its own independent grant there.
+alter default privileges in schema public grant execute on functions to authenticated;
+alter default privileges in schema public grant execute on functions to anon;
 grant service_role to postgres;

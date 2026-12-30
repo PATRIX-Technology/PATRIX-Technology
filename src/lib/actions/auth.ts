@@ -40,6 +40,12 @@ const AUTH_RATE_LIMIT = { limit: 10, windowMs: 5 * 60 * 1000 };
  * signInAction below. */
 const OTP_SEND_RATE_LIMIT = { limit: 5, windowMs: 10 * 60 * 1000 };
 
+/** Guards the verify step itself, not just the send step -- a 6-digit
+ * SMS code (Supabase Auth default) is brute-forceable with no limit at
+ * all on the attempt side. Same 10/10min shape as the consent-code
+ * verify limit (src/lib/actions/consent-public.ts). */
+const OTP_VERIFY_RATE_LIMIT = { limit: 10, windowMs: 10 * 60 * 1000 };
+
 function tenantSlugFrom(name: string): string {
   return `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now().toString(36)}`;
 }
@@ -308,6 +314,14 @@ export async function verifyNurserySignUpOtpAction(locale: string, formData: For
     return { error: 'Enter the code we sent you.' };
   }
 
+  try {
+    const ip = await getClientIp();
+    await enforceRateLimit(`auth:otp-verify:${ip}:${phone}`, OTP_VERIFY_RATE_LIMIT.limit, OTP_VERIFY_RATE_LIMIT.windowMs);
+  } catch (error) {
+    if (error instanceof RateLimitExceededError) return { error: error.message };
+    throw error;
+  }
+
   const supabase = await createSupabaseServerClient();
   const { error: verifyError } = await supabase.auth.verifyOtp({ phone, token, type: 'sms' });
   if (verifyError) {
@@ -399,6 +413,14 @@ export async function verifySignInOtpAction(locale: string, formData: FormData):
     return { error: 'Enter the code we sent you.' };
   }
   const rememberMe = formData.get('rememberMe') === 'true';
+
+  try {
+    const ip = await getClientIp();
+    await enforceRateLimit(`auth:otp-verify:${ip}:${phone}`, OTP_VERIFY_RATE_LIMIT.limit, OTP_VERIFY_RATE_LIMIT.windowMs);
+  } catch (error) {
+    if (error instanceof RateLimitExceededError) return { error: error.message };
+    throw error;
+  }
 
   const supabase = await createSupabaseServerClient(rememberMe);
   const { error: verifyError } = await supabase.auth.verifyOtp({ phone, token, type: 'sms' });

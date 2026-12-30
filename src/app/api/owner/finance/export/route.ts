@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { isStripeLiveMode } from '@/lib/billing/stripe';
+import { getMfaStatus } from '@/lib/domain/mfa';
 
 export const runtime = 'nodejs';
 
@@ -28,6 +29,16 @@ export async function GET(request: Request) {
     : { data: null };
   if (!userData.user || !profile?.is_platform_owner) {
     return NextResponse.json({ error: 'Not authorized.' }, { status: 403 });
+  }
+
+  // Every /owner/** PAGE redirects through this same AAL2 step-up check
+  // before rendering (see docs/DECISIONS.md "Owner MFA is mandatory") --
+  // this API route was the one path into owner data that skipped it, so
+  // a session that hasn't completed MFA challenge could still GET this
+  // export directly.
+  const mfaGate = await getMfaStatus(supabase);
+  if (mfaGate.status !== 'ok') {
+    return NextResponse.json({ error: 'MFA verification required.' }, { status: 403 });
   }
 
   const format = new URL(request.url).searchParams.get('format') === 'pdf' ? 'pdf' : 'csv';

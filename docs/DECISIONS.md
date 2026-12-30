@@ -9414,3 +9414,125 @@ zero duplicate function names remain in `public` at all. Confirmed a
 full from-scratch migration replay (`supabase/migrations` + testing
 grants, same as CI) still passes all 19 integration test files (122
 tests) and all 233 unit tests, lint, and typecheck clean.
+
+## Batch 1 of the app-wide security audit: consent brute-force lockout, 28-function anon/PUBLIC grant sweep, partner_orders write-grant, OTP-verify rate limit, owner-finance-export MFA gate
+
+Follow-through on the full app-wide security audit's Medium/High
+findings (see the four-category audit this session), fixed as one
+batch per the founder's explicit "fix everything in Batch 1" instruction.
+
+**1. `verify_consent_code` brute-force (High).** The unauthenticated
+WhatsApp-relayed consent flow calls `verify_consent_code(raw_token,
+code)` with the `anon` key -- correct, by design -- but the function
+itself had no attempt limit; the only defense was the Next.js server
+action's app-layer rate limit (10/10min per IP+token), bypassable by
+calling the Supabase REST endpoint directly or by rotating IPs. Fixed
+in `0099_consent_code_lockout.sql`: added `consent_code_attempts` /
+`consent_code_locked_until` columns to `consent_requests`, and
+rewrote `verify_consent_code` to lock a request's code for 15 minutes
+after 5 wrong guesses, atomically, inside the same `for update`-locked
+transaction the function already used. The function stays anon-
+callable (that's the point of the flow); the app-layer limiter is
+unchanged as defense-in-depth. No app-code changes needed -- the RPC's
+return type (boolean) and its false-for-wrong-OR-locked semantics are
+unchanged, so `src/lib/actions/consent-public.ts` didn't need to
+change to pick this up.
+
+**2. 28-function anon/PUBLIC default-grant sweep (Medium).** Same
+root cause as the `record_partner_order` hole above, generalized:
+Postgres grants EXECUTE to PUBLIC on function creation by default, and
+Supabase's own project bootstrap separately grants an explicit
+EXECUTE to anon/authenticated on every function at creation time
+too -- a later `grant execute ... to authenticated` statement in one
+of our migrations is additive, never revokes either default. A live
+query (`aclexplode` over `pg_proc.proacl`) found 37 SECURITY DEFINER
+functions in `public` still carrying the anon/PUBLIC default despite
+every one only ever being intentionally granted to `authenticated` (or
+nothing at all) in its own migration. Before touching anything, read
+every one's `pg_get_functiondef()` and grepped every `.rpc('name', ...)`
+call site in `src/` to confirm which already reject an anon caller
+internally (`auth.uid() is null`, `is_tenant_member()`,
+`is_platform_owner()`, etc.) or are never called by the client at all
+-- none of these were actively exploitable the way
+`record_partner_order` was (that one trusted the caller's
+`commission_rate_in` with no internal check; these all have one), so
+this is hardening, not an active-hole fix. `0100_revoke_stray_anon_grants.sql`
+revokes `public, anon` from 23 of them (kept `authenticated`, confirmed
+safe via internal checks + call-site tracing -- includes
+`create_tenant`, `create_family_tenant`, `accept_staff_invite`,
+`record_referral`, `resolve_partner_referral_code`, the story/partner/
+consent RPCs, etc.), revokes `public, anon` only (leaving
+`authenticated` untouched pending a full call-graph trace) from 2 with
+no confirmed direct client call site (`regeneration_cap_for_tenant`,
+`reset_spend_period_if_needed`), and revokes from every client role
+including `authenticated` on 3 confirmed trigger functions
+(`auto_grant_family_consent`, `generate_tenant_referral_code`,
+`guard_consent_status_transition` -- return type `trigger`, never
+reachable via PostgREST RPC regardless of grants). Left untouched: 4
+RLS-helper predicates (`is_platform_owner`, `is_tenant_member`,
+`has_tenant_role`, `current_tenant_ids` -- revoking would break RLS
+evaluation for every anon/authenticated query against any table whose
+policy calls them) and 5 genuinely-public-by-design token-gated flows
+(`get_consent_request_info`, `verify_consent_code`,
+`respond_to_consent`, `get_staff_invite_info`,
+`get_founding_member_status`). Verified live via the same
+`aclexplode` query that exactly those 9 functions remain anon/PUBLIC-
+granted afterward, nothing else.
+
+While building this migration, found and fixed a gap in the LOCAL
+test fixture (`supabase/testing/99_grants.sql`, not a live issue): it
+only mirrored Supabase's table-level default-privilege bootstrap
+(`alter default privileges ... on tables`), never the equivalent
+function-level one. That meant a from-scratch local migration replay
+never gave `authenticated` its own independent grant on functions like
+`create_tenant` the way the live project always has -- so revoking the
+PUBLIC default locally looked, incorrectly, like it also broke
+`authenticated`'s access (2 `family-tenants.test.ts` tests failed with
+"permission denied for function create_tenant"). Confirmed live still
+has `authenticated` independently granted via `has_function_privilege`,
+confirmed no migration file ever explicitly grants it, concluded it's
+Supabase's own platform bootstrap. Added the matching `alter default
+privileges in schema public grant execute on functions to
+authenticated, anon;` to `99_grants.sql` so local replay matches live
+history -- all 355 tests (49 files) then passed clean.
+
+**3. `partner_orders` write-grant (Medium).** `0066_partner_orders_column_lockdown.sql`
+only ever revoked SELECT from anon/authenticated; INSERT/UPDATE/DELETE
+were still sitting there from 0046's original blanket grant, blocked
+only by the table having zero write RLS policies (default-deny), not
+an explicit revoke -- the same latent shape that made the
+`record_partner_order` hole real once a function's own internal check
+was missing. `0101_relock_partner_orders_write_grants.sql`: `revoke
+insert, update, delete on partner_orders from anon, authenticated;`.
+Verified live via `information_schema.table_privileges`.
+
+**4. OTP-verify rate limit (Medium).** `sendSignInOtpAction`/
+`sendNurserySignUpOtpAction` rate-limited the SMS *send* step
+(5/10min per IP+phone) but `verifySignInOtpAction`/
+`verifyNurserySignUpOtpAction` had no limit on the *verify* step
+itself -- a 6-digit SMS code with no throttling on guesses.
+`src/lib/actions/auth.ts`: added `OTP_VERIFY_RATE_LIMIT` (10/10min,
+matching the consent-code verify limit) and an `enforceRateLimit` call
+keyed `auth:otp-verify:${ip}:${phone}` at the top of both verify
+actions, before calling `supabase.auth.verifyOtp`.
+
+**5. `/api/owner/finance/export` MFA gate (Medium).** Every `/owner/**`
+*page* redirects through an AAL2 step-up check (`getMfaStatus`) before
+rendering -- this API route checked `is_platform_owner` but skipped
+that check entirely, so a session that hadn't completed the MFA
+challenge could still `GET` the export directly. Added the same
+`getMfaStatus(supabase)` gate, returning 403 unless `status === 'ok'`.
+
+Deliberately NOT touched in this batch (per the audit's own severity
+read): the 3 Low findings (consent brute-force via IP rotation -- same
+root as #1 above, already fixed; `/api/report-client-error`'s shared
+rate-limit key; the Stripe webhook's pre-handler ack) and
+`markMfaEnrolledAction` (informational only, no access-control
+impact) -- all either already addressed by the fixes above or
+explicitly scoped out as self-documented tradeoffs, not regressions.
+
+Verified: `0099`/`0100`/`0101` applied live and re-queried to confirm
+exact grant state; `npx tsc --noEmit` clean; `npm run lint` clean (0
+errors, 2 pre-existing `<img>` warnings); full local from-scratch
+migration replay via a local Postgres 16 cluster -- 355/355 tests
+across 49 files (unit + integration) passed.

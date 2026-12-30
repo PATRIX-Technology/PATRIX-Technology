@@ -9662,3 +9662,38 @@ confirmed the demo-request link lands on and scrolls to the home
 page's existing `#demo-request` section, and that the family sign-up
 form (Google, email, phone, legal-agreement checkbox) still renders
 and behaves identically to before.
+
+## Founding Member owner report: three funnel stages, no DB change
+
+`/owner/founding-members` showed one flat table of every
+`founding_member_claims` row with a "Story created" badge. Per founder
+request, split it into three sections by funnel stage instead:
+"Registered only" (claimed a spot, `story_created_at` still null),
+"Created free story, not subscribed" (`story_created_at` set, no
+active subscription), and "Converted to a paid subscription"
+(`story_created_at` set AND an active `subscriptions` row -- which
+plan shown, with billing interval inferred from the period length,
+same >60-day heuristic `get_partner_code_signups()` (0060) already
+uses since Stripe price id isn't stored on `subscriptions`).
+
+Deliberately no migration or RPC change: `subscriptions` and `plans`
+are already owner-readable under their existing RLS policies
+(`subscriptions_tenant_select`/`plans_public_select`, both allow
+`is_platform_owner()`, 0004), so the plan/subscription lookup is two
+more plain queries joined in JS, same pattern the page already used
+for the tenant -> partner_code lookup. `get_founding_member_status()`
+and `claim_founding_member_spot()` are untouched -- the public
+landing-page counter keeps counting `story_created_at` exactly as
+migration 0058 set up, independent of whether a tenant ever goes on to
+subscribe (this was already the live behavior, not a new rule).
+
+"Claim"/"claimed" in the founder's own request means the paid
+subscription, not `founding_member_claims`' DB-level "claim" (which
+only reserves the free-story credit + discount flag) -- the three
+sections above are a reporting split of the same claim rows, named to
+match that meaning rather than the column names.
+
+Verified: `npx tsc --noEmit` and `npm run lint` clean; full local
+from-scratch migration replay -- 355/355 tests (unit + integration)
+passed (no migration touched, so this is confirming nothing else
+broke); `npm run build` succeeds and lists the route with no errors.

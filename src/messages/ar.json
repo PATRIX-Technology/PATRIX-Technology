@@ -1416,6 +1416,8 @@
       "swiftBicLabel": "رمز SWIFT/BIC",
       "ibanLabel": "رقم الآيبان",
       "ibanHint": "رقم الآيبان الكامل -- يظهر لمالك Ownly فقط، ويُستخدم لإرسال دفعتك مباشرة.",
+      "localRoutingCodeLabel": "رمز التوجيه المحلي / IFSC / Sort Code (اختياري)",
+      "localRoutingCodeHint": "مطلوب فقط إذا كان بنكك يتطلب رمز توجيه محلي بجانب الآيبان/SWIFT أعلاه (مثل IFSC أو Sort Code أو رقم التوجيه).",
       "exportCsv": "تصدير CSV"
     },
     "apply": {

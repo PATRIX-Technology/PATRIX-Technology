@@ -61,7 +61,13 @@ function downloadCsv(filename: string, headers: string[], rows: (string | number
 function payoutDetailsSummary(p: PartnerRow): string {
   const d = p.payout_details;
   if (p.payout_method === 'wio_swift') {
-    const parts = [d.accountHolderName, d.bankName, d.swiftBic, d.iban ? `IBAN ${d.iban}` : null].filter(Boolean);
+    const parts = [
+      d.accountHolderName,
+      d.bankName,
+      d.swiftBic,
+      d.iban ? `IBAN ${d.iban}` : null,
+      d.localRoutingCode ? `Local routing ${d.localRoutingCode}` : null,
+    ].filter(Boolean);
     return parts.length > 0 ? parts.join(' · ') : 'No bank details on file yet';
   }
   return d.email ? d.email : 'No account on file yet';

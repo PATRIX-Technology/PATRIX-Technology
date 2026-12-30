@@ -129,6 +129,7 @@ export function PartnerDashboard({
   const [bankName, setBankName] = useState(details.bankName ?? '');
   const [swiftBic, setSwiftBic] = useState(details.swiftBic ?? '');
   const [iban, setIban] = useState(details.iban ?? '');
+  const [localRoutingCode, setLocalRoutingCode] = useState(details.localRoutingCode ?? '');
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
 
@@ -209,6 +210,7 @@ export function PartnerDashboard({
       bankName: bankName.trim(),
       swiftBic: swiftBic.trim().toUpperCase(),
       iban: iban.trim().toUpperCase().replace(/\s+/g, ''),
+      localRoutingCode: localRoutingCode.trim().toUpperCase(),
     };
     const result = await updatePartnerPayoutDetailsAction({ displayName, payoutMethod, payoutDetails });
     setSaving(false);
@@ -320,6 +322,13 @@ export function PartnerDashboard({
             hint={t('ibanHint')}
             value={iban}
             onChange={(e) => setIban(e.target.value.toUpperCase().replace(/[^A-Z0-9 ]/g, ''))}
+            disabled={saving}
+          />
+          <TextField
+            label={t('localRoutingCodeLabel')}
+            hint={t('localRoutingCodeHint')}
+            value={localRoutingCode}
+            onChange={(e) => setLocalRoutingCode(e.target.value)}
             disabled={saving}
           />
         </div>

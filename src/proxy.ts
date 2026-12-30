@@ -9,6 +9,17 @@ const intlMiddleware = createMiddleware({
   localePrefix: 'always',
 });
 
+// Fails safe: anything other than the two real production hostnames (the
+// staging.ownlystories.com domain, Vercel's own preview *.vercel.app
+// URLs, localhost) gets a hard noindex header rather than inheriting the
+// real site's indexability. Staging must never be indexed while it
+// shares Production's Supabase database, Gemini budget and Resend key --
+// see docs/DECISIONS.md "Dual test/Live Stripe price IDs...". robots.ts
+// covers robots.txt itself; this covers the protocol-level signal most
+// crawlers honour even if they never fetch robots.txt, and anything that
+// got indexed before this existed.
+const PRODUCTION_HOSTS = new Set(['ownlystories.com', 'www.ownlystories.com']);
+
 /**
  * Supabase's access token expires after an hour; the SDK refreshes it
  * using a refresh token that ROTATES on every use — the old one stops
@@ -53,6 +64,10 @@ export default async function proxy(request: NextRequest) {
   );
 
   await supabase.auth.getUser();
+
+  if (!PRODUCTION_HOSTS.has(request.nextUrl.hostname)) {
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive, nosnippet');
+  }
 
   return response;
 }

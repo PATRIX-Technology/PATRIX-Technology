@@ -2,6 +2,16 @@ import type { MetadataRoute } from 'next';
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://ownlystories.com';
 
+// Fails safe: only the exact production URL gets the real rules below --
+// staging.ownlystories.com, a Vercel preview *.vercel.app URL, or a
+// missing/misconfigured env var all fall through to a blanket disallow,
+// never the other way around. Staging must never be indexed while it
+// shares Production's Supabase database, Gemini budget and Resend key.
+// Deliberately no `?? 'https://ownlystories.com'` fallback here (unlike
+// BASE_URL above, which is just a local-dev display convenience) --
+// an unset NEXT_PUBLIC_APP_URL must read as "not production".
+const IS_PRODUCTION_HOST = process.env.NEXT_PUBLIC_APP_URL === 'https://ownlystories.com';
+
 // Named AI-crawler rules below apply the exact same allow/disallow as the
 // `*` wildcard rule -- they're listed explicitly so it reads as a
 // deliberate welcome for GEO/AI-answer visibility rather than an oversight.
@@ -17,6 +27,9 @@ const DISALLOW = ['/api/', '/*/dashboard', '/*/owner', '/*/staff', '/*/mfa', '/*
 const ALLOW = ['/', '/*/partner/apply', '/*/partner/terms'];
 
 export default function robots(): MetadataRoute.Robots {
+  if (!IS_PRODUCTION_HOST) {
+    return { rules: { userAgent: '*', disallow: '/' } };
+  }
   return {
     rules: [
       { userAgent: '*', allow: ALLOW, disallow: DISALLOW },

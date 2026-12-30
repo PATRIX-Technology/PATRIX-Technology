@@ -10140,3 +10140,50 @@ suite (0107 included) -- 242 unit + 122 integration = 364/364 passed,
 including 4 new `selectStripePriceId` unit tests; `npm run build`
 succeeds; migration 0107 applied to the live Supabase project with
 `mcp__Supabase__get_advisors` showing no new findings.
+
+## Staging indexing protection (noindex/robots.txt, fail-safe)
+
+Prompted by a go-live-readiness review: staging.ownlystories.com was
+fully crawlable and indexable -- same risk class as the shared
+Supabase/Gemini/Resend state already documented above, since anything
+a crawler surfaces from Staging could expose test data or a half-built
+page before it is meant to be seen.
+
+Two layers, both keyed to fail SAFE (noindex) rather than fail OPEN:
+
+1. src/app/robots.ts now returns a blanket `disallow: '/'` unless
+   NEXT_PUBLIC_APP_URL is *exactly* `https://ownlystories.com` -- no
+   fallback default, so a missing/misconfigured env var also reads as
+   "not production". Only the real production build keeps the existing
+   crawler allow/disallow rules.
+2. src/proxy.ts (the next-intl + Supabase session-refresh proxy every
+   page request already passes through) now also sets
+   `X-Robots-Tag: noindex, nofollow, noarchive, nosnippet` whenever the
+   request hostname isn't exactly ownlystories.com or
+   www.ownlystories.com -- this is the protocol-level signal most
+   crawlers honour even without ever fetching robots.txt, and covers
+   anything that got indexed before this existed. Matches Vercel's own
+   documented recommendation for a custom domain pinned to a
+   non-production branch.
+
+Neither layer touches Production's own crawl rules at all, and neither
+can block Stripe's webhook (proxy's matcher already excludes `/api/*`;
+robots.txt/X-Robots-Tag are crawler signals, not access control).
+
+Separately investigated but NOT changed: the project's Vercel
+Authentication (SSO Protection) is already on, but configured as
+`all_except_custom_domains` -- meaning staging.ownlystories.com, as a
+custom domain, is explicitly exempt and remains fully, unauthenticated-ly
+reachable by anyone with the URL. Switching `deploymentType` to
+`preview` would close that (Vercel's enum distinguishes "every custom
+domain" from "every preview-target deployment, custom domain included"),
+but requires generating a Protection Bypass for Automation secret and
+appending it to the Stripe test webhook URL as
+`?x-vercel-protection-bypass=<secret>` in the same change, or Stripe's
+webhook deliveries would start failing the moment it's turned on. Left
+for the founder to confirm, since it also gates any human tester without
+Vercel team access -- see the architecture PDF for the full writeup.
+
+Verified: `npx tsc --noEmit` and `npm run lint` clean; 250/250 unit
+tests passed (4 new for robots.ts, keyed off NEXT_PUBLIC_APP_URL exact
+match); `npm run build` succeeds, /robots.txt still prerenders.

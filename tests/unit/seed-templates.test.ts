@@ -22,7 +22,7 @@ const raw = JSON.parse(
 // The seed file omits `id`/`is_active` (added by the database on insert) —
 // pad them in so the same schema used at runtime validates the fixture.
 const templates = raw.map((row, index) => ({
-  id: `00000000-0000-0000-0000-${String(index).padStart(12, '0')}`,
+  id: `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`,
   is_active: true,
   ...row,
 }));

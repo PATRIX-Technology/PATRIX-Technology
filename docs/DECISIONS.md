@@ -9536,3 +9536,59 @@ exact grant state; `npx tsc --noEmit` clean; `npm run lint` clean (0
 errors, 2 pre-existing `<img>` warnings); full local from-scratch
 migration replay via a local Postgres 16 cluster -- 355/355 tests
 across 49 files (unit + integration) passed.
+
+## Batch 2 of the app-wide security audit: zod v4, archiver v8
+
+Dependency-advisory findings from the audit. `zod` (`^3.23.8` ->
+`4.6.7`, matches GHSA-mrhx-c7xc-m3w5, CVSS 7.5 DoS) and `archiver`
+(`^7.0.1` -> `8.0.0`, its `readdir-glob`/`minimatch` chain) both needed
+a major bump; `npm ls` confirmed both are used in exactly 3 files
+(`zod`: `src/lib/domain/{templates,avatar,children}.ts`) and 1 file
+(`archiver`: `src/lib/providers/pdf/bulk-zip.ts`) respectively, and
+neither has any other package in the tree depending on it, so this
+was an isolated bump with no peer-dependency fallout to trace.
+
+**zod v4** typechecked against our actual usage (`z.object`,
+`z.enum`, `z.string().uuid()`/`.regex()`, `z.infer`,
+`z.ZodIssueCode.custom`) with zero code changes needed -- the breaking
+surface we hit wasn't in our source, it was in a *test fixture*:
+`tests/unit/seed-templates.test.ts` synthesized placeholder ids as
+`00000000-0000-0000-0000-{index}` to satisfy `StoryThemeTemplateSchema`
+(which has no `id` in the seed JSON -- the column is `gen_random_uuid()`
+-- generated on insert). Zod v3's `.uuid()` only checked the hyphen/
+hex-digit grouping shape; v4 tightened it to actually validate the
+RFC4122 version/variant nibbles, and an all-zeros-except-index string
+has neither. Not a real UUID-handling bug anywhere in the app (every
+real id is a genuine `gen_random_uuid()` v4 value, which always
+validates) -- fixed the fixture to synthesize a properly-shaped v4 id
+(`00000000-0000-4000-8000-{index}`) instead.
+
+**archiver v8** is a bigger break: the package went full ESM
+(`"type": "module"`) and dropped the `archiver('zip', opts)` factory
+function entirely in favor of class-based archives
+(`new ZipArchive(opts)`, `new TarArchive(opts)`, ...) -- `@types/archiver@8.0.0`
+(bumped to match) reflects the same shape, so the old `import archiver
+from 'archiver'` default import no longer typechecks at all.
+`bulk-zip.ts`: `import { ZipArchive } from 'archiver'` +
+`new ZipArchive({ zlib: { level: 9 } })`; every other call
+(`.pipe()`, `.append()`, `.finalize()`, `.on('error')`) is inherited
+from the same `Archiver`/stream.Transform base class and needed no
+change.
+
+`npm audit` still flagged `archiver`'s own `readdir-glob@3.0.1` (via
+its `minimatch` dependency) even after the v8 bump -- archiver 8.0.0's
+package.json pins `readdir-glob: ^3.0.0`, excluding the fixed 4.x
+line. Added an `overrides` entry in `package.json`
+(`"readdir-glob": "^4.0.1"`) to force the transitive dependency up --
+readdir-glob's public surface (a directory-glob stream) is unaffected
+by its own internal `minimatch` major bump, confirmed via
+`bulk-zip.test.ts` and the full suite below. `npm audit` now reports
+zero findings under either `archiver` or `readdir-glob`.
+
+Verified: `npx tsc --noEmit` clean; `npm run lint` clean (same 2
+pre-existing warnings); full local from-scratch migration replay --
+355/355 tests across 49 files (unit + integration) passed; `npm
+audit` confirms the `zod`/`archiver`/`readdir-glob` advisories are
+gone (the remaining findings are all pre-existing dev-tooling
+transitive deps -- vite/vitest/tinypool/jsdom/parse5/@capacitor/eslint
+-- out of this batch's scope, not touched).

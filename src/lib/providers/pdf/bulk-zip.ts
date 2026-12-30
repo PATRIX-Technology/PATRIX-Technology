@@ -1,5 +1,5 @@
 import 'server-only';
-import archiver from 'archiver';
+import { ZipArchive } from 'archiver';
 import { PassThrough } from 'node:stream';
 
 export interface BulkZipEntry {
@@ -13,7 +13,7 @@ export interface BulkZipEntry {
  * per-story beforehand — this module only concatenates the results.
  */
 export async function buildBulkZip(entries: BulkZipEntry[]): Promise<Buffer> {
-  const archive = archiver('zip', { zlib: { level: 9 } });
+  const archive = new ZipArchive({ zlib: { level: 9 } });
   const stream = new PassThrough();
   const chunks: Buffer[] = [];
 

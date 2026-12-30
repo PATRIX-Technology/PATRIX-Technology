@@ -5,6 +5,9 @@
   "engines": {
     "node": ">=20"
   },
+  "overrides": {
+    "readdir-glob": "^4.0.1"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -33,7 +36,7 @@
     "@pdf-lib/fontkit": "^1.1.1",
     "@supabase/ssr": "^0.5.2",
     "@supabase/supabase-js": "^2.45.4",
-    "archiver": "^7.0.1",
+    "archiver": "^8.0.0",
     "harfbuzzjs": "^1.6.3",
     "libphonenumber-js": "^1.13.14",
     "next": "^16.5.3",
@@ -44,7 +47,7 @@
     "react-dom": "^18.3.1",
     "server-only": "^0.0.1",
     "stripe": "^22.6.2",
-    "zod": "^3.23.8"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@capacitor/assets": "^3.0.5",
@@ -52,7 +55,7 @@
     "@playwright/test": "^1.47.2",
     "@testing-library/jest-dom": "^6.5.0",
     "@testing-library/react": "^16.0.1",
-    "@types/archiver": "^6.0.2",
+    "@types/archiver": "^8.0.0",
     "@types/node": "^20.16.10",
     "@types/pg": "^8.11.10",
     "@types/qrcode": "^1.5.5",

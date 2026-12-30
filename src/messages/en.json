@@ -158,13 +158,6 @@
       "forgotPassword": "Forgot your password?"
     },
     "signUp": {
-      "title": "Create your organisation",
-      "orgName": "Organisation name",
-      "orgNameHint": "e.g. Little Explorers Nursery",
-      "fullName": "Your full name",
-      "email": "Work email address",
-      "password": "Password",
-      "submit": "Create organisation",
       "haveAccount": "Already have an account?",
       "signInInstead": "Sign in instead",
       "legalAgreement": "I have read and agree to Ownly's {terms} and {privacy}.",
@@ -181,8 +174,12 @@
       "partnerCode": "Partner / Referral Code (optional)",
       "submit": "Create my family account"
     },
+    "nurseryNote": {
+      "title": "Running a nursery or preschool?",
+      "body": "Nurseries don't self-serve sign up — book a quick demo and our team will set everything up for you, after a short conversation about your classroom.",
+      "cta": "Book a demo"
+    },
     "accountType": {
-      "organisation": "Organisation",
       "family": "Family account"
     },
     "phone": {

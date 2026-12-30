@@ -31,11 +31,10 @@ import { isLocale, defaultLocale } from '@/i18n/config';
  *   calls create_family_tenant once the checkbox is accepted. Re-arriving
  *   with a tenant already provisioned (a returning user who clicked the
  *   sign-up button instead of sign-in) just signs them in.
- * - "org": Google's profile has no organisation name to give us, so
- *   first arrival lands on /sign-up/complete-organisation instead of
- *   provisioning anything here -- that page's own action calls
- *   create_tenant once the name is typed. This route never creates an
- *   org tenant itself.
+ * - "org": nurseries no longer self-serve sign up (see
+ *   docs/DECISIONS.md "Close nursery self-signup, demo-only flow") --
+ *   sent to /sign-up, which now only shows the book-a-demo notice.
+ *   This route never provisions an org tenant.
  */
 export async function GET(request: NextRequest) {
   const url = new URL(request.url);
@@ -69,8 +68,9 @@ export async function GET(request: NextRequest) {
     // Mirrors verifySignInOtpAction: a brand-new Google identity with no
     // tenant is a mistaken sign-in click, not something to provision --
     // leaves a harmless orphan auth user, same accepted tradeoff as the
-    // phone-OTP path.
-    return NextResponse.redirect(new URL(`/${locale}/sign-up?googleNoAccount=1`, request.url));
+    // phone-OTP path. Sent to /family/sign-up rather than /sign-up --
+    // family is the only self-serve sign-up left (see "org" below).
+    return NextResponse.redirect(new URL(`/${locale}/family/sign-up?googleNoAccount=1`, request.url));
   }
 
   const user = exchangeData.session.user;
@@ -88,9 +88,7 @@ export async function GET(request: NextRequest) {
   }
 
   if (flow === 'org') {
-    return NextResponse.redirect(
-      new URL(`/${locale}/sign-up/complete-organisation?fullName=${encodeURIComponent(fullName)}${refQuery}`, request.url),
-    );
+    return NextResponse.redirect(new URL(`/${locale}/sign-up`, request.url));
   }
 
   return NextResponse.redirect(new URL(`/${locale}/sign-in?authError=1`, request.url));

@@ -1,20 +1,11 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Sign-up form', () => {
-  test('renders every required field', async ({ page }) => {
+test.describe('Sign-up page (nursery, closed -- see docs/DECISIONS.md "Close nursery self-signup, demo-only flow")', () => {
+  test('shows the book-a-demo notice instead of an organisation form', async ({ page }) => {
     await page.goto('/en/sign-up');
-    await expect(page.getByLabel(/organisation name/i)).toBeVisible();
-    await expect(page.getByLabel(/your full name/i)).toBeVisible();
-    await expect(page.getByLabel(/work email address/i)).toBeVisible();
-    await expect(page.getByLabel(/^password$/i)).toBeVisible();
-    await expect(page.getByRole('button', { name: /create organisation/i })).toBeVisible();
-  });
-
-  test('rejects submission with empty required fields (native HTML validation)', async ({ page }) => {
-    await page.goto('/en/sign-up');
-    await page.getByRole('button', { name: /create organisation/i }).click();
-    const orgNameInput = page.getByLabel(/organisation name/i);
-    await expect(orgNameInput).toBeFocused();
+    await expect(page.getByRole('heading', { name: /running a nursery or preschool/i })).toBeVisible();
+    await expect(page.getByRole('link', { name: /book a demo/i })).toBeVisible();
+    await expect(page.getByLabel(/organisation name/i)).toHaveCount(0);
   });
 
   test('links back to sign-in', async ({ page }) => {
@@ -41,13 +32,10 @@ test.describe('Sign-in form', () => {
     await expect(page.getByRole('button', { name: 'تسجيل الدخول' })).toBeVisible();
   });
 
-  test('links to sign-up', async ({ page }) => {
+  test('links to family sign-up, and nudges a nursery toward booking a demo', async ({ page }) => {
     await page.goto('/en/sign-in');
-    // The old plain "create one" link was replaced by the Organisation /
-    // Family account tabs (AccountTypeTabs, role="tab" not "link") — see
-    // docs/DECISIONS.md "Structure app around Individual/Family vs B2B
-    // modes". "Organisation" is the equivalent of the old sign-up link.
-    await page.getByRole('tab', { name: 'Organisation' }).click();
-    await expect(page).toHaveURL(/\/en\/sign-up$/);
+    await expect(page.getByRole('link', { name: /book a demo/i })).toBeVisible();
+    await page.getByRole('link', { name: 'Family account' }).click();
+    await expect(page).toHaveURL(/\/en\/family\/sign-up$/);
   });
 });

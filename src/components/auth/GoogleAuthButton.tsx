@@ -4,31 +4,24 @@ import { useState } from 'react';
 import { createSupabaseBrowserClient } from '@/lib/supabase/client';
 
 /**
- * "Continue with Google" for sign-in and both sign-up flows (org and
- * family) — see src/app/api/auth/callback/route.ts for what happens
- * after Google redirects back. Needs Google OAuth configured as a
- * provider in the Supabase project (Authentication → Providers →
- * Google, with a Google Cloud OAuth client's ID/secret) before this
- * button does anything but show a Supabase error — see
- * docs/NEEDS_FROM_ME.md.
+ * "Continue with Google" for sign-in and family sign-up — see
+ * src/app/api/auth/callback/route.ts for what happens after Google
+ * redirects back. Needs Google OAuth configured as a provider in the
+ * Supabase project (Authentication → Providers → Google, with a
+ * Google Cloud OAuth client's ID/secret) before this button does
+ * anything but show a Supabase error — see docs/NEEDS_FROM_ME.md.
  */
 export function GoogleAuthButton({
   flow,
   locale,
   label,
-  orgName,
   referralCode,
   disabled,
 }: {
-  flow: 'signin' | 'org' | 'family';
+  flow: 'signin' | 'family';
   locale: string;
   label: string;
-  /** Required (and validated by the caller, via `disabled`) for flow="org" —
-   * Google's own profile has no organisation name to give us, so this has
-   * to be collected before the redirect to Google even happens. */
-  orgName?: string;
   referralCode?: string;
-  /** Caller-driven, e.g. "org name field is still empty" for flow="org". */
   disabled?: boolean;
 }) {
   const [error, setError] = useState<string | null>(null);
@@ -42,7 +35,6 @@ export function GoogleAuthButton({
     const callbackUrl = new URL('/api/auth/callback', appUrl);
     callbackUrl.searchParams.set('locale', locale);
     callbackUrl.searchParams.set('flow', flow);
-    if (flow === 'org' && orgName) callbackUrl.searchParams.set('orgName', orgName);
     if (referralCode) callbackUrl.searchParams.set('ref', referralCode);
 
     const supabase = createSupabaseBrowserClient();

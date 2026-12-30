@@ -8,13 +8,11 @@ test.describe('Family sign-up (Phase 4)', () => {
     await expect(page.getByRole('button', { name: /create my family account/i })).toBeVisible();
   });
 
-  test('links to the nursery/organisation sign-up for the other audience', async ({ page }) => {
+  test('nudges a nursery visitor toward booking a demo instead of self-signing-up', async ({ page }) => {
     await page.goto('/en/family/sign-up');
-    // Replaced by the Organisation / Family account tabs
-    // (AccountTypeTabs, role="tab" not "link") — see docs/DECISIONS.md
-    // "Structure app around Individual/Family vs B2B modes".
-    await page.getByRole('tab', { name: 'Organisation' }).click();
-    await expect(page).toHaveURL(/\/en\/sign-up$/);
+    // Nurseries no longer self-serve sign up -- see docs/DECISIONS.md
+    // "Close nursery self-signup, demo-only flow".
+    await expect(page.getByRole('link', { name: /book a demo/i })).toBeVisible();
   });
 
   test('marketing home links to the family sign-up page', async ({ page }) => {

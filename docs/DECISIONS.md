@@ -9592,3 +9592,73 @@ audit` confirms the `zod`/`archiver`/`readdir-glob` advisories are
 gone (the remaining findings are all pre-existing dev-tooling
 transitive deps -- vite/vitest/tinypool/jsdom/parse5/@capacitor/eslint
 -- out of this batch's scope, not touched).
+
+## Batch 3 of the app-wide security audit: close nursery self-signup, demo-only flow
+
+Follows through on "Nursery sign-up requires manual approval before
+any access" (the `pending_approval` gating already shipped in
+`0089_nursery_pending_approval_gating.sql`): that migration meant a
+self-signed-up nursery couldn't do anything until the founder manually
+activated it, but the self-serve *sign-up* path itself -- the
+"Organisation" option -- was still live and discoverable on
+`/sign-up`, `/sign-in`, and `/family/sign-up`'s account-type tabs.
+Closed it end to end, leaving family self-signup (`create_family_tenant`,
+`src/lib/actions/family.ts`) and the partner-program application flow
+(`/partner/apply`) completely untouched -- confirmed via the full test
+suite and a manual click-through of both flows.
+
+**UI**: `/sign-up` (the org/nursery page) now renders a
+`NurseryDemoNotice` (new, `src/components/auth/NurseryDemoNotice.tsx`)
+instead of the organisation sign-up form -- a card explaining nurseries
+book a demo instead, linking to the marketing home page's existing
+`#demo-request` section (the `DemoRequestForm` + WhatsApp link already
+built for this). `/sign-in` and `/family/sign-up` each get the same
+component's `variant="inline"` -- a one-line "Running a nursery or
+preschool? Book a demo" nudge -- replacing the `AccountTypeTabs`
+Organisation/Family switcher (now fully unused, deleted). Deleted the
+now-orphaned `/sign-up/complete-organisation` page, `SignUpForm`,
+`PhoneNurserySignUpForm`, and `CompleteOrganisationForm` components --
+nothing else referenced them.
+
+**Server-side, independent of the UI change**: a direct POST to any of
+the three former org-tenant-creation entry points must refuse the same
+way a visitor clicking through the removed UI would have been
+redirected -- not rely on the UI alone, which a crafted request
+bypasses entirely. `signUpAction` (email), `verifyNurserySignUpOtpAction`
+(phone, create-branch only -- an *existing* onboarded nursery account
+can still sign back in through this same action, since that's an
+auth concern, not a signup one), and `completeOrganisationSignupAction`
+(Google) are all deleted outright, rather than left as neutered stubs
+-- a Server Action that no longer exists can't be reached at all, which
+is a stronger guarantee than one that exists but returns an error.
+`create_tenant()` itself (the RPC underneath all three) is
+deliberately left untouched: its own `pending_approval` gating already
+makes a self-created nursery inert everywhere in the product until the
+founder activates it from `/owner/subscriptions/nursery`, so the real
+boundary is already enforced at the one place a direct `anon`/
+`authenticated` RPC call could still reach (and migration `0100`
+already confirmed that path requires a real authenticated session,
+same as before). The Google OAuth callback's `flow=org` branch now
+redirects to `/sign-up` (the demo notice) instead of provisioning
+anything, and `GoogleAuthButton`'s `flow` prop dropped `'org'` from its
+type since nothing passes it any more.
+
+**Fixed in passing**: the callback's `flow=signin` branch (a mistaken
+"Continue with Google" click on `/sign-in` with no existing account)
+used to redirect to `/sign-up?googleNoAccount=1`, which showed the org
+form with a "no account" banner -- now that `/sign-up` is nursery-only,
+that would have misdirected a family visitor into a demo-booking page
+instead of back toward actually signing up. Redirected it to
+`/family/sign-up?googleNoAccount=1` instead (the only self-serve
+sign-up left) and added the same banner handling there.
+
+Verified: `npx tsc --noEmit` and `npm run lint` clean; full local
+from-scratch migration replay -- 355/355 tests (unit + integration)
+passed; updated `tests/e2e/auth-forms.spec.ts` and
+`tests/e2e/family-sign-up.spec.ts` (both referenced the deleted
+Organisation tab) -- all 8 e2e cases pass; manually clicked through
+`/sign-up`, `/sign-in`, `/family/sign-up` (English and Arabic RTL) and
+confirmed the demo-request link lands on and scrolls to the home
+page's existing `#demo-request` section, and that the family sign-up
+form (Google, email, phone, legal-agreement checkbox) still renders
+and behaves identically to before.

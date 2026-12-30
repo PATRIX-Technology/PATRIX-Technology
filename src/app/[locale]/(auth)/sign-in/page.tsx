@@ -3,7 +3,7 @@ import { useTranslations } from 'next-intl';
 import { SignInForm } from '@/components/auth/SignInForm';
 import { PhoneSignInForm } from '@/components/auth/PhoneSignInForm';
 import { AuthMethodTabs } from '@/components/auth/AuthMethodTabs';
-import { AccountTypeTabs } from '@/components/auth/AccountTypeTabs';
+import { NurseryDemoNotice } from '@/components/auth/NurseryDemoNotice';
 import { AuthShell } from '@/components/auth/AuthShell';
 import { GoogleAuthButton } from '@/components/auth/GoogleAuthButton';
 import { AuthDivider } from '@/components/auth/AuthDivider';
@@ -53,15 +53,13 @@ export default function SignInPage(props: {
       >
         {t('forgotPassword')}
       </Link>
-      <p className="mt-6 text-sm text-ink-500">{t('noAccount')}</p>
-      <AccountTypeTabs
-        active={null}
-        orgHref={`/${params.locale}/sign-up`}
-        familyHref={`/${params.locale}/family/sign-up`}
-        orgLabel={tAccountType('organisation')}
-        familyLabel={tAccountType('family')}
-        className="mt-2"
-      />
+      <p className="mt-6 text-sm text-ink-500">
+        {t('noAccount')}{' '}
+        <Link href={`/${params.locale}/family/sign-up`} className="font-medium text-lagoon-600">
+          {tAccountType('family')}
+        </Link>
+      </p>
+      <NurseryDemoNotice locale={params.locale} variant="inline" className="mt-2" />
     </AuthShell>
   );
 }

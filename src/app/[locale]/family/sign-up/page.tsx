@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { FamilySignUpForm } from '@/components/auth/FamilySignUpForm';
 import { PhoneFamilySignUpForm } from '@/components/auth/PhoneFamilySignUpForm';
 import { AuthMethodTabs } from '@/components/auth/AuthMethodTabs';
-import { AccountTypeTabs } from '@/components/auth/AccountTypeTabs';
+import { NurseryDemoNotice } from '@/components/auth/NurseryDemoNotice';
 import { GoogleAuthButton } from '@/components/auth/GoogleAuthButton';
 import { AuthDivider } from '@/components/auth/AuthDivider';
 import { Card } from '@/components/ui/Card';
@@ -44,14 +44,13 @@ export async function generateMetadata(props: {
 
 export default function FamilySignUpPage(props: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ ref?: string; authError?: string }>;
+  searchParams: Promise<{ ref?: string; authError?: string; googleNoAccount?: string }>;
 }) {
   const searchParams = use(props.searchParams);
   const params = use(props.params);
   const t = useTranslations('auth.familySignUp');
   const tSignUp = useTranslations('auth.signUp');
   const tPhone = useTranslations('auth.phone');
-  const tAccountType = useTranslations('auth.accountType');
   const tGoogle = useTranslations('auth.google');
   const referralCode = typeof searchParams.ref === 'string' ? searchParams.ref : undefined;
   const refQuery = referralCode ? `?ref=${referralCode}` : '';
@@ -67,19 +66,11 @@ export default function FamilySignUpPage(props: {
         ])}
       />
       <Card className="w-full max-w-md">
-        <AccountTypeTabs
-          active="family"
-          orgHref={`/${params.locale}/sign-up${refQuery}`}
-          familyHref={`/${params.locale}/family/sign-up${refQuery}`}
-          orgLabel={tAccountType('organisation')}
-          familyLabel={tAccountType('family')}
-          className="mb-6"
-        />
         <h1 className="mb-2 font-display text-2xl text-ink-900">{t('title')}</h1>
         <p className="mb-6 text-sm text-ink-600">{t('body')}</p>
-        {searchParams.authError && (
+        {(searchParams.authError || searchParams.googleNoAccount) && (
           <p role="alert" className="mb-4 text-sm text-coral-600">
-            {tGoogle('error')}
+            {searchParams.googleNoAccount ? tGoogle('noAccount') : tGoogle('error')}
           </p>
         )}
         <GoogleAuthButton
@@ -107,6 +98,7 @@ export default function FamilySignUpPage(props: {
             {tSignUp('signInInstead')}
           </Link>
         </p>
+        <NurseryDemoNotice locale={params.locale} variant="inline" className="mt-2 text-center" />
       </Card>
     </main>
   );

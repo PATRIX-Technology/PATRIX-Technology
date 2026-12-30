@@ -401,6 +401,24 @@ export async function notifyPartnerOfApproval(to: string, referralCode: string):
   );
 }
 
+/**
+ * Approved, but no Ownly account exists yet for this applicant's email --
+ * applying never required one (just name/email). Sent instead of
+ * notifyPartnerOfApproval in that case: a one-time link that sets up a
+ * bare partner login directly (no family/nursery signup involved), per
+ * accept_partner_invite (0113). Expires in 14 days, same as the link itself.
+ */
+export async function notifyPartnerOfInvite(to: string, inviteUrl: string): Promise<void> {
+  await sendEmail(
+    to,
+    'Your Ownly Partner Program application was approved',
+    `Good news -- you're in.\n\n` +
+      `Set up your Partner account here (this link expires in 14 days): ${inviteUrl}\n\n` +
+      `No separate sign-up needed -- this link creates your partner login directly and shows you your referral ` +
+      `code and dashboard.`,
+  );
+}
+
 /** Notifies an applicant their Partner Program application was rejected,
  * with the owner's reason if one was given. */
 export async function notifyPartnerOfRejection(to: string, reason: string | null): Promise<void> {

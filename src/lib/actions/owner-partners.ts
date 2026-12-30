@@ -2,8 +2,9 @@
 
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { errorMessage } from '@/lib/errors';
-import { notifyPartnerOfApproval, notifyPartnerOfRejection } from '@/lib/notifications/email';
+import { notifyPartnerOfApproval, notifyPartnerOfInvite, notifyPartnerOfRejection } from '@/lib/notifications/email';
 import { isStripeLiveMode } from '@/lib/billing/stripe';
+import { generatePartnerInviteToken, buildPartnerInviteUrl } from '@/lib/domain/partner-invites';
 import type { ActionResult } from './auth';
 
 /**
@@ -29,24 +30,49 @@ export interface PartnerApplicationRow {
   status: 'pending' | 'approved' | 'rejected';
   rejection_reason: string | null;
   created_at: string;
+  /** True when an active (pending, not expired) invite link has already
+   * been issued for this application -- see "Partner invite link without
+   * requiring signup first" (0113). The owner shouldn't re-click Approve
+   * while this is true; create_partner_invite blocks it anyway, but the
+   * UI should make that obvious instead of surfacing a raw DB error. */
+  invite_pending: boolean;
 }
 
 export async function listPartnerApplicationsAction(): Promise<
   { applications: PartnerApplicationRow[] } | { error: string }
 > {
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase
-    .from('partner_applications')
-    .select(
-      'id, email, full_name, desired_username, desired_referral_code, pitch, payout_method, status, rejection_reason, created_at',
-    )
-    .order('created_at', { ascending: false });
+  const [{ data, error }, { data: invites }] = await Promise.all([
+    supabase
+      .from('partner_applications')
+      .select(
+        'id, email, full_name, desired_username, desired_referral_code, pitch, payout_method, status, rejection_reason, created_at',
+      )
+      .order('created_at', { ascending: false }),
+    supabase
+      .from('partner_invites')
+      .select('application_id')
+      .eq('status', 'pending')
+      .gt('expires_at', new Date().toISOString()),
+  ]);
   if (error) return { error: errorMessage(error) };
-  return { applications: (data ?? []) as PartnerApplicationRow[] };
+
+  const invitedApplicationIds = new Set((invites ?? []).map((i) => i.application_id));
+  return {
+    applications: ((data ?? []) as Omit<PartnerApplicationRow, 'invite_pending'>[]).map((app) => ({
+      ...app,
+      invite_pending: invitedApplicationIds.has(app.id),
+    })),
+  };
 }
 
 export interface ApprovePartnerApplicationResult extends ActionResult {
   partnerId?: string;
+  /** Set when the applicant has no Ownly account yet -- an invite link
+   * was issued (and emailed) instead of creating the partner instantly.
+   * See "Partner invite link without requiring signup first" below. */
+  invited?: boolean;
+  inviteUrl?: string;
 }
 
 export async function approvePartnerApplicationAction(
@@ -92,6 +118,33 @@ export async function approvePartnerApplicationAction(
         error: `The username "${app.desired_username}" is already taken by another partner -- this application can't be approved as-is.`,
       };
     }
+  }
+
+  // A partner applicant isn't required to have an Ownly account first --
+  // applying only ever collected name/email, no sign-up. When one already
+  // exists for this email (e.g. an existing family/nursery user applying
+  // to also become a partner), approve instantly as before; otherwise
+  // issue a shareable invite link instead of failing -- see
+  // "Partner invite link without requiring signup first" (0113).
+  const { data: accountExists, error: accountCheckError } = await supabase.rpc('partner_applicant_account_exists', {
+    email_in: app?.email ?? '',
+  });
+  if (accountCheckError) return { error: errorMessage(accountCheckError) };
+
+  if (!accountExists) {
+    const { token, tokenHash } = generatePartnerInviteToken();
+    const { error: inviteError } = await supabase.rpc('create_partner_invite', {
+      application_id_in: applicationId,
+      token_hash_in: tokenHash,
+      referral_code_in: trimmed,
+    });
+    if (inviteError) return { error: errorMessage(inviteError) };
+
+    const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000';
+    const inviteUrl = buildPartnerInviteUrl(baseUrl, 'en', token);
+    if (app?.email) await notifyPartnerOfInvite(app.email, inviteUrl);
+
+    return { invited: true, inviteUrl };
   }
 
   const { data, error } = await supabase.rpc('approve_partner_application', {

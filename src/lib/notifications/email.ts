@@ -19,6 +19,11 @@ const NOTIFICATION_RECIPIENT = 'yousefhawwari@gmail.com';
  */
 const FROM_ADDRESS = process.env.RESEND_FROM_EMAIL || 'Ownly <noreply@ownlystories.com>';
 
+/** Same derivation as src/app/[locale]/layout.tsx, robots.ts, sitemap.ts,
+ * and lib/seo/* -- never hardcode the domain directly in an email body,
+ * or it silently goes stale if the domain is ever repointed in Vercel. */
+const BASE_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://ownlystories.com';
+
 /**
  * Sends a plain-text email via Resend's HTTP API directly (no SDK — a
  * single fetch call, so this needed no new npm dependency). Same
@@ -381,7 +386,7 @@ export async function notifyPartnerOfApproval(to: string, referralCode: string):
       `Share this code at checkout. Family/Family Plus subscribers who use it get 10% off their first billing ` +
       `period; you earn 12% commission on every new subscription or Single Story purchase you refer, and 6% on ` +
       `every renewal.\n\n` +
-      `Sign in at ownlystories.com/partner to see your dashboard, track referred customers, and manage your payout details.`,
+      `Sign in at ${BASE_URL}/partner to see your dashboard, track referred customers, and manage your payout details.`,
   );
 }
 
@@ -393,7 +398,7 @@ export async function notifyPartnerOfRejection(to: string, reason: string | null
     'Your Ownly Partner Program application',
     `Thanks for applying to the Ownly Partner Program. We're not able to approve your application at this time` +
       (reason ? `.\n\nReason: ${reason}` : '.') +
-      `\n\nYou're welcome to apply again later at ownlystories.com/partner/apply.`,
+      `\n\nYou're welcome to apply again later at ${BASE_URL}/partner/apply.`,
   );
 }
 

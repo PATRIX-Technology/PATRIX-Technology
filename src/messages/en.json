@@ -690,7 +690,8 @@
       "email_domain": "Email, Domain & Support Verification",
       "final_qa": "Final QA & Launch",
       "post_incorporation": "Go-Live Checklist (Post-Incorporation)",
-      "security_post_launch": "Security / Post-Launch"
+      "security_post_launch": "Security / Post-Launch",
+      "deferred_post_launch": "Deferred / Post-Launch (Non-Urgent)"
     },
     "status": {
       "pending": "Pending",
@@ -872,6 +873,16 @@
         "title": "Rotate exposed API keys",
         "why": "Any API key pasted into chat, a shared doc, or a non-production env file during development should be treated as potentially exposed — rotating before real money and real user data flow through the system closes that window. The Stripe Live secret key and the Supabase service_role key are the highest-value targets: the Stripe key can move real funds once Live mode is on, and the service_role key bypasses every RLS policy in the database.",
         "what": "Once live payments begin, rotate the Stripe Live secret key and the Supabase service_role key first, then work through every other key in docs/NEEDS_FROM_ME.md's env var list. Update the rotated values in Vercel Production env vars immediately after rotating so nothing silently breaks."
+      },
+      "staging_paused_temporarily": {
+        "title": "staging.ownlystories.com is temporarily paused (no paying customers yet)",
+        "why": "With no paying customers yet, the founder decided staging wasn't worth the ongoing setup time right now — focus stays on Production. The project's Ignored Build Step now always skips new deployments for the staging git branch, so staging.ownlystories.com is frozen at its last build rather than updating further; it's also still gated behind Vercel Authentication (ssoProtection, deploymentType: preview), so it was never publicly reachable anyway. Nothing was deleted — the Vercel project, the staging git branch, the isolated ownly-staging Supabase project, and every env var set up for it are all still intact.",
+        "what": "No action needed right now. When it's time to resume (company registered and/or first paying customers), see \"Re-enable an isolated Staging environment\" below — reverse the Ignored Build Step change in Vercel project settings and push to the staging branch to deploy again."
+      },
+      "staging_reenable_isolated_service_role": {
+        "title": "Re-enable an isolated Staging environment",
+        "why": "Staging already has its own isolated ownly-staging Supabase project (all 107+ migrations applied, minimal catalog data seeded), its own Resend sending key, and NEXT_PUBLIC_SUPABASE_URL/NEXT_PUBLIC_SUPABASE_ANON_KEY branch-scoped to it in Vercel — but SUPABASE_SERVICE_ROLE_KEY for the staging branch was never set, so it's still pointed at Production's service role key. Resuming staging deployments as-is before fixing that would run client-side Supabase calls against ownly-staging while server-side/service-role calls (webhooks, server actions) silently hit Production's real database — a split-brain that must be fixed before staging goes live again, not after.",
+        "what": "In the Supabase Dashboard for the ownly-staging project (ref ahynzxjqggdxkrmsuhcf), copy the service_role secret key from Project Settings → API, and set it as SUPABASE_SERVICE_ROLE_KEY in Vercel scoped to the staging branch (Preview target + Git Branch: staging) — the same branch-scoped pattern already used for the URL and anon key. Then reverse the Ignored Build Step change above and push to staging to deploy and verify end-to-end on the isolated database before resuming any staging testing."
       }
     }
   },

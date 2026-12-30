@@ -9889,3 +9889,56 @@ migration-replay test suite (now including 0103) -- 355/355 passed;
 `euvatttmismzvfhpleqn`, `get_advisors` security check showed only the
 expected/intentional anon-executable findings for the two new
 functions.
+
+## One login can now get a second (family) tenant -- owner-granted only
+
+Real case: boopboopbabies@gmail.com registered as a nursery (and
+separately became an active partner), is stuck on nursery
+pending-approval, and wants to also use Ownly as a family. Investigated
+and found the app architecture assumes one tenant per login throughout:
+`getCurrentTenantContext()` does `.limit(1).maybeSingle()` on
+tenant_members with no ordering (arbitrary pick if more than one row
+exists, no switcher UI anywhere), and every family-sign-up action
+treats "already has any tenant" as "already onboarded" and skips
+creating a new one. So today a nursery/partner login literally cannot
+end up with a family tenant too.
+
+Discussed with the founder: a full multi-tenant-per-login experience
+(a real switcher in the dashboard nav, a way to pick which tenant loads
+on sign-in) is a separate, bigger feature. For now: only the owner can
+grant an existing login a second tenant, from the Owner Portal --
+nothing self-serve, no sign-up-time choice screen. This is a deliberate
+half-step: it unblocks the real cases the founder runs into without
+building a UI for choosing between two tenants, since there still
+isn't one -- a granted family tenant is reachable by direct links into
+`/family/...` and the family dashboard, but the generic `/dashboard`
+entry point still arbitrarily picks one of the two for that login
+until a real switcher exists.
+
+Added `admin_grant_family_tenant(target_user_id, family_display_name)`
+(migration 0104, applied live) -- owner-only (`is_platform_owner()`
+check, same convention as every other admin_* RPC), mirrors
+`create_family_tenant` (0019) exactly (tenant + tenant_members + quotas
++ subscriptions rows, same zero-free-trial quota, same legacy
+`nursery_owner` role name), except it targets an arbitrary existing
+user chosen by the owner rather than `auth.uid()`, and refuses to
+create a second family tenant for a login that already has one.
+`grantFamilyTenantAction` (`src/lib/actions/owner-users.ts`) wraps it.
+The Owner Portal's Nursery users tab (`OwnerUsersSection`, audience
+`'nursery'` only) now has a "Family account" column: an "Already has
+one" label for a login that's already in both tabs, otherwise a
+`GrantFamilyTenantControl` button that opens an inline display-name
+field and calls the action -- `get_platform_users()` returns one row
+per tenant_members row, so the section already had everything needed
+to compute, per login, whether a family tenant exists.
+
+Deliberately NOT built here: the reverse direction (granting a nursery
+to a family login), self-serve/sign-up-time choice, and the tenant
+switcher itself -- all explicitly deferred as separate decisions.
+
+Verified: `npx tsc --noEmit` and `npm run lint` clean; full local
+migration-replay test suite (now including 0104) -- 355/355 passed;
+`npm run build` succeeds; migration applied to project
+`euvatttmismzvfhpleqn`, `get_advisors` security check showed only the
+expected (same as every other admin_* RPC) authenticated-executable
+finding for the new function, nothing anon-executable.

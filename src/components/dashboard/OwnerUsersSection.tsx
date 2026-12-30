@@ -1,6 +1,7 @@
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { Card, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
+import { GrantFamilyTenantControl } from '@/components/dashboard/GrantFamilyTenantControl';
 import type { TenantType } from '@/types/database';
 
 // get_platform_users() (0054) isn't in the generated Database type yet, so
@@ -48,7 +49,18 @@ export async function OwnerUsersSection({ audience }: { audience: TenantType }) 
   const audienceLabel = audience === 'family' ? 'Family' : 'Nursery';
 
   const { data: usersData, error: usersError } = await supabase.rpc('get_platform_users');
-  const users = ((usersData ?? []) as PlatformUserRow[]).filter((user) => user.tenant_type === audience);
+  const allUsers = (usersData ?? []) as PlatformUserRow[];
+  const users = allUsers.filter((user) => user.tenant_type === audience);
+
+  // get_platform_users() returns one row per tenant_members row, so a
+  // login with both a nursery and a family tenant already shows up
+  // once per tab -- used below to only offer "grant a family tenant"
+  // (see GrantFamilyTenantControl / 0104) to nursery logins that don't
+  // already have one.
+  const familyTenantUserIds = new Set(
+    allUsers.filter((user) => user.tenant_type === 'family').map((user) => user.user_id),
+  );
+  const showGrantFamilyColumn = audience === 'nursery';
 
   return (
     <Card>
@@ -73,6 +85,7 @@ export async function OwnerUsersSection({ audience }: { audience: TenantType }) 
               <th className="py-2 pe-4">Account</th>
               <th className="py-2 pe-4">Role</th>
               <th className="py-2 pe-4">Joined</th>
+              {showGrantFamilyColumn && <th className="py-2 pe-4">Family account</th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-[rgb(var(--color-border))]">
@@ -97,11 +110,23 @@ export async function OwnerUsersSection({ audience }: { audience: TenantType }) 
                 </td>
                 <td className="py-3 pe-4 capitalize text-ink-600">{user.tenant_role ?? '—'}</td>
                 <td className="py-3 pe-4 text-ink-600">{formatDateTime(user.created_at)}</td>
+                {showGrantFamilyColumn && (
+                  <td className="py-3 pe-4">
+                    {familyTenantUserIds.has(user.user_id) ? (
+                      <span className="text-xs text-ink-500">Already has one</span>
+                    ) : (
+                      <GrantFamilyTenantControl
+                        userId={user.user_id}
+                        suggestedName={user.tenant_name ? `${user.tenant_name} Family` : "Family"}
+                      />
+                    )}
+                  </td>
+                )}
               </tr>
             ))}
             {users.length === 0 && !usersError && (
               <tr>
-                <td colSpan={6} className="py-3 text-sm text-ink-500">
+                <td colSpan={showGrantFamilyColumn ? 7 : 6} className="py-3 text-sm text-ink-500">
                   No registered {audience} users yet.
                 </td>
               </tr>

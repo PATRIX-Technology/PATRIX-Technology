@@ -70,7 +70,11 @@ const SECTIONS: { key: string; itemIds: string[] }[] = [
   { key: 'security_post_launch', itemIds: ['security_rotate_exposed_api_keys'] },
   {
     key: 'deferred_post_launch',
-    itemIds: ['staging_paused_temporarily', 'staging_reenable_isolated_service_role'],
+    itemIds: [
+      'staging_isolated_project_deleted',
+      'staging_paused_temporarily',
+      'staging_reenable_isolated_service_role',
+    ],
   },
 ];
 

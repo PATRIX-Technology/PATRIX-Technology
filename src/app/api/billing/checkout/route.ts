@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { getCurrentTenantContext } from '@/lib/domain/session';
-import { getStripeClient } from '@/lib/billing/stripe';
+import { getStripeClient, selectStripePriceId } from '@/lib/billing/stripe';
 import {
   validateCoupon,
   couponRejectionMessage,
@@ -91,7 +91,10 @@ export async function POST(request: Request) {
     );
   }
 
-  const priceId = billingInterval === 'annual' ? plan.stripe_price_id_annual : plan.stripe_price_id_monthly;
+  const priceId =
+    billingInterval === 'annual'
+      ? selectStripePriceId(plan.stripe_price_id_annual, plan.stripe_price_id_annual_live)
+      : selectStripePriceId(plan.stripe_price_id_monthly, plan.stripe_price_id_monthly_live);
   if (!priceId) {
     return NextResponse.json(
       { error: `This plan has no Stripe price configured for ${billingInterval} billing yet.` },

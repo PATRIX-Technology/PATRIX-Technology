@@ -10091,3 +10091,52 @@ migration-replay test suite (0105 and 0106 both replayed from scratch)
 -- 355/355 passed, plus 9 new resolveDiscountPercent unit tests;
 `npm run build` succeeds; both migrations applied to the live Supabase
 project with `mcp__Supabase__get_advisors` showing no new findings.
+
+## Dual test/Live Stripe price IDs, so staging stays test after go-live
+
+Auditing the Vercel env var split between `ownlystories.com`
+(Production) and the new `staging.ownlystories.com` (Preview, `staging`
+branch) surfaced a real gap in the existing go-live plan: the
+`stripe_live_prices` checklist item (0094-era copy) said to overwrite
+`plans.stripe_price_id_monthly`/`stripe_price_id_annual` and
+`single_story_pricing.stripe_price_id` with Live-mode IDs at cutover.
+Both tables are shared by staging and production (one Supabase
+project -- isolating that is a separate, later step), so overwriting
+those columns would also switch staging's checkout to Live-mode price
+IDs while staging keeps a Stripe *test* secret key -- which Stripe
+rejects outright, since test and Live are fully separate catalogs. The
+moment production went live, staging's checkout would start throwing
+"No such price".
+
+Migration 0107 adds `stripe_price_id_monthly_live`/
+`stripe_price_id_annual_live` on `plans` and `stripe_price_id_live` on
+`single_story_pricing`, alongside the existing test-mode columns
+(left untouched). `selectStripePriceId()` (src/lib/billing/stripe.ts)
+picks test vs. Live per the exact same `isStripeLiveMode()` condition
+`getStripeClient()`'s own safety guard already uses, so one env var
+(`STRIPE_MODE`) still fully determines a deployment's price source --
+no new config surface. Both checkout routes
+(src/app/api/billing/checkout/route.ts and .../single-story/route.ts)
+now call it instead of reading the test column directly. Updated the
+`stripe_live_prices` go-live checklist copy (en+ar) to say explicitly:
+fill in the new `_live` columns, never touch the existing test ones.
+
+Also re-pointed the existing Stripe test-mode webhook endpoint
+(`we_1Uqqv0PM1q7fKHjvG9P1WRQj`) from a stale `claude/phase2-stripe-preview`
+preview URL (a branch no longer in active use) to
+`https://staging.ownlystories.com/api/billing/webhook` -- the actual
+permanent staging domain, so test-mode checkout/subscription events
+have a live target again. No signing secret change: changing a Stripe
+webhook endpoint's URL does not rotate its secret, so the existing
+`STRIPE_WEBHOOK_SECRET` Preview env var stays valid.
+
+Supabase itself (and Resend, Gemini) remain shared between staging and
+production for now -- that isolation is explicitly deferred to a later
+step, per the user's own framing of this change.
+
+Verified: `npx tsc --noEmit` and `npm run lint` clean (2 pre-existing
+unrelated `<img>` warnings only); full local migration-replay test
+suite (0107 included) -- 242 unit + 122 integration = 364/364 passed,
+including 4 new `selectStripePriceId` unit tests; `npm run build`
+succeeds; migration 0107 applied to the live Supabase project with
+`mcp__Supabase__get_advisors` showing no new findings.

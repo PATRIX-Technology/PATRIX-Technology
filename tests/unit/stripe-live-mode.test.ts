@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { isStripeLiveMode } from '@/lib/billing/stripe';
+import { isStripeLiveMode, selectStripePriceId } from '@/lib/billing/stripe';
 
 describe('isStripeLiveMode', () => {
   const originalMode = process.env.STRIPE_MODE;
@@ -82,5 +82,43 @@ describe('getStripeClient live-key guard', () => {
     process.env.STRIPE_SECRET_KEY = 'sk_test_dummy_key_never_used_for_a_real_call';
     const getStripeClient = await freshGetStripeClient();
     expect(() => getStripeClient()).not.toThrow();
+  });
+});
+
+/**
+ * Regression coverage for the staging/production price-ID split (migration
+ * 0107): staging.ownlystories.com and ownlystories.com share one
+ * plans/single_story_pricing table, so a plan row carries both a test and
+ * a Live price ID column rather than one column go-live would overwrite --
+ * that would instantly break staging's checkout, which keeps running a
+ * Stripe test secret key forever.
+ */
+describe('selectStripePriceId', () => {
+  const originalMode = process.env.STRIPE_MODE;
+
+  afterEach(() => {
+    if (originalMode === undefined) delete process.env.STRIPE_MODE;
+    else process.env.STRIPE_MODE = originalMode;
+  });
+
+  it('returns the test ID when not in live mode, regardless of the live column', () => {
+    process.env.STRIPE_MODE = 'test';
+    expect(selectStripePriceId('price_test_123', null)).toBe('price_test_123');
+    expect(selectStripePriceId('price_test_123', 'price_live_456')).toBe('price_test_123');
+  });
+
+  it('returns the live ID when STRIPE_MODE=live and it is set', () => {
+    process.env.STRIPE_MODE = 'live';
+    expect(selectStripePriceId('price_test_123', 'price_live_456')).toBe('price_live_456');
+  });
+
+  it('throws in live mode when the live column is still null', () => {
+    process.env.STRIPE_MODE = 'live';
+    expect(() => selectStripePriceId('price_test_123', null)).toThrow(/no Live-mode Stripe price ID/);
+  });
+
+  it('returns null untouched in test mode when the test column itself is null', () => {
+    delete process.env.STRIPE_MODE;
+    expect(selectStripePriceId(null, null)).toBeNull();
   });
 });

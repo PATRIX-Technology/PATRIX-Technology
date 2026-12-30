@@ -745,8 +745,8 @@
       },
       "stripe_live_prices": {
         "title": "Verify/recreate Live Prices & Products matching current plans and single-story pricing",
-        "why": "Sandbox Price IDs (e.g. price_1Uqqno… for Single Story) don't exist in Live mode — Stripe Test and Live are fully separate catalogs.",
-        "what": "Recreate each plan's Price objects in Live mode and update stripe_price_id_monthly/stripe_price_id_annual on the plans table, and stripe_price_id on single_story_pricing, to the new Live IDs."
+        "why": "Sandbox Price IDs (e.g. price_1Uqqno… for Single Story) don't exist in Live mode — Stripe Test and Live are fully separate catalogs. Migration 0107 added a parallel stripe_price_id_monthly_live/stripe_price_id_annual_live/stripe_price_id_live column next to each existing test column specifically so this step never touches the test IDs — staging.ownlystories.com shares this same plans/single_story_pricing table and must keep working on Stripe test mode after this cutover.",
+        "what": "Recreate each plan's Price objects in Live mode and set the new stripe_price_id_monthly_live/stripe_price_id_annual_live columns on the plans table, and stripe_price_id_live on single_story_pricing, to the new Live IDs. Do NOT overwrite stripe_price_id_monthly/stripe_price_id_annual/stripe_price_id — those stay as the test IDs staging keeps using."
       },
       "stripe_live_webhook": {
         "title": "Register the Live Webhook endpoint and confirm checkout.session.completed + invoice.paid",

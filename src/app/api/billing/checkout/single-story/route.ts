@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { getCurrentTenantContext } from '@/lib/domain/session';
-import { getStripeClient } from '@/lib/billing/stripe';
+import { getStripeClient, selectStripePriceId } from '@/lib/billing/stripe';
 import { flags } from '@/lib/flags';
 
 export const runtime = 'nodejs';
@@ -45,10 +45,11 @@ export async function POST(request: Request) {
 
   const { data: pricing } = await supabase
     .from('single_story_pricing')
-    .select('price_minor, currency, stripe_price_id, is_active')
+    .select('price_minor, currency, stripe_price_id, stripe_price_id_live, is_active')
     .eq('id', true)
     .maybeSingle();
-  if (!pricing?.is_active || !pricing.stripe_price_id) {
+  const priceId = pricing ? selectStripePriceId(pricing.stripe_price_id, pricing.stripe_price_id_live) : null;
+  if (!pricing?.is_active || !priceId) {
     return NextResponse.json({ error: 'Single Story purchases are not configured yet.' }, { status: 409 });
   }
 
@@ -65,7 +66,7 @@ export async function POST(request: Request) {
 
   const session = await stripe.checkout.sessions.create({
     mode: 'payment',
-    line_items: [{ price: pricing.stripe_price_id, quantity: 1 }],
+    line_items: [{ price: priceId, quantity: 1 }],
     client_reference_id: context.tenantId,
     metadata: {
       tenant_id: context.tenantId,

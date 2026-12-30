@@ -291,6 +291,11 @@ export interface Plan {
   seats_included: number;
   stripe_price_id_monthly: string | null;
   stripe_price_id_annual: string | null;
+  /** Live-mode counterparts of the two columns above -- see migration
+   * 0107 and selectStripePriceId() in src/lib/billing/stripe.ts. Null
+   * until the go-live key swap fills them in. */
+  stripe_price_id_monthly_live: string | null;
+  stripe_price_id_annual_live: string | null;
   is_active: boolean;
   /** Which kind of tenant this plan is priced for — enforced at checkout,
    * a nursery cannot buy a family-priced plan and vice versa. */

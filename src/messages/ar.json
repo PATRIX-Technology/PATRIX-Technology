@@ -745,8 +745,8 @@
       },
       "stripe_live_prices": {
         "title": "التحقق من/إعادة إنشاء أسعار ومنتجات الإنتاج المطابقة للخطط الحالية وسعر القصة الواحدة",
-        "why": "معرّفات الأسعار التجريبية (مثل price_1Uqqno… للقصة الواحدة) غير موجودة في وضع الإنتاج — فهرسا Stripe التجريبي والإنتاجي منفصلان تماما.",
-        "what": "أعد إنشاء كائنات الأسعار لكل خطة في وضع الإنتاج، وحدّث stripe_price_id_monthly وstripe_price_id_annual في جدول plans، وstripe_price_id في جدول single_story_pricing، بمعرّفات الإنتاج الجديدة."
+        "why": "معرّفات الأسعار التجريبية (مثل price_1Uqqno… للقصة الواحدة) غير موجودة في وضع الإنتاج — فهرسا Stripe التجريبي والإنتاجي منفصلان تماما. أضافت الترحيلة 0107 أعمدة موازية stripe_price_id_monthly_live وstripe_price_id_annual_live وstripe_price_id_live بجانب كل عمود تجريبي حالي حتى لا تمسّ هذه الخطوة المعرّفات التجريبية إطلاقا — فـ staging.ownlystories.com يشارك نفس جدولي plans وsingle_story_pricing ويجب أن يستمر في العمل بوضع Stripe التجريبي بعد هذا التحويل.",
+        "what": "أعد إنشاء كائنات الأسعار لكل خطة في وضع الإنتاج، وعيّن الأعمدة الجديدة stripe_price_id_monthly_live وstripe_price_id_annual_live في جدول plans، وstripe_price_id_live في جدول single_story_pricing، بمعرّفات الإنتاج الجديدة. لا تستبدل stripe_price_id_monthly وstripe_price_id_annual وstripe_price_id — فهذه تبقى كما هي لأن staging يعتمد عليها."
       },
       "stripe_live_webhook": {
         "title": "تسجيل نقطة Webhook الإنتاجية والتأكد من أحداث checkout.session.completed وinvoice.paid",

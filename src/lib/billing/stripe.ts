@@ -69,3 +69,25 @@ export function getStripeWebhookSecret(): string {
 export function isStripeLiveMode(): boolean {
   return process.env.STRIPE_MODE === 'live';
 }
+
+/**
+ * Picks the test- or Live-mode Stripe price/product ID for the current
+ * deployment, per isStripeLiveMode() above. staging.ownlystories.com and
+ * ownlystories.com currently share one Supabase project (see
+ * docs/DECISIONS.md), so every price-bearing row (plans,
+ * single_story_pricing) carries both a test and a Live column rather than
+ * one column go-live would overwrite -- that would break staging's
+ * checkout the moment it happened, since a Stripe test secret key can
+ * never see a Live-mode price ID.
+ */
+export function selectStripePriceId(testId: string | null, liveId: string | null): string | null {
+  if (!isStripeLiveMode()) {
+    return testId;
+  }
+  if (!liveId) {
+    throw new Error(
+      'STRIPE_MODE is "live" but no Live-mode Stripe price ID is configured for this plan yet -- see docs/DECISIONS.md "Billing stays in Stripe test mode".',
+    );
+  }
+  return liveId;
+}

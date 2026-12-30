@@ -8,7 +8,7 @@ export const maxDuration = 300;
 
 /**
  * Scheduled entry point for the single automated reminder email on a
- * real, DB-persisted 24h offer countdown (offer_countdowns, migration
+ * real, DB-persisted offer countdown (offer_countdowns, migration
  * 0115) -- see src/lib/jobs/offer-countdown-reminders.ts. Hit hourly by
  * .github/workflows/offer-countdown-reminders-cron.yml with CRON_SECRET,
  * same pattern as /api/cron/retention-sweep.

@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
-import { annualSavingsPercent } from '@/lib/domain/billing';
+import { activeDiscountPercentForInterval, annualSavingsPercent } from '@/lib/domain/billing';
 import type { Plan, Subscription } from '@/types/database';
 
 type BillingInterval = 'monthly' | 'annual';
@@ -70,7 +70,11 @@ export function BillingSection({
 
   const currentPlanId = subscription?.plan_id;
   const intervalLabel: Record<BillingInterval, string> = { monthly: t('monthly'), annual: t('annual') };
-  const activeDiscountPercent = billingInterval === 'annual' ? annualDiscountPercent : monthlyDiscountPercent;
+  const activeDiscountPercent = activeDiscountPercentForInterval(
+    billingInterval,
+    annualDiscountPercent,
+    monthlyDiscountPercent,
+  );
 
   return (
     <div className="space-y-4">

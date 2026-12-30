@@ -14,10 +14,13 @@ export interface ClaimPlanInput {
   planKey: string;
   billingInterval: 'monthly' | 'annual';
   currency: 'USD' | 'AED';
-  /** Only meaningful (and only recorded) for an annual claim -- the live
-   * founding_member_program discount applied at the moment of claiming. */
+  /** The live discount percent that applied at the moment of claiming,
+   * for whichever billingInterval was chosen -- e.g. a founding member's
+   * monthly rate (partner-referred only) or annual rate (open to all
+   * founding members); see resolveDiscountPercent in
+   * src/lib/domain/billing.ts. */
   discountPercent?: number;
-  /** Set when a real, DB-persisted 24h offer countdown (offer_countdowns,
+  /** Set when a real, DB-persisted offer countdown (offer_countdowns,
    * migration 0115) was active for this tenant at claim time -- locks
    * that offer's discount in permanently via mark_offer_countdown_claimed,
    * regardless of how much later real Stripe checkout actually launches. */
@@ -38,7 +41,7 @@ export async function claimPlanAction(input: ClaimPlanInput): Promise<ClaimPlanR
     return { error: 'This offer is only available on family accounts.' };
   }
 
-  const discountPercent = input.billingInterval === 'annual' ? input.discountPercent ?? null : null;
+  const discountPercent = input.discountPercent ?? null;
   const { error } = await supabase.from('plan_claims').insert({
     tenant_id: context.tenantId,
     plan_key: input.planKey,

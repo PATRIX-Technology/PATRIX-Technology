@@ -18,7 +18,7 @@ interface OfferCountdownRow {
 }
 
 /**
- * First-write-wins: starts the signed-in tenant's real 24h countdown for
+ * First-write-wins: starts the signed-in tenant's real countdown for
  * this offer the first time it would be shown, or returns the existing
  * one unchanged if it's already running -- see start_offer_countdown()
  * (migration 0115). Never resettable from the client.

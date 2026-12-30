@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { claimPlanAction } from '@/lib/actions/plan-claim';
 import type { OfferType } from '@/lib/actions/offer-countdown';
+import { activeDiscountPercentForInterval } from '@/lib/domain/billing';
 import { whatsappLink } from '@/lib/config/contact';
 import { CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
@@ -59,16 +60,24 @@ function formatCurrency(cents: number, currency: Currency): string {
  */
 export function PlanClaimCard({
   plans,
-  discountPercent,
+  annualDiscountPercent,
+  monthlyDiscountPercent,
   alreadyClaimed,
   tenantName,
   offerType,
 }: {
   plans: PlanRow[];
-  discountPercent: number;
+  /** First-payment discount percent for annual billing, if any applies
+   * to this tenant right now -- never stacked, whichever is highest; see
+   * resolveDiscountPercent in src/lib/domain/billing.ts, computed
+   * server-side by this component's caller. 0 shows no discount. */
+  annualDiscountPercent: number;
+  /** Same, for monthly billing -- often a different rate than annual
+   * (e.g. a founding member's monthly rate is partner-referred only). */
+  monthlyDiscountPercent: number;
   alreadyClaimed: AlreadyClaimedPlan | null;
   tenantName?: string;
-  /** Which real, DB-persisted 24h offer countdown (if any) is currently
+  /** Which real, DB-persisted offer countdown (if any) is currently
    * active for this tenant -- see offer_countdowns (migration 0115).
    * Passed straight through to claimPlanAction so a claim inside the
    * window locks that offer's discount in permanently. */
@@ -91,21 +100,19 @@ export function PlanClaimCard({
   // plans.length > 0 is already guaranteed above; noUncheckedIndexedAccess
   // still types plans[0] as possibly undefined, so assert it here.
   const selectedPlan = plans.find((plan) => plan.key === selectedPlanKey) ?? plans[0]!;
-  const hasDiscount = billingInterval === 'annual' && discountPercent > 0;
+  const discountPercent = activeDiscountPercentForInterval(
+    billingInterval,
+    annualDiscountPercent,
+    monthlyDiscountPercent,
+  );
+  const hasDiscount = discountPercent > 0;
 
   function priceFor(plan: PlanRow): { display: string; perYearOrMonth: string } {
-    if (billingInterval === 'monthly') {
-      return {
-        display: formatCurrency(toDisplayCents(plan.price_monthly_cents, currency), currency),
-        perYearOrMonth: shared('priceSuffixMonthly'),
-      };
-    }
-    const discountedUsdCents = hasDiscount
-      ? Math.round((plan.price_annual_cents * (100 - discountPercent)) / 100)
-      : plan.price_annual_cents;
+    const baseUsdCents = billingInterval === 'monthly' ? plan.price_monthly_cents : plan.price_annual_cents;
+    const discountedUsdCents = hasDiscount ? Math.round((baseUsdCents * (100 - discountPercent)) / 100) : baseUsdCents;
     return {
       display: formatCurrency(toDisplayCents(discountedUsdCents, currency), currency),
-      perYearOrMonth: shared('priceSuffix'),
+      perYearOrMonth: billingInterval === 'monthly' ? shared('priceSuffixMonthly') : shared('priceSuffix'),
     };
   }
 
@@ -245,9 +252,12 @@ export function PlanClaimCard({
             ))}
           </div>
 
-          {billingInterval === 'annual' && discountPercent > 0 && (
+          {hasDiscount && (
             // Fixed saffron chip, outside both toggle pills -- same fix
             // applied to PricingPlans's own toggle (see its comment).
+            // Shown for whichever interval currently has a discount --
+            // e.g. a founding member's monthly rate only lights up here
+            // when they were partner-referred, same matrix as annual.
             <span className="rounded-full bg-saffron-400 px-2 py-0.5 text-[11px] font-semibold text-ink-900">
               {shared('annualSavingsBadge', { percent: discountPercent })}
             </span>

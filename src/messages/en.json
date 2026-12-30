@@ -325,7 +325,7 @@
       "body": "Pick your plan, billing period, and currency, then tap to claim it — self-serve checkout isn't live yet, so we'll reach out to complete onboarding.",
       "choosePlanLabel": "Choose a plan",
       "selectedBadge": "Selected",
-      "claimAnnualCta": "Claim {percent}% off annual — {price}",
+      "claimAnnualCta": "Claim {percent}% off — {price}",
       "choosePlanCta": "Choose this plan — {price}",
       "claimedTitle": "Congrats! 🎉 You're set — {plan} ({interval})",
       "claimedBody": "You've chosen your plan — we'll send you the full details by email as soon as we launch so you can officially activate your subscription.",

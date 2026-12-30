@@ -1,13 +1,13 @@
 name: Offer countdown reminders
 
 # Fires the single automated reminder email allowed per tenant/offer on
-# a real, DB-persisted 24h pricing-offer countdown (offer_countdowns --
+# a real, DB-persisted 48h pricing-offer countdown (offer_countdowns --
 # see supabase/migrations/0115_offer_countdowns.sql and
 # src/lib/jobs/offer-countdown-reminders.ts). Strictly deduplicated via
 # reminder_sent_at -- running this more often than the offer window
 # itself is harmless, never double-sends.
 #
-# Runs hourly -- the reminder window is the last two hours before a 24h
+# Runs hourly -- the reminder window is the last two hours before a 48h
 # countdown expires (wider than the hourly cadence on purpose, so one
 # delayed or missed run doesn't let a tenant's window close unchecked).
 #

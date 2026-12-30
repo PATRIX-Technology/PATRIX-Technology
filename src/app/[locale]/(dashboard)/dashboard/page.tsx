@@ -284,7 +284,7 @@ async function SamplesAndPlans({
     : null;
   const isFoundingMemberTenant = Boolean(tenantRow?.founding_member_discount);
 
-  // Which of the two real, DB-persisted 24h offer countdowns (if any)
+  // Which of the two real, DB-persisted offer countdowns (if any)
   // applies to this tenant right now -- see offer_countdowns (migration
   // 0115) and OfferCountdownBanner.tsx. A locked-in founding member
   // always sees their own founding_phase timer (their rate was earned
@@ -313,8 +313,7 @@ async function SamplesAndPlans({
     foundingProgram: foundingProgramRates,
     foundingOfferExpired,
   };
-  const planClaimDiscountPercent = resolveDiscountPercent({ ...resolverInput, billingInterval: 'annual' });
-  const billingAnnualDiscountPercent = planClaimDiscountPercent;
+  const billingAnnualDiscountPercent = resolveDiscountPercent({ ...resolverInput, billingInterval: 'annual' });
   const billingMonthlyDiscountPercent = resolveDiscountPercent({ ...resolverInput, billingInterval: 'monthly' });
   const showUrgencyNoticeOnly = showPlanClaimCard && offerType === null && !hasPartnerCode;
 
@@ -417,7 +416,8 @@ async function SamplesAndPlans({
               <div className="mt-4">
                 <PlanClaimCard
                   plans={familyPlanRows}
-                  discountPercent={planClaimDiscountPercent}
+                  annualDiscountPercent={billingAnnualDiscountPercent}
+                  monthlyDiscountPercent={billingMonthlyDiscountPercent}
                   alreadyClaimed={latestPlanClaim as AlreadyClaimedPlan | null}
                   tenantName={tenantName}
                   offerType={offerType}

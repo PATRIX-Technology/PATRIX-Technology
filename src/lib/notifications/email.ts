@@ -211,7 +211,7 @@ export async function sendPlanClaimLaunchEmail(to: string): Promise<void> {
 /**
  * At most one automated reminder per tenant/offer, fired by
  * src/lib/jobs/offer-countdown-reminders.ts when a real, DB-persisted
- * 24h offer countdown (offer_countdowns, migration 0115) is about to
+ * offer countdown (offer_countdowns, migration 0115) is about to
  * expire unclaimed. Deliberately generic across both offer types rather
  * than restating a specific rate, since the two have different rates
  * (founding_phase: 40% annual / 10% monthly; partner_post_founding: 10%)

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  activeDiscountPercentForInterval,
   annualSavingsPercent,
   extractCheckoutMetadata,
   mapStripeSubscriptionStatus,
@@ -222,7 +223,7 @@ describe('resolveDiscountPercent', () => {
     expect(resolveDiscountPercent({ ...base, billingInterval: 'annual', foundingProgram: closedProgram })).toBe(0);
   });
 
-  it('once the program is closed, a partner-referred tenant still gets the standing rate', () => {
+  it('once the program is closed, a partner-referred tenant still gets the standing rate on annual', () => {
     expect(
       resolveDiscountPercent({
         ...base,
@@ -233,7 +234,22 @@ describe('resolveDiscountPercent', () => {
     ).toBe(15);
   });
 
-  it('a founding member whose 24h offer countdown expired unclaimed loses the founding rate, falling back to 0 (non-partner, program closed)', () => {
+  it('once the program is closed, a partner-referred tenant also gets the standing rate on monthly', () => {
+    expect(
+      resolveDiscountPercent({
+        ...base,
+        billingInterval: 'monthly',
+        hasPartnerCode: true,
+        foundingProgram: { ...closedProgram, standardPercent: 15 },
+      }),
+    ).toBe(15);
+  });
+
+  it('once the program is closed, a non-partner tenant gets nothing on monthly either', () => {
+    expect(resolveDiscountPercent({ ...base, billingInterval: 'monthly', foundingProgram: closedProgram })).toBe(0);
+  });
+
+  it('a founding member whose offer countdown expired unclaimed loses the founding rate, falling back to 0 (non-partner, program closed)', () => {
     expect(
       resolveDiscountPercent({
         ...base,
@@ -277,5 +293,41 @@ describe('resolveDiscountPercent', () => {
         foundingProgram: { ...closedProgram, standardPercent: 0 },
       }),
     ).toBe(0);
+  });
+});
+
+describe('activeDiscountPercentForInterval', () => {
+  // This is the exact selection logic PlanClaimCard and BillingSection
+  // both use to pick which of a tenant's two already-resolved rates
+  // (annual vs. monthly, from resolveDiscountPercent above) applies for
+  // whichever interval is currently toggled in the UI -- covers the full
+  // founding/post-founding/partner matrix at the component layer.
+
+  it('picks the annual rate when annual is selected, ignoring the monthly rate', () => {
+    expect(activeDiscountPercentForInterval('annual', 40, 0)).toBe(40);
+  });
+
+  it('picks the monthly rate when monthly is selected, ignoring the annual rate', () => {
+    expect(activeDiscountPercentForInterval('monthly', 40, 10)).toBe(10);
+  });
+
+  it('founding phase, non-partner: 40% annual, 0% monthly', () => {
+    expect(activeDiscountPercentForInterval('annual', 40, 0)).toBe(40);
+    expect(activeDiscountPercentForInterval('monthly', 40, 0)).toBe(0);
+  });
+
+  it('founding phase, partner-referred: 40% annual, 10% monthly', () => {
+    expect(activeDiscountPercentForInterval('annual', 40, 10)).toBe(40);
+    expect(activeDiscountPercentForInterval('monthly', 40, 10)).toBe(10);
+  });
+
+  it('post-founding, partner-referred: 10% on both annual and monthly', () => {
+    expect(activeDiscountPercentForInterval('annual', 10, 10)).toBe(10);
+    expect(activeDiscountPercentForInterval('monthly', 10, 10)).toBe(10);
+  });
+
+  it('post-founding, non-partner: 0% on both annual and monthly', () => {
+    expect(activeDiscountPercentForInterval('annual', 0, 0)).toBe(0);
+    expect(activeDiscountPercentForInterval('monthly', 0, 0)).toBe(0);
   });
 });

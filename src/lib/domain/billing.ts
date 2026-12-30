@@ -200,3 +200,20 @@ export function resolveDiscountPercent(input: {
   }
   return candidates.length > 0 ? Math.max(...candidates) : 0;
 }
+
+/**
+ * Picks which of a tenant's two already-resolved discount rates (annual
+ * vs. monthly -- each computed separately via resolveDiscountPercent
+ * above, since the two can legitimately differ, e.g. a founding member's
+ * annual rate applies regardless of partner code while their monthly
+ * rate is partner-only) applies for whichever interval is currently
+ * selected in the billing UI. Shared by PlanClaimCard and BillingSection
+ * so both read the exact same matrix instead of each re-deriving it.
+ */
+export function activeDiscountPercentForInterval(
+  billingInterval: 'annual' | 'monthly',
+  annualDiscountPercent: number,
+  monthlyDiscountPercent: number,
+): number {
+  return billingInterval === 'annual' ? annualDiscountPercent : monthlyDiscountPercent;
+}

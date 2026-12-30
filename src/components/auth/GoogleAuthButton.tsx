@@ -16,12 +16,14 @@ export function GoogleAuthButton({
   locale,
   label,
   referralCode,
+  partnerCode,
   disabled,
 }: {
   flow: 'signin' | 'family';
   locale: string;
   label: string;
   referralCode?: string;
+  partnerCode?: string;
   disabled?: boolean;
 }) {
   const [error, setError] = useState<string | null>(null);
@@ -36,6 +38,7 @@ export function GoogleAuthButton({
     callbackUrl.searchParams.set('locale', locale);
     callbackUrl.searchParams.set('flow', flow);
     if (referralCode) callbackUrl.searchParams.set('ref', referralCode);
+    if (partnerCode) callbackUrl.searchParams.set('partner', partnerCode);
 
     const supabase = createSupabaseBrowserClient();
     const { error: oauthError } = await supabase.auth.signInWithOAuth({

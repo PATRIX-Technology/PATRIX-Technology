@@ -12,8 +12,17 @@ import { TextField } from '@/components/ui/Input';
 import { CountryPhoneField } from '@/components/auth/CountryPhoneField';
 import { LegalAgreementCheckbox } from '@/components/auth/LegalAgreementCheckbox';
 
-export function PhoneFamilySignUpForm({ locale, referralCode }: { locale: string; referralCode?: string }) {
+export function PhoneFamilySignUpForm({
+  locale,
+  referralCode,
+  partnerCode,
+}: {
+  locale: string;
+  referralCode?: string;
+  partnerCode?: string;
+}) {
   const t = useTranslations('auth.phone');
+  const tSignUp = useTranslations('auth.familySignUp');
   const router = useRouter();
   const [step, setStep] = useState<'details' | 'code'>('details');
   const [fullName, setFullName] = useState('');
@@ -81,6 +90,7 @@ export function PhoneFamilySignUpForm({ locale, referralCode }: { locale: string
         autoFocus
         required
       />
+      <TextField name="partnerCode" label={tSignUp('partnerCode')} defaultValue={partnerCode ?? ''} />
       {verifyState?.error && (
         <p role="alert" className="text-sm text-coral-600">
           {verifyState.error}

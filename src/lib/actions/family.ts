@@ -130,6 +130,7 @@ export async function verifyFamilySignUpOtpAction(locale: string, formData: Form
   const token = String(formData.get('token') ?? '').trim();
   const fullName = String(formData.get('fullName') ?? '').trim();
   const referralCode = String(formData.get('referralCode') ?? '').trim();
+  const partnerCode = String(formData.get('partnerCode') ?? '').trim();
 
   const phone = normalizePhoneNumber(phoneInput);
   if (!phone || !token) {
@@ -161,6 +162,7 @@ export async function verifyFamilySignUpOtpAction(locale: string, formData: Form
     }
     await notifyOwnerOfNewSignup('family', familyDisplayName, { fullName: capitalizedFullName, phone });
     await recordReferralIfPresent(supabase, referralCode, newTenantId);
+    await applyPartnerCodeIfPresent(supabase, partnerCode);
     const { data: userData } = await supabase.auth.getUser();
     if (userData.user) {
       await recordLegalAcceptance(supabase, {
@@ -193,6 +195,7 @@ export async function completeFamilySignupAction(locale: string, formData: FormD
 
   const fullName = String(formData.get('fullName') ?? '').trim();
   const referralCode = String(formData.get('referralCode') ?? '').trim();
+  const partnerCode = String(formData.get('partnerCode') ?? '').trim();
   if (!fullName) {
     return { error: 'Missing your name — go back and try again.' };
   }
@@ -215,6 +218,7 @@ export async function completeFamilySignupAction(locale: string, formData: FormD
   });
 
   await recordReferralIfPresent(supabase, referralCode, newTenantId);
+  await applyPartnerCodeIfPresent(supabase, partnerCode);
   await recordLegalAcceptance(supabase, {
     userId: userData.user.id,
     tenantId: newTenantId,

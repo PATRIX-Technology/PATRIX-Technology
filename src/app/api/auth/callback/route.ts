@@ -44,6 +44,8 @@ export async function GET(request: NextRequest) {
   const locale = isLocale(rawLocale) ? rawLocale : defaultLocale;
   const referralCode = url.searchParams.get('ref')?.trim() ?? '';
   const refQuery = referralCode ? `&ref=${encodeURIComponent(referralCode)}` : '';
+  const partnerCode = url.searchParams.get('partner')?.trim() ?? '';
+  const partnerQuery = partnerCode ? `&partner=${encodeURIComponent(partnerCode)}` : '';
 
   if (!code) {
     return NextResponse.redirect(new URL(`/${locale}/sign-in?authError=1`, request.url));
@@ -83,7 +85,10 @@ export async function GET(request: NextRequest) {
 
   if (flow === 'family') {
     return NextResponse.redirect(
-      new URL(`/${locale}/family/sign-up/complete?fullName=${encodeURIComponent(fullName)}${refQuery}`, request.url),
+      new URL(
+        `/${locale}/family/sign-up/complete?fullName=${encodeURIComponent(fullName)}${refQuery}${partnerQuery}`,
+        request.url,
+      ),
     );
   }
 

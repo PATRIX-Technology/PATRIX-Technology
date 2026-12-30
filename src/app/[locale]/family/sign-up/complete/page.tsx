@@ -14,7 +14,7 @@ import { Card } from '@/components/ui/Card';
  */
 export default function CompleteFamilyPage(props: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ fullName?: string; ref?: string }>;
+  searchParams: Promise<{ fullName?: string; ref?: string; partner?: string }>;
 }) {
   const searchParams = use(props.searchParams);
   const params = use(props.params);
@@ -30,6 +30,7 @@ export default function CompleteFamilyPage(props: {
           locale={params.locale}
           fullName={fullName}
           referralCode={searchParams.ref}
+          partnerCode={searchParams.partner}
         />
       </Card>
     </main>

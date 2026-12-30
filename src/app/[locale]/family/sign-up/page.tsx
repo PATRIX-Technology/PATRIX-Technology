@@ -44,7 +44,7 @@ export async function generateMetadata(props: {
 
 export default function FamilySignUpPage(props: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ ref?: string; authError?: string; googleNoAccount?: string }>;
+  searchParams: Promise<{ ref?: string; partner?: string; authError?: string; googleNoAccount?: string }>;
 }) {
   const searchParams = use(props.searchParams);
   const params = use(props.params);
@@ -53,7 +53,12 @@ export default function FamilySignUpPage(props: {
   const tPhone = useTranslations('auth.phone');
   const tGoogle = useTranslations('auth.google');
   const referralCode = typeof searchParams.ref === 'string' ? searchParams.ref : undefined;
-  const refQuery = referralCode ? `?ref=${referralCode}` : '';
+  // Deliberately a different param from `ref` above -- `ref` resolves
+  // against tenants.referral_code (family-refers-family, InviteLinkBox),
+  // `partner` against partners.referral_code via set_partner_code(). Two
+  // separate code spaces; see docs/DECISIONS.md "Partner referral links
+  // actually prefill the partner code field".
+  const partnerCode = typeof searchParams.partner === 'string' ? searchParams.partner : undefined;
   const locale = isLocale(params.locale) ? params.locale : 'en';
   const names = BREADCRUMB_NAMES[locale];
 
@@ -78,19 +83,22 @@ export default function FamilySignUpPage(props: {
           locale={params.locale}
           label={tGoogle('continueWith')}
           referralCode={referralCode}
+          partnerCode={partnerCode}
         />
         <AuthDivider label={tGoogle('orDivider')} />
         {flags.phoneAuth ? (
           <AuthMethodTabs
             emailLabel={tPhone('emailTab')}
             phoneLabel={tPhone('phoneTab')}
-            emailContent={<FamilySignUpForm locale={params.locale} referralCode={referralCode} />}
+            emailContent={
+              <FamilySignUpForm locale={params.locale} referralCode={referralCode} partnerCode={partnerCode} />
+            }
             phoneContent={
-              <PhoneFamilySignUpForm locale={params.locale} referralCode={referralCode} />
+              <PhoneFamilySignUpForm locale={params.locale} referralCode={referralCode} partnerCode={partnerCode} />
             }
           />
         ) : (
-          <FamilySignUpForm locale={params.locale} referralCode={referralCode} />
+          <FamilySignUpForm locale={params.locale} referralCode={referralCode} partnerCode={partnerCode} />
         )}
         <p className="mt-6 text-center text-sm text-ink-500">
           {tSignUp('haveAccount')}{' '}

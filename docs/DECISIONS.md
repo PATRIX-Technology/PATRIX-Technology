@@ -9801,3 +9801,49 @@ mechanism, not inventing a new one. Hardcoded to the `en` sign-up path
 -- `notifyPartnerOfApproval` isn't locale-aware (the owner's approval
 action doesn't know or care which locale the applicant prefers), same
 simplification the rest of this email already makes.
+
+## Partner referral links actually prefill the partner code field
+
+The link added above was wired wrong: `?ref=` resolves against
+`tenants.referral_code` via `record_referral()` (family-refers-family,
+the same param `InviteLinkBox.tsx` already uses for that unrelated
+feature) -- not `partners.referral_code`. A partner's own code (e.g.
+BOOPBOOP) is never a row in `tenants.referral_code`, so
+`record_referral()` would silently no-op: the link would open the
+sign-up page but neither visibly fill nor actually credit anything.
+Caught before anyone used it in anger.
+
+Fixed by giving partner codes their own query param, `?partner=`, kept
+separate from `?ref=` since the two are genuinely different code
+spaces (confirmed `?ref=` is already load-bearing elsewhere, so it
+couldn't be repurposed):
+
+- `/family/sign-up/page.tsx` parses `?partner=` and passes it down as
+  `partnerCode` to `FamilySignUpForm`, `PhoneFamilySignUpForm`, and
+  `GoogleAuthButton`, alongside the existing `referralCode`/`?ref=`.
+- `FamilySignUpForm`'s existing visible "Partner / Referral Code"
+  `TextField` (previously typed-in only, never pre-filled from a URL)
+  now takes a `defaultValue` from it -- this is the actual "field
+  auto-fills" behavior requested.
+- `PhoneFamilySignUpForm` had no partner-code field at all before this
+  (only the hidden `referralCode`) -- added the same visible,
+  pre-filled field to its OTP-verify step, and `partnerCode` is now
+  read in `verifyFamilySignUpOtpAction` and applied via
+  `applyPartnerCodeIfPresent`, matching what the email/password path
+  already did.
+- `GoogleAuthButton` now also sets `&partner=` on the OAuth callback
+  URL; `api/auth/callback/route.ts` carries it through to
+  `/family/sign-up/complete`; `CompleteFamilyForm` gained the same
+  visible pre-filled field (it had none before, nor did
+  `completeFamilySignupAction` ever call `applyPartnerCodeIfPresent` --
+  the Google sign-up path had no partner-code support in any form
+  before this).
+- `notifyPartnerOfApproval`'s link now reads
+  `.../family/sign-up?partner=<code>`.
+
+Net effect: all three family sign-up paths (email/password, phone OTP,
+Google) now accept a partner code via URL with a visible, editable,
+pre-filled field, not just the one path that already supported typing
+it in manually. Verified: `npx tsc --noEmit` and `npm run lint` clean;
+full local migration-replay test suite -- 355/355 passed (no
+migration touched); `npm run build` succeeds.

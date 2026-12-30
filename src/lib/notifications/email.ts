@@ -378,11 +378,15 @@ export async function notifyOwnerOfNewPartnerApplication(params: {
  * database; this is just the heads-up.
  */
 export async function notifyPartnerOfApproval(to: string, referralCode: string): Promise<void> {
-  // Same ?ref= query param GoogleAuthButton/family sign-up already read
-  // (src/app/[locale]/family/sign-up/page.tsx, api/auth/callback/route.ts)
-  // -- a direct link a partner can paste anywhere, on top of the code
-  // itself for checkout-time entry.
-  const referralLink = `${BASE_URL}/en/family/sign-up?ref=${encodeURIComponent(referralCode)}`;
+  // ?partner= -- NOT ?ref=, which is a different code space entirely
+  // (tenants.referral_code, family-refers-family via InviteLinkBox/
+  // record_referral()). This is partners.referral_code, resolved via
+  // set_partner_code() -- /family/sign-up, its Google and phone paths,
+  // and /family/sign-up/complete all read ?partner= and prefill the
+  // visible "Partner / Referral Code" field with it. See
+  // docs/DECISIONS.md "Partner referral links actually prefill the
+  // partner code field".
+  const referralLink = `${BASE_URL}/en/family/sign-up?partner=${encodeURIComponent(referralCode)}`;
   await sendEmail(
     to,
     'Your Ownly Partner Program application was approved',
@@ -390,7 +394,7 @@ export async function notifyPartnerOfApproval(to: string, referralCode: string):
       `Your referral code: ${referralCode}\n\n` +
       `Your referral link: ${referralLink}\n\n` +
       `Share your code at checkout, or share the link directly -- it signs someone straight into sign-up with ` +
-      `your code already applied. Family/Family Plus subscribers who use it get 10% off their first billing ` +
+      `your code already filled in. Family/Family Plus subscribers who use it get 10% off their first billing ` +
       `period; you earn 12% commission on every new subscription or Single Story purchase you refer, and 6% on ` +
       `every renewal.\n\n` +
       `Sign in at ${BASE_URL}/partner to see your dashboard, track referred customers, and manage your payout details.`,

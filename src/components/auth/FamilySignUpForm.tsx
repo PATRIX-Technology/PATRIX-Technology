@@ -12,7 +12,15 @@ import { SubmitButton } from '@/components/ui/SubmitButton';
 import { TextField } from '@/components/ui/Input';
 import { LegalAgreementCheckbox } from '@/components/auth/LegalAgreementCheckbox';
 
-export function FamilySignUpForm({ locale, referralCode }: { locale: string; referralCode?: string }) {
+export function FamilySignUpForm({
+  locale,
+  referralCode,
+  partnerCode,
+}: {
+  locale: string;
+  referralCode?: string;
+  partnerCode?: string;
+}) {
   const t = useTranslations('auth.familySignUp');
   const tAuth = useTranslations('auth');
   const router = useRouter();
@@ -41,7 +49,7 @@ export function FamilySignUpForm({ locale, referralCode }: { locale: string; ref
         pattern={PASSWORD_PATTERN}
         title={tAuth('passwordHint', { min: PASSWORD_MIN_LENGTH })}
       />
-      <TextField name="partnerCode" label={t('partnerCode')} />
+      <TextField name="partnerCode" label={t('partnerCode')} defaultValue={partnerCode ?? ''} />
       <LegalAgreementCheckbox locale={locale} />
       {state?.error && (
         <p role="alert" className="text-sm text-coral-600">

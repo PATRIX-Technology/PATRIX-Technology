@@ -9976,3 +9976,30 @@ Verified: `npx tsc --noEmit` and `npm run lint` clean; full local
 migration-replay test suite -- 355/355 passed (no migration touched,
 no existing test covers either checkout route's Stripe-calling body,
 confirmed via grep); `npm run build` succeeds.
+
+## Uniqueness check at approval time too, not just at apply time
+
+0103 added a friendly "already taken" check when an applicant types a
+desired username/code on /partner/apply -- but that only covers the
+applicant's own first choice. The owner's Approve modal lets them type
+or edit a different referral code at approval time, and nothing
+re-checked that one -- it relied purely on partners' DB-level `unique`
+constraint (0063), so a collision there would have surfaced as a raw
+Postgres unique-violation, not a clear message. There's also a real
+(if narrow) race: another application could be approved with a
+username/code in between this one's submission and its own approval,
+even though both were free at submission time.
+
+`approvePartnerApplicationAction` now calls the same
+`partner_referral_code_available`/`partner_username_available` RPCs
+(0103) right before calling `approve_partner_application` -- the
+referral code check against whatever the owner actually typed in the
+modal (not `desired_referral_code`, which is only ever a pre-fill),
+the username check against the application's `desired_username`
+(not owner-editable at approval, so no separate input to check). Either
+collision returns a clear error instead of reaching the RPC's raw
+unique-violation. No schema change -- reuses 0103's existing RPCs.
+
+Verified: `npx tsc --noEmit` and `npm run lint` clean; full local
+migration-replay test suite (no migration touched) -- 355/355 passed;
+`npm run build` succeeds.

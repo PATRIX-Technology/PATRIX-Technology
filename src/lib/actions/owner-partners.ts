@@ -57,7 +57,42 @@ export async function approvePartnerApplicationAction(
   if (!trimmed) return { error: 'Enter a referral code to issue.' };
 
   const supabase = await createSupabaseServerClient();
-  const { data: app } = await supabase.from('partner_applications').select('email').eq('id', applicationId).maybeSingle();
+
+  // partners.referral_code/username are both DB-unique (0063), so a
+  // collision can never actually be created -- but without this check
+  // the owner would only find out via a raw Postgres unique-violation
+  // from approve_partner_application's insert. The code here is
+  // whatever the owner just typed/edited in the Approve modal (not
+  // necessarily desired_referral_code, which is only a pre-fill), so
+  // it needs its own check even though submitPartnerApplicationAction
+  // (0103) already checked the applicant's original desired values --
+  // either could have been taken by someone else in the meantime, or
+  // the owner could have changed the code to something already in use.
+  const { data: codeAvailable, error: codeCheckError } = await supabase.rpc('partner_referral_code_available', {
+    code_in: trimmed,
+  });
+  if (codeCheckError) return { error: errorMessage(codeCheckError) };
+  if (!codeAvailable) {
+    return { error: 'That referral code is already in use by another partner -- choose a different one.' };
+  }
+
+  const { data: app } = await supabase
+    .from('partner_applications')
+    .select('email, desired_username')
+    .eq('id', applicationId)
+    .maybeSingle();
+
+  if (app?.desired_username) {
+    const { data: usernameAvailable, error: usernameCheckError } = await supabase.rpc('partner_username_available', {
+      username_in: app.desired_username,
+    });
+    if (usernameCheckError) return { error: errorMessage(usernameCheckError) };
+    if (!usernameAvailable) {
+      return {
+        error: `The username "${app.desired_username}" is already taken by another partner -- this application can't be approved as-is.`,
+      };
+    }
+  }
 
   const { data, error } = await supabase.rpc('approve_partner_application', {
     application_id_in: applicationId,

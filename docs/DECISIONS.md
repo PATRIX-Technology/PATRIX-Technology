@@ -9847,3 +9847,45 @@ pre-filled field, not just the one path that already supported typing
 it in manually. Verified: `npx tsc --noEmit` and `npm run lint` clean;
 full local migration-replay test suite -- 355/355 passed (no
 migration touched); `npm run build` succeeds.
+
+## Partner apply form checks username/referral-code availability up front
+
+Per founder request: make sure referral codes stay unique, and tell an
+applicant immediately if their desired code (or username) is already
+taken, rather than them finding out later. `partners.username` and
+`partners.referral_code` were already both `unique` at the DB level
+(0063) -- nothing to add there, collisions were already impossible to
+actually create. The real gap: `partner_applications.desired_username`/
+`desired_referral_code` (0090) were never checked against that
+constraint at apply time, so a collision only ever surfaced as a raw
+Postgres unique-violation when the owner clicked Approve -- and for
+username specifically, the Approve UI has no field to fix a collision
+with at all (only the referral code input is editable there), so that
+one would have hard-failed approval entirely with no recovery but
+digging into the DB by hand.
+
+Added two small, narrowly-scoped RPCs (migration 0103, applied live):
+`partner_username_available(username_in)` and
+`partner_referral_code_available(code_in)`, each returning a bare
+boolean (existence check only, no partner details leaked). Both are
+`security definer` (an anonymous applicant can't otherwise see across
+the whole `partners` table) and explicitly granted to `anon` as well as
+`authenticated` -- `/partner/apply` has no sign-in requirement, so this
+joins the same small "genuinely public by design" RPC list 0100's own
+comment names (`get_founding_member_status`, `get_staff_invite_info`,
+etc.); `get_advisors` flagging them as anon-executable afterward is
+expected, same as those others, not a new issue.
+
+`submitPartnerApplicationAction` now calls both after its existing
+format validation and before inserting the application: always for the
+username (required), only when a desired code was actually given for
+the code (it's optional). Either collision returns a clear error
+("already taken by another partner -- please choose a different one")
+instead of letting a bad value reach the application table at all.
+
+Verified: `npx tsc --noEmit` and `npm run lint` clean; full local
+migration-replay test suite (now including 0103) -- 355/355 passed;
+`npm run build` succeeds; migration applied to project
+`euvatttmismzvfhpleqn`, `get_advisors` security check showed only the
+expected/intentional anon-executable findings for the two new
+functions.

@@ -76,6 +76,30 @@ export async function submitPartnerApplicationAction(
   }
 
   const supabase = await createSupabaseServerClient();
+
+  // partners.username and partners.referral_code are both unique (0063)
+  // -- tell the applicant now, not weeks later as an opaque error when
+  // the owner clicks Approve (and for username specifically, there's no
+  // field at approval time to fix a collision with at all). See
+  // 0103_partner_apply_availability_checks.sql.
+  const { data: usernameAvailable, error: usernameCheckError } = await supabase.rpc(
+    'partner_username_available',
+    { username_in: desiredUsername },
+  );
+  if (usernameCheckError) return { error: errorMessage(usernameCheckError) };
+  if (!usernameAvailable) {
+    return { error: 'That username is already taken by another partner -- please choose a different one.' };
+  }
+  if (desiredReferralCode) {
+    const { data: codeAvailable, error: codeCheckError } = await supabase.rpc('partner_referral_code_available', {
+      code_in: desiredReferralCode,
+    });
+    if (codeCheckError) return { error: errorMessage(codeCheckError) };
+    if (!codeAvailable) {
+      return { error: 'That referral code is already in use by another partner -- please choose a different one.' };
+    }
+  }
+
   const { error } = await supabase.from('partner_applications').insert({
     email,
     full_name: fullName,

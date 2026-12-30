@@ -316,7 +316,9 @@
       "currentPlan": "Current plan",
       "subscribe": "Subscribe",
       "couponLabel": "Coupon code (optional)",
-      "currencyLabel": "Currency"
+      "currencyLabel": "Currency",
+      "discountBanner": "You've got {percent}% off your first payment on this billing interval — already applied below.",
+      "firstPaymentDiscount": "{percent}% off your first payment"
     },
     "planClaim": {
       "title": "Choose your plan",
@@ -836,6 +838,11 @@
         "why": "Everything above is infrastructure — this is the step that actually turns it into a real launch.",
         "what": "Once every item above is done, announce to the nursery pilot list and post across the organic social channels (TikTok, Instagram)."
       },
+      "qa_email_founding_members_on_launch": {
+        "title": "Email every locked-in Founding Member that we've officially launched",
+        "why": "A family tenant who already claimed one of the first 20 spots locked in 40% off annual (or 10% off monthly) billing, whether or not they also came through a partner referral link — but nothing tells them real payment is live now, so a claimed discount they forgot about just expires unused.",
+        "what": "Query every tenant with founding_member_discount = true (join tenants to profiles/auth.users for an email address), and send each one a launch-reminder email stating their exact locked-in rate (40% annual / 10% monthly) and a direct link to /dashboard/billing. Send once, right when billing truly goes live for real customers — not before."
+      },
       "post_incorp_license_number_placement": {
         "title": "Add the final legal entity name, license number, and licensing emirate to Terms & footer",
         "why": "The Partner Terms' Governing Law section and the site footer currently say registration is in progress and deliberately avoid inventing a license number — once SHAMS (or wherever registration lands) actually issues one, leaving the placeholder in place would make the published Terms factually wrong.",
@@ -1341,6 +1348,10 @@
         {
           "question": "How much does Ownly cost?",
           "answer": "Pricing is shown once you create your free account and sign in — create an account to see current plans and pricing for your family."
+        },
+        {
+          "question": "Is there a launch discount right now?",
+          "answer": "Yes. The first 20 families to try their free story get a locked-in launch discount: 40% off if you subscribe annually, or 10% off if you subscribe monthly — whether or not you came through a partner's referral link. Once those 20 spots are used, every family still gets a standing 10% off any subscription plan automatically (single-story purchases aren't discounted). Your exact rate always shows on the Billing page before you subscribe, so there's never a surprise at checkout."
         }
       ]
     },
@@ -1471,6 +1482,10 @@
           "answer": "12% on every new subscription, plan upgrade, or Single Story purchase you refer, and 6% on every renewal — calculated on the amount actually paid, after any discount. Payouts run monthly: commission earned in a calendar month is reconciled and paid on the 1st of the following month, once your balance clears a $100 USD minimum. Your dashboard shows both your \"Payable now\" balance and what's \"Accruing this month\" so far — there isn't a separate closed last-month report, just these two live running totals."
         },
         {
+          "question": "Does the first-20-families launch discount replace my 10% referral code?",
+          "answer": "Only while it's still open. The first 20 families to try Ownly for free (one shared pool across the whole platform, not per partner) get a bigger launch discount instead of your code — 40% off annual, 10% off monthly — and you still earn your full 12%/6% commission on their order either way, calculated on what they actually paid. Once those 20 spots are used, every family automatically gets a standing 10% off (never on Single Story), so your own 10% code stops being the differentiator — but your commission keeps accruing on every order you refer, discount or not."
+        },
+        {
           "question": "Are any fees deducted from my payout?",
           "answer": "Your payout is your gross commission minus any transfer fee that applies (international SWIFT/intermediary bank fees) — Ownly never absorbs that fee on your behalf. Every confirmed payout, in your dashboard and in your CSV export, shows the gross commission, the fee deducted, and the net amount actually transferred, side by side."
         },
@@ -1504,7 +1519,7 @@
       },
       {
         "heading": "Your referral discount code",
-        "body": "Once your application is manually approved by the Ownly team, you may receive a unique referral code giving your audience 10% off. This code applies to subscription plans only — it does not apply to single-story (one-time) purchases. Right now, the first 20 families to sign up across all Ownly partners combined (one shared pool, not 20 per partner) get a 40% launch discount instead of your 10% code. Once that pool of 20 is used up, every new signup automatically and permanently switches to your 10% partner discount. The two never stack — a family always gets either the 40% launch discount or your 10% referral discount, never both."
+        "body": "Once your application is manually approved by the Ownly team, you may receive a unique referral code giving your audience 10% off. This code applies to subscription plans only — it does not apply to single-story (one-time) purchases. Right now, the first 20 families to try Ownly for free (one shared pool across the whole platform, not per partner, whether or not they came through a partner link) get a launch discount instead of your 10% code — 40% off if they subscribe annually, 10% off if they subscribe monthly. Once that pool of 20 is used up, every family — including ones with no partner code at all — automatically gets a standing 10% off any subscription plan (never single-story purchases), permanently, until Ownly changes that rate. The discounts never stack — a family always gets whichever single rate applies to them, never more than one at a time."
       },
       {
         "heading": "Payout cycle and minimum threshold",

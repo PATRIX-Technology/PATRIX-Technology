@@ -8,7 +8,7 @@ import {
   computeFoundingPartnerCouponParams,
   computeFoundingPartnerTrialEnd,
 } from '@/lib/domain/coupons';
-import { planIsAvailableForTenant } from '@/lib/domain/billing';
+import { planIsAvailableForTenant, resolveDiscountPercent, type FoundingProgramRates } from '@/lib/domain/billing';
 import { PARTNER_CODE_DISCOUNT_PERCENT } from '@/lib/domain/partner-code';
 import { flags } from '@/lib/flags';
 
@@ -159,33 +159,46 @@ export async function POST(request: Request) {
     // part of this simpler one-off override).
     const stripeCoupon = await stripe.coupons.create({ percent_off: specialDiscountPercent, duration: 'once' });
     stripeCouponId = stripeCoupon.id;
-  } else if (
-    context.tenantType === 'family' &&
-    ((billingInterval === 'annual' && tenantRow?.founding_member_discount) || partnerId)
-  ) {
-    // Family-audience discount, taking whichever of the two applicable
-    // rates is higher -- never stacking -- same precedence the dashboard
-    // pricing card already shows (see planClaimDiscountPercent). Both are
-    // a single-invoice (`duration: 'once'`) discount: the Founding Member
-    // offer is already first-period-only by its own terms, and the new
-    // partner-referral 10% is first-period-only per the locked pricing
-    // rule ("renewals bill at full price") -- so a flat `once` discount is
-    // correct for either source, or their max, regardless of interval.
-    const candidatePercents: number[] = [];
-    if (billingInterval === 'annual' && tenantRow?.founding_member_discount) {
-      // percent_off is read live from founding_member_program so it never
-      // drifts from what /owner/subscriptions shows or what the claim RPC
-      // advertised at claim time.
-      const { data: program } = await supabase
-        .from('founding_member_program')
-        .select('discount_percent')
-        .maybeSingle();
-      candidatePercents.push(program?.discount_percent ?? 40);
-    }
-    if (partnerId) {
-      candidatePercents.push(PARTNER_CODE_DISCOUNT_PERCENT);
-    }
-    const chosenPercent = Math.max(...candidatePercents);
+  } else if (context.tenantType === 'family') {
+    // Family-audience discount, taking whichever of the applicable rates
+    // is higher -- never stacking -- same precedence the billing page's
+    // own preview shows (see resolveDiscountPercent, the single shared
+    // source of truth for this). All of annual/monthly founding-member
+    // rates, the partner-referral rate, and the post-cap standing rate
+    // are single-invoice (`duration: 'once'`) discounts: first period
+    // only, per the locked pricing rule ("renewals bill at full price").
+    //
+    // founding_member_program is read live (not cached) so this never
+    // drifts from what /owner/subscriptions shows or what the claim RPC
+    // advertised at claim time -- via the same get_founding_member_status()
+    // RPC the public counter uses, so "is_open" here is computed exactly
+    // the same way everywhere (claimed-via-story-created count vs. cap).
+    const { data: programRow } = await supabase
+      .rpc('get_founding_member_status')
+      .single<{
+        discount_percent: number;
+        monthly_discount_percent: number;
+        standard_discount_percent: number;
+        is_open: boolean;
+      }>();
+    const foundingProgram: FoundingProgramRates | null = programRow
+      ? {
+          annualPercent: programRow.discount_percent,
+          monthlyPercent: programRow.monthly_discount_percent,
+          standardPercent: programRow.standard_discount_percent,
+          isOpen: programRow.is_open,
+        }
+      : null;
+
+    const chosenPercent = resolveDiscountPercent({
+      tenantType: context.tenantType,
+      billingInterval,
+      specialDiscountPercent: null, // already handled by the branch above
+      hasPartnerCode: Boolean(partnerId),
+      partnerCodeDiscountPercent: PARTNER_CODE_DISCOUNT_PERCENT,
+      foundingMemberDiscount: Boolean(tenantRow?.founding_member_discount),
+      foundingProgram,
+    });
     if (chosenPercent > 0) {
       const stripeCoupon = await stripe.coupons.create({ percent_off: chosenPercent, duration: 'once' });
       stripeCouponId = stripeCoupon.id;

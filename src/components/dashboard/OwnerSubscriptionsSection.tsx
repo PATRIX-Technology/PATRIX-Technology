@@ -47,7 +47,11 @@ export async function OwnerSubscriptionsSection({ audience }: { audience: Tenant
     // drifts from what checkout actually applies if the rate ever changes.
     supabase.from('coupons').select('percent_off').eq('code', 'FOUNDING10').maybeSingle(),
     audience === 'family'
-      ? supabase.from('founding_member_program').select('cap, discount_percent').eq('id', true).maybeSingle()
+      ? supabase
+          .from('founding_member_program')
+          .select('cap, discount_percent, monthly_discount_percent, standard_discount_percent')
+          .eq('id', true)
+          .maybeSingle()
       : Promise.resolve({ data: null }),
     audience === 'family'
       ? supabase.from('founding_member_claims').select('tenant_id', { count: 'exact', head: true })
@@ -84,6 +88,8 @@ export async function OwnerSubscriptionsSection({ audience }: { audience: Tenant
           created={foundingMemberCreated ?? 0}
           reserved={foundingMemberReserved ?? 0}
           discountPercent={foundingMemberProgram?.discount_percent ?? 40}
+          monthlyDiscountPercent={foundingMemberProgram?.monthly_discount_percent ?? 10}
+          standardDiscountPercent={foundingMemberProgram?.standard_discount_percent ?? 10}
         />
       )}
 

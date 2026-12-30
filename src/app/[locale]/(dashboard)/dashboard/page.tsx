@@ -13,6 +13,7 @@ import { FoundingMemberClaimCard } from '@/components/dashboard/FoundingMemberCl
 import { PlanClaimCard, type AlreadyClaimedPlan } from '@/components/dashboard/PlanClaimCard';
 import { getFoundingMemberStatusAction } from '@/lib/actions/founding-member';
 import { PARTNER_CODE_DISCOUNT_PERCENT } from '@/lib/domain/partner-code';
+import { resolveDiscountPercent, type FoundingProgramRates } from '@/lib/domain/billing';
 import { flags } from '@/lib/flags';
 import type { TenantType } from '@/types/database';
 
@@ -192,7 +193,11 @@ async function SamplesAndPlans({
           .maybeSingle()
       : Promise.resolve({ data: null }),
     audience === 'family'
-      ? supabase.from('tenants').select('special_discount_percent').eq('id', tenantId).maybeSingle()
+      ? supabase
+          .from('tenants')
+          .select('special_discount_percent, founding_member_discount')
+          .eq('id', tenantId)
+          .maybeSingle()
       : Promise.resolve({ data: null }),
   ]);
   const foundingMemberStatus = audience === 'family' ? await getFoundingMemberStatusAction() : null;
@@ -245,27 +250,36 @@ async function SamplesAndPlans({
     (foundingMemberStoryCreated ||
       (!foundingMemberOk.isOpen && !foundingMemberAlreadyClaimed) ||
       hasPartnerCode);
-  // Only a tenant who actually created their free Founding Member story
-  // earned that discount -- get_founding_member_status()'s discount_percent
-  // is the program's *configured* rate, returned unconditionally regardless
-  // of is_open, so it must not be used as-is here. A late registrant who
-  // falls into showPlanClaimCard via the "cap is full, never claimed"
-  // branch gets plain, undiscounted pricing, same as the Stripe checkout
-  // route's own gate on tenants.founding_member_discount (see
-  // src/app/api/billing/checkout/route.ts) -- UNLESS the founder has set an
-  // ad hoc special_discount_percent for this specific tenant from
-  // /owner/subscriptions (adminSetSpecialDiscountAction), which takes
-  // precedence here exactly as it does at real Stripe checkout time, or
-  // the tenant has a partner code on file, which gets the flat partner
-  // rate (PARTNER_CODE_DISCOUNT_PERCENT -- a stand-in until the real
-  // Partner Portal lets each partner's own rate be set). The two never
-  // stack: whichever discount is higher for this tenant is what shows.
-  const planClaimDiscountPercent =
-    tenantRow?.special_discount_percent ??
-    Math.max(
-      hasPartnerCode ? PARTNER_CODE_DISCOUNT_PERCENT : 0,
-      foundingMemberStoryCreated ? (foundingMemberOk?.discountPercent ?? 0) : 0,
-    );
+  // Same resolver the real Stripe checkout route uses (resolveDiscountPercent,
+  // in src/lib/domain/billing.ts), so this preview can never drift from
+  // what checkout would actually charge: an ad hoc special_discount_percent
+  // from /owner/subscriptions takes precedence over everything else; then
+  // whichever of the partner-code rate, the claimed Founding Member rate
+  // (tenants.founding_member_discount, same flag checkout reads -- not
+  // gated on the free story actually being created, since checkout isn't
+  // either), or the post-cap standing rate is highest for this tenant and
+  // interval. The three never stack. A late registrant who falls into
+  // showPlanClaimCard via the "cap is full, never claimed" branch now gets
+  // the standing rate rather than 0%, once the founder has configured one.
+  const foundingProgramRates: FoundingProgramRates | null = foundingMemberOk
+    ? {
+        annualPercent: foundingMemberOk.discountPercent,
+        monthlyPercent: foundingMemberOk.monthlyDiscountPercent,
+        standardPercent: foundingMemberOk.standardDiscountPercent,
+        isOpen: foundingMemberOk.isOpen,
+      }
+    : null;
+  const resolverInput = {
+    tenantType: audience,
+    specialDiscountPercent: tenantRow?.special_discount_percent ?? null,
+    hasPartnerCode,
+    partnerCodeDiscountPercent: PARTNER_CODE_DISCOUNT_PERCENT,
+    foundingMemberDiscount: Boolean(tenantRow?.founding_member_discount),
+    foundingProgram: foundingProgramRates,
+  };
+  const planClaimDiscountPercent = resolveDiscountPercent({ ...resolverInput, billingInterval: 'annual' });
+  const billingAnnualDiscountPercent = planClaimDiscountPercent;
+  const billingMonthlyDiscountPercent = resolveDiscountPercent({ ...resolverInput, billingInterval: 'monthly' });
 
   let familyPlanRows: Array<{
     key: string;
@@ -345,7 +359,12 @@ async function SamplesAndPlans({
           <Card>
             <CardTitle>Choose a plan</CardTitle>
             <div className="mt-4">
-              <BillingSection plans={plans ?? []} subscription={subscription ?? null} />
+              <BillingSection
+                plans={plans ?? []}
+                subscription={subscription ?? null}
+                annualDiscountPercent={billingAnnualDiscountPercent}
+                monthlyDiscountPercent={billingMonthlyDiscountPercent}
+              />
             </div>
           </Card>
         ) : (

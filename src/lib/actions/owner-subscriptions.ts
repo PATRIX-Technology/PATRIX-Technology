@@ -208,19 +208,34 @@ export async function adminSetSpecialDiscountAction(
   return { message: 'updated', percent };
 }
 
-export type UpdateFoundingMemberProgramResult = { error: string } | { message: 'updated'; cap: number; discountPercent: number };
+export type UpdateFoundingMemberProgramResult =
+  | { error: string }
+  | {
+      message: 'updated';
+      cap: number;
+      discountPercent: number;
+      monthlyDiscountPercent: number;
+      standardDiscountPercent: number;
+    };
 
 /**
  * Lets the founder adjust the B2C Founding Member program's spot cap and
- * annual discount percent from /owner/subscriptions -- the single
- * founding_member_program config row (migration 0049) that
+ * its three rates from /owner/subscriptions -- the single
+ * founding_member_program config row (migrations 0049/0105) that
  * get_founding_member_status() and the checkout route both read live, so
- * this is the one place that actually controls the public counter and the
- * discount applied at checkout.
+ * this is the one place that actually controls the public counter and
+ * every discount applied at checkout:
+ *   - discountPercent: a claimed spot's annual-billing rate
+ *   - monthlyDiscountPercent: a claimed spot's monthly-billing rate
+ *   - standardDiscountPercent: the standing rate everyone gets once the
+ *     program closes (cap reached), whether or not they ever claimed --
+ *     0 disables it
  */
 export async function adminUpdateFoundingMemberProgramAction(
   cap: number,
   discountPercent: number,
+  monthlyDiscountPercent: number,
+  standardDiscountPercent: number,
 ): Promise<UpdateFoundingMemberProgramResult> {
   const supabase = await createSupabaseServerClient();
   const { data: userData } = await supabase.auth.getUser();
@@ -235,14 +250,26 @@ export async function adminUpdateFoundingMemberProgramAction(
 
   if (!Number.isInteger(cap) || cap < 0) return { error: 'Cap must be a whole number of 0 or more.' };
   if (!Number.isInteger(discountPercent) || discountPercent < 1 || discountPercent > 99) {
-    return { error: 'Discount must be a whole number between 1 and 99.' };
+    return { error: 'Annual discount must be a whole number between 1 and 99.' };
+  }
+  if (!Number.isInteger(monthlyDiscountPercent) || monthlyDiscountPercent < 1 || monthlyDiscountPercent > 99) {
+    return { error: 'Monthly discount must be a whole number between 1 and 99.' };
+  }
+  if (!Number.isInteger(standardDiscountPercent) || standardDiscountPercent < 0 || standardDiscountPercent > 99) {
+    return { error: 'Standard (post-cap) discount must be a whole number between 0 and 99.' };
   }
 
   const { error } = await supabase
     .from('founding_member_program')
-    .update({ cap, discount_percent: discountPercent, updated_at: new Date().toISOString() })
+    .update({
+      cap,
+      discount_percent: discountPercent,
+      monthly_discount_percent: monthlyDiscountPercent,
+      standard_discount_percent: standardDiscountPercent,
+      updated_at: new Date().toISOString(),
+    })
     .eq('id', true);
   if (error) return { error: error.message };
 
-  return { message: 'updated', cap, discountPercent };
+  return { message: 'updated', cap, discountPercent, monthlyDiscountPercent, standardDiscountPercent };
 }

@@ -12,9 +12,19 @@ type BillingInterval = 'monthly' | 'annual';
 export function BillingSection({
   plans,
   subscription,
+  annualDiscountPercent = 0,
+  monthlyDiscountPercent = 0,
 }: {
   plans: Plan[];
   subscription: Subscription | null;
+  /** First-payment discount percent for annual billing, if any applies
+   * to this tenant right now (Founding Member rate, partner-referral
+   * rate, or the post-cap standing rate -- never stacked, whichever is
+   * highest -- see resolveDiscountPercent in src/lib/domain/billing.ts,
+   * computed server-side by this component's caller). 0 shows nothing. */
+  annualDiscountPercent?: number;
+  /** Same, for monthly billing -- often a different rate than annual. */
+  monthlyDiscountPercent?: number;
 }) {
   const t = useTranslations('dashboard.billing');
   const [loadingPlanKey, setLoadingPlanKey] = useState<string | null>(null);
@@ -60,6 +70,7 @@ export function BillingSection({
 
   const currentPlanId = subscription?.plan_id;
   const intervalLabel: Record<BillingInterval, string> = { monthly: t('monthly'), annual: t('annual') };
+  const activeDiscountPercent = billingInterval === 'annual' ? annualDiscountPercent : monthlyDiscountPercent;
 
   return (
     <div className="space-y-4">
@@ -76,6 +87,12 @@ export function BillingSection({
               {t('manageBilling')}
             </a>
           )}
+        </div>
+      )}
+
+      {activeDiscountPercent > 0 && (
+        <div className="rounded-xl border border-lagoon-200 bg-lagoon-50 px-4 py-2.5 text-sm font-medium text-lagoon-700">
+          {t('discountBanner', { percent: activeDiscountPercent })}
         </div>
       )}
 
@@ -126,6 +143,8 @@ export function BillingSection({
       <div className="grid gap-4 sm:grid-cols-3">
         {visiblePlans.map((plan) => {
           const priceCents = billingInterval === 'annual' ? plan.price_annual_cents : plan.price_monthly_cents;
+          const discountedPriceCents =
+            activeDiscountPercent > 0 ? Math.round((priceCents * (100 - activeDiscountPercent)) / 100) : priceCents;
           const savings = annualSavingsPercent(plan);
           return (
             <div
@@ -135,12 +154,31 @@ export function BillingSection({
               }`}
             >
               <p className="font-display text-lg text-ink-900">{plan.name}</p>
-              <p className="mt-1 text-2xl font-semibold text-ink-800">
-                {(priceCents / 100).toFixed(0)} {plan.currency}
-                <span className="text-sm font-normal text-ink-500">
-                  {billingInterval === 'annual' ? '/yr' : '/mo'}
-                </span>
-              </p>
+              {activeDiscountPercent > 0 ? (
+                <p className="mt-1">
+                  <span className="text-sm font-normal text-ink-400 line-through">
+                    {(priceCents / 100).toFixed(0)} {plan.currency}
+                  </span>{' '}
+                  <span className="text-2xl font-semibold text-ink-800">
+                    {(discountedPriceCents / 100).toFixed(0)} {plan.currency}
+                  </span>
+                  <span className="text-sm font-normal text-ink-500">
+                    {billingInterval === 'annual' ? '/yr' : '/mo'}
+                  </span>
+                </p>
+              ) : (
+                <p className="mt-1 text-2xl font-semibold text-ink-800">
+                  {(priceCents / 100).toFixed(0)} {plan.currency}
+                  <span className="text-sm font-normal text-ink-500">
+                    {billingInterval === 'annual' ? '/yr' : '/mo'}
+                  </span>
+                </p>
+              )}
+              {activeDiscountPercent > 0 && (
+                <p className="mt-0.5 text-xs font-medium text-lagoon-600">
+                  {t('firstPaymentDiscount', { percent: activeDiscountPercent })}
+                </p>
+              )}
               {billingInterval === 'annual' && savings > 0 && (
                 <p className="mt-0.5 text-xs font-medium text-lagoon-600">{t('savePercent', { percent: savings })}</p>
               )}

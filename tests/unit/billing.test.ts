@@ -4,7 +4,9 @@ import {
   extractCheckoutMetadata,
   mapStripeSubscriptionStatus,
   planIsAvailableForTenant,
+  resolveDiscountPercent,
   subscriptionFromStripe,
+  type FoundingProgramRates,
   type StripeSubscriptionLike,
 } from '@/lib/domain/billing';
 
@@ -131,5 +133,99 @@ describe('annualSavingsPercent', () => {
 
   it('returns a negative number if annual is somehow priced higher than 12 months (bad data, not hidden)', () => {
     expect(annualSavingsPercent({ price_monthly_cents: 1000, price_annual_cents: 13000 })).toBeLessThan(0);
+  });
+});
+
+describe('resolveDiscountPercent', () => {
+  const openProgram: FoundingProgramRates = {
+    annualPercent: 40,
+    monthlyPercent: 10,
+    standardPercent: 10,
+    isOpen: true,
+  };
+  const closedProgram: FoundingProgramRates = { ...openProgram, isOpen: false };
+  const base = {
+    tenantType: 'family' as const,
+    specialDiscountPercent: null,
+    hasPartnerCode: false,
+    partnerCodeDiscountPercent: 10,
+    foundingMemberDiscount: false,
+    foundingProgram: null,
+  };
+
+  it('returns 0 with nothing applicable', () => {
+    expect(resolveDiscountPercent({ ...base, billingInterval: 'annual' })).toBe(0);
+  });
+
+  it('an ad hoc special_discount_percent always wins, even for nursery', () => {
+    expect(
+      resolveDiscountPercent({ ...base, tenantType: 'nursery', billingInterval: 'annual', specialDiscountPercent: 25 }),
+    ).toBe(25);
+  });
+
+  it('nursery gets nothing from the family-only program/partner rates', () => {
+    expect(
+      resolveDiscountPercent({
+        ...base,
+        tenantType: 'nursery',
+        billingInterval: 'annual',
+        hasPartnerCode: true,
+        foundingMemberDiscount: true,
+        foundingProgram: closedProgram,
+      }),
+    ).toBe(0);
+  });
+
+  it('a claimed Founding Member spot gets 40% annual / 10% monthly while the program is open', () => {
+    expect(
+      resolveDiscountPercent({
+        ...base,
+        billingInterval: 'annual',
+        foundingMemberDiscount: true,
+        foundingProgram: openProgram,
+      }),
+    ).toBe(40);
+    expect(
+      resolveDiscountPercent({
+        ...base,
+        billingInterval: 'monthly',
+        foundingMemberDiscount: true,
+        foundingProgram: openProgram,
+      }),
+    ).toBe(10);
+  });
+
+  it('a partner code alone gets the flat partner rate', () => {
+    expect(resolveDiscountPercent({ ...base, billingInterval: 'annual', hasPartnerCode: true })).toBe(10);
+  });
+
+  it('a late signup with no claim and no partner code gets 0 while the program is still open', () => {
+    expect(resolveDiscountPercent({ ...base, billingInterval: 'annual', foundingProgram: openProgram })).toBe(0);
+  });
+
+  it('once the program is closed, every family tenant gets the standing rate even with no claim or code', () => {
+    expect(resolveDiscountPercent({ ...base, billingInterval: 'annual', foundingProgram: closedProgram })).toBe(10);
+  });
+
+  it('never stacks -- a claimed spot plus a partner code takes whichever is higher, not the sum', () => {
+    expect(
+      resolveDiscountPercent({
+        ...base,
+        billingInterval: 'monthly',
+        hasPartnerCode: true,
+        foundingMemberDiscount: true,
+        foundingProgram: openProgram,
+      }),
+    ).toBe(10);
+  });
+
+  it('a standing rate of 0 disables the post-cap discount entirely', () => {
+    expect(
+      resolveDiscountPercent({
+        ...base,
+        billingInterval: 'annual',
+        foundingProgram: { ...closedProgram, standardPercent: 0 },
+      }),
+    ).toBe(0);
   });
 });

@@ -10003,3 +10003,91 @@ unique-violation. No schema change -- reuses 0103's existing RPCs.
 Verified: `npx tsc --noEmit` and `npm run lint` clean; full local
 migration-replay test suite (no migration touched) -- 355/355 passed;
 `npm run build` succeeds.
+
+## Founding Member discount only ever covered annual billing; nothing applied after the cap closed
+
+The founder asked for two pricing gaps to be closed: (1) a founding
+member who picks monthly billing got 0% off (discount_percent only
+ever fed an annual-only branch in the checkout route and
+PlanClaimCard); (2) once the 20-spot cap is reached, a family tenant
+who never claimed a spot -- and has no partner code -- got 0% off,
+forever, with no way back to any discount short of the founder
+manually setting an ad hoc special_discount_percent per tenant. The
+founder also wants this reflected on the real Billing page before
+checkout, not just at Stripe's own hosted checkout screen.
+
+Three things were checked and found already correct before writing any
+code: the public spots-used counter and the cap check both already
+count "free story actually created" (founding_member_story_created,
+0058), not raw claims; partner commission is already computed on the
+Stripe-charged post-discount amount (record_partner_order, 0063); and
+the $100 payout minimum plus transfer-fee transparency in both the
+partner and owner portals were already live (0085). None of those
+needed a change.
+
+0105 adds two new owner-adjustable columns to founding_member_program:
+monthly_discount_percent (default 10, for a claimed spot billing
+monthly) and standard_discount_percent (default 10, applied to every
+family checkout once the program is closed, 0 disables it, never
+applies to Single Story). get_founding_member_status() now returns
+both alongside the existing discount_percent -- rebuilding it required
+`drop function` first since Postgres won't let `create or replace`
+change a function's OUT-parameter shape; the counting rule (claims
+where story_created_at is not null, not raw claim rows) was carried
+over unchanged from 0058 into the rebuilt function to avoid silently
+reverting that fix.
+
+A new resolveDiscountPercent() in src/lib/domain/billing.ts is now the
+single shared resolver for both the real Stripe checkout route
+(src/app/api/billing/checkout/route.ts, which now reads
+get_founding_member_status() live instead of hardcoding an annual-only
+branch) and the Billing page preview (billing/page.tsx and the
+dashboard overview's own BillingSection render, both now fetch the
+same tenant/program state and pass computed annual/monthly discount
+percents into BillingSection as props) -- so the preview banner can
+never drift from what checkout would actually charge. Precedence,
+never stacking: an ad hoc special_discount_percent wins outright; for
+family tenants only (confirmed in scope with the founder -- nursery
+has its own separate discount mechanism, untouched), whichever of the
+partner-code rate, the claimed founding rate for that billing
+interval, or the post-cap standing rate is highest applies.
+BillingSection shows a discount banner and a struck-through original
+price per plan when any rate applies, via two new i18n keys
+(dashboard.billing.discountBanner/firstPaymentDiscount, en+ar).
+
+The dashboard overview page's own pre-existing planClaimDiscountPercent
+(feeding the now-effectively-dead-in-production PlanClaimCard fallback,
+since FEATURE_BILLING is on) was also switched to the shared resolver
+for consistency, and in doing so fixed a latent discrepancy: it had
+required founding_member_story_created to grant the founding rate,
+while the real checkout route only ever checked
+tenants.founding_member_discount (set at claim time, before any story
+is created) -- the preview could under-represent what checkout would
+actually charge for a tenant who'd claimed but not yet created their
+free story. The resolver now matches checkout's own definition.
+
+Added a family-FAQ item and a partner-FAQ item (en+ar) explaining the
+tiered launch discount and the post-cap standing rate; updated the
+Partner Terms' "Your referral discount code" section, which already
+promised (pre-existing published copy) that post-cap every signup
+"automatically and permanently switches to your 10% partner discount"
+-- confirming standard_discount_percent's 10% default matches a
+commitment already made to partners, not an arbitrary number -- to
+also mention the monthly founding tier and that the standing rate now
+applies with or without a partner code. Fixed a stale comment in
+partner-code.ts that claimed commission-on-post-discount-amount "has
+no code yet"; it already does (0063).
+
+Per a follow-up ask, 0106 seeds one new Go-Live Checklist item
+(qa_email_founding_members_on_launch, final_qa section, same seed
+pattern as 0075/0081/0086) -- a reminder to email every family tenant
+with founding_member_discount = true once real launch happens, stating
+their exact locked-in rate and linking to /dashboard/billing, so a
+forgotten claimed discount doesn't just expire unused. This is a
+checklist item for later, not an email sent now.
+
+Verified: `npx tsc --noEmit` and `npm run lint` clean; full local
+migration-replay test suite (0105 and 0106 both replayed from scratch)
+-- 355/355 passed, plus 9 new resolveDiscountPercent unit tests;
+`npm run build` succeeds; both migrations applied to the live Supabase
+project with `mcp__Supabase__get_advisors` showing no new findings.

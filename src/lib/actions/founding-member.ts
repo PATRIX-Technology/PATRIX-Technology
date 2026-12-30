@@ -28,6 +28,8 @@ export interface FoundingMemberStatus {
   claimed: number;
   remaining: number;
   discountPercent: number;
+  monthlyDiscountPercent: number;
+  standardDiscountPercent: number;
   isOpen: boolean;
 }
 
@@ -41,6 +43,8 @@ interface FoundingMemberStatusRow {
   claimed: number;
   remaining: number;
   discount_percent: number;
+  monthly_discount_percent: number;
+  standard_discount_percent: number;
   is_open: boolean;
 }
 
@@ -57,6 +61,8 @@ export async function getFoundingMemberStatusAction(): Promise<FoundingMemberSta
     claimed: data.claimed,
     remaining: data.remaining,
     discountPercent: data.discount_percent,
+    monthlyDiscountPercent: data.monthly_discount_percent,
+    standardDiscountPercent: data.standard_discount_percent,
     isOpen: data.is_open,
   };
 }

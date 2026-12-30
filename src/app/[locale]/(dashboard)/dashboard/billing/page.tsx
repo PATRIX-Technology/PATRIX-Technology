@@ -4,6 +4,9 @@ import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { getCurrentTenantContext } from '@/lib/domain/session';
 import { Card, CardTitle } from '@/components/ui/Card';
 import { BillingSection } from '@/components/dashboard/BillingSection';
+import { getFoundingMemberStatusAction } from '@/lib/actions/founding-member';
+import { PARTNER_CODE_DISCOUNT_PERCENT } from '@/lib/domain/partner-code';
+import { resolveDiscountPercent, type FoundingProgramRates } from '@/lib/domain/billing';
 import { flags } from '@/lib/flags';
 
 /** Moved out of Settings into its own dashboard tab per founder
@@ -25,7 +28,7 @@ export default async function BillingPage(props: { params: Promise<{ locale: str
 
   const t = await getTranslations('dashboard.billing');
 
-  const [{ data: plans }, { data: subscription }] = await Promise.all([
+  const [{ data: plans }, { data: subscription }, { data: tenantRow }] = await Promise.all([
     supabase
       .from('plans')
       .select('*')
@@ -33,7 +36,39 @@ export default async function BillingPage(props: { params: Promise<{ locale: str
       .eq('audience', context.tenantType)
       .order('price_monthly_cents'),
     supabase.from('subscriptions').select('*').eq('tenant_id', context.tenantId).maybeSingle(),
+    context.tenantType === 'family'
+      ? supabase
+          .from('tenants')
+          .select('special_discount_percent, founding_member_discount')
+          .eq('id', context.tenantId)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
   ]);
+
+  // Same resolver the real Stripe checkout route uses (resolveDiscountPercent,
+  // in src/lib/domain/billing.ts) -- see its own comment for precedence --
+  // so this preview banner can never drift from what checkout would
+  // actually charge.
+  const foundingMemberStatus = context.tenantType === 'family' ? await getFoundingMemberStatusAction() : null;
+  const foundingMemberOk = foundingMemberStatus && !('error' in foundingMemberStatus) ? foundingMemberStatus : null;
+  const foundingProgramRates: FoundingProgramRates | null = foundingMemberOk
+    ? {
+        annualPercent: foundingMemberOk.discountPercent,
+        monthlyPercent: foundingMemberOk.monthlyDiscountPercent,
+        standardPercent: foundingMemberOk.standardDiscountPercent,
+        isOpen: foundingMemberOk.isOpen,
+      }
+    : null;
+  const resolverInput = {
+    tenantType: context.tenantType,
+    specialDiscountPercent: tenantRow?.special_discount_percent ?? null,
+    hasPartnerCode: Boolean(context.partnerCode),
+    partnerCodeDiscountPercent: PARTNER_CODE_DISCOUNT_PERCENT,
+    foundingMemberDiscount: Boolean(tenantRow?.founding_member_discount),
+    foundingProgram: foundingProgramRates,
+  };
+  const annualDiscountPercent = resolveDiscountPercent({ ...resolverInput, billingInterval: 'annual' });
+  const monthlyDiscountPercent = resolveDiscountPercent({ ...resolverInput, billingInterval: 'monthly' });
 
   return (
     <div className="space-y-6">
@@ -42,7 +77,12 @@ export default async function BillingPage(props: { params: Promise<{ locale: str
         <CardTitle>{t('cardTitle')}</CardTitle>
         {flags.billing ? (
           <div className="mt-4">
-            <BillingSection plans={plans ?? []} subscription={subscription ?? null} />
+            <BillingSection
+              plans={plans ?? []}
+              subscription={subscription ?? null}
+              annualDiscountPercent={annualDiscountPercent}
+              monthlyDiscountPercent={monthlyDiscountPercent}
+            />
           </div>
         ) : (
           <p className="mt-2 text-sm text-ink-500">{t('notAvailable')}</p>

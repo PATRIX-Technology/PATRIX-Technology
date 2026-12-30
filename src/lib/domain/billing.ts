@@ -124,3 +124,58 @@ export function annualSavingsPercent(plan: Pick<Plan, 'price_monthly_cents' | 'p
   if (costIfPaidMonthly <= 0) return 0;
   return Math.round((1 - plan.price_annual_cents / costIfPaidMonthly) * 100);
 }
+
+export interface FoundingProgramRates {
+  /** Rate for a tenant that claimed a spot, billing annually. */
+  annualPercent: number;
+  /** Rate for a tenant that claimed a spot, billing monthly. */
+  monthlyPercent: number;
+  /** Standing rate applied to every family checkout once the program
+   * has closed (see get_founding_member_status().is_open), whether or
+   * not that tenant ever claimed a spot. 0 disables it. */
+  standardPercent: number;
+  /** Whether the program still has spots left (claimed-via-story-
+   * created count < cap) -- see get_founding_member_status(). */
+  isOpen: boolean;
+}
+
+/**
+ * Single source of truth for "what discount percent applies to this
+ * checkout", shared between the real Stripe checkout route (the actual
+ * charge) and the billing page's pre-checkout preview (what the
+ * customer sees before clicking Subscribe) -- so the two can never
+ * silently drift apart. Never stacks: picks the single highest
+ * applicable rate. Single Story purchases never call this at all (see
+ * src/app/api/billing/checkout/single-story/route.ts) -- that's how
+ * "except Single Story" is enforced, not a flag checked in here.
+ */
+export function resolveDiscountPercent(input: {
+  tenantType: TenantType;
+  billingInterval: 'annual' | 'monthly';
+  /** Founder-set ad hoc override for this one tenant, independent of
+   * everything else below -- takes precedence over all of it when set. */
+  specialDiscountPercent: number | null;
+  hasPartnerCode: boolean;
+  partnerCodeDiscountPercent: number;
+  /** Whether THIS tenant actually claimed a Founding Member spot
+   * (tenants.founding_member_discount). */
+  foundingMemberDiscount: boolean;
+  foundingProgram: FoundingProgramRates | null;
+}): number {
+  if (input.specialDiscountPercent != null) return input.specialDiscountPercent;
+  if (input.tenantType !== 'family') return 0;
+
+  const candidates: number[] = [];
+  if (input.hasPartnerCode) {
+    candidates.push(input.partnerCodeDiscountPercent);
+  }
+  if (input.foundingMemberDiscount && input.foundingProgram) {
+    candidates.push(
+      input.billingInterval === 'annual' ? input.foundingProgram.annualPercent : input.foundingProgram.monthlyPercent,
+    );
+  }
+  if (input.foundingProgram && !input.foundingProgram.isOpen) {
+    candidates.push(input.foundingProgram.standardPercent);
+  }
+  return candidates.length > 0 ? Math.max(...candidates) : 0;
+}

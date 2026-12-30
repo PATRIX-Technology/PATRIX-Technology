@@ -39,7 +39,15 @@ export async function POST(request: Request) {
   const planKey = String(body.planKey ?? '');
   const billingInterval = body.billingInterval === 'annual' ? 'annual' : 'monthly';
   let couponCode = typeof body.couponCode === 'string' ? body.couponCode.trim() : undefined;
-  const referralCode = typeof body.referralCode === 'string' ? body.referralCode.trim() : undefined;
+  // The real Billing UI (BillingSection) never sent a referralCode in the
+  // request body -- this fell back to context.partnerCode (set at sign-up
+  // via applyPartnerCodeIfPresent/set_partner_code) being read instead,
+  // the actual source of truth for which partner a tenant owner is
+  // attributed to, trusted since it comes from the authenticated
+  // session rather than client input. See docs/DECISIONS.md "Partner
+  // commission was never attributed on real checkouts".
+  const referralCode =
+    context.partnerCode ?? (typeof body.referralCode === 'string' ? body.referralCode.trim() : undefined);
 
   const { data: tenantRow } = await supabase
     .from('tenants')

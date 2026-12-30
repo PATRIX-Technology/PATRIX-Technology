@@ -36,7 +36,11 @@ export async function POST(request: Request) {
   }
 
   const body = await request.json().catch(() => ({}));
-  const referralCode = typeof body.referralCode === 'string' ? body.referralCode.trim() : undefined;
+  // See the same fix's comment in ../route.ts -- context.partnerCode
+  // (the session's own saved code) is the real source of truth, not a
+  // client-supplied referralCode nothing actually sends.
+  const referralCode =
+    context.partnerCode ?? (typeof body.referralCode === 'string' ? body.referralCode.trim() : undefined);
   const locale = body.locale === 'ar' ? 'ar' : 'en';
 
   const { data: pricing } = await supabase

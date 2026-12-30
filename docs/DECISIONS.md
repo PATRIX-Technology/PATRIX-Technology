@@ -9942,3 +9942,37 @@ migration-replay test suite (now including 0104) -- 355/355 passed;
 `euvatttmismzvfhpleqn`, `get_advisors` security check showed only the
 expected (same as every other admin_* RPC) authenticated-executable
 finding for the new function, nothing anon-executable.
+
+## Partner commission was never attributed on real checkouts
+
+Found while double-checking "does the referral link flow actually work
+end to end, including on the backend" after the ?partner= link fix:
+sign-up correctly saves a partner code to profiles.partner_code (via
+applyPartnerCodeIfPresent/set_partner_code), but /api/billing/checkout
+and its single-story sibling only ever resolved partner attribution
+from `body.referralCode` in the POST request -- and no real caller
+sends that. `BillingSection.subscribe()` (the actual Subscribe button
+every customer uses) POSTs only `{ planKey, billingInterval,
+couponCode }`; there's no client sending `referralCode`. So `partnerId`
+was always undefined on a real checkout, `metadata.partner_id` was
+never set on the Stripe session/subscription, and the webhook (which
+only ever reads `session.metadata.partner_id` / `subscription.
+metadata.partner_id`, never re-derives it) never recorded a
+partner_order or any commission -- regardless of whether the customer's
+sign-up correctly carried a partner code. This predates the referral-
+link work entirely; the link fix just prompted checking the whole
+chain rather than stopping at "the field fills in."
+
+Fixed both routes to resolve the code from `context.partnerCode` (the
+signed-in tenant owner's own saved profiles.partner_code, via
+getCurrentTenantContext) instead of trusting absent client input --
+more correct (actually reachable) and more secure (the session's own
+record, not client-suppliable). `body.referralCode` is kept as a
+fallback for forward-compatibility but is not currently sent by
+anything. No schema change -- `context.partnerCode` already existed in
+TenantContext; this was purely a checkout-route wiring bug.
+
+Verified: `npx tsc --noEmit` and `npm run lint` clean; full local
+migration-replay test suite -- 355/355 passed (no migration touched,
+no existing test covers either checkout route's Stripe-calling body,
+confirmed via grep); `npm run build` succeeds.

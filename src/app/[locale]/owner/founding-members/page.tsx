@@ -4,6 +4,7 @@ import { getMfaStatus } from '@/lib/domain/mfa';
 import { Card, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { OwnerTabs } from '@/components/dashboard/OwnerTabs';
+import { FoundingMemberLaunchEmailControl } from '@/components/dashboard/FoundingMemberLaunchEmailControl';
 
 function formatDateTime(value: string) {
   return new Date(value).toLocaleString('en-GB', {
@@ -44,7 +45,7 @@ export default async function OwnerFoundingMembersPage(props: {
     redirect(`/${params.locale}/owner/mfa-challenge`);
   }
 
-  const [{ data: claims }, { count: newSuggestionCount }] = await Promise.all([
+  const [{ data: claims }, { count: newSuggestionCount }, { data: launchEmailRows }] = await Promise.all([
     supabase
       .from('founding_member_claims')
       .select(
@@ -55,7 +56,17 @@ export default async function OwnerFoundingMembersPage(props: {
       .from('story_template_suggestions')
       .select('id', { count: 'exact', head: true })
       .eq('status', 'new'),
+    supabase.rpc('get_founding_member_launch_email_recipients'),
   ]);
+
+  const launchEmailRecipients = (launchEmailRows ?? []) as Array<{
+    already_subscribed: boolean;
+    already_sent: boolean;
+  }>;
+  const launchEmailPendingCount = launchEmailRecipients.filter(
+    (row) => !row.already_subscribed && !row.already_sent,
+  ).length;
+  const launchEmailAlreadySentCount = launchEmailRecipients.filter((row) => row.already_sent).length;
 
   const rows = (claims ?? []) as unknown as Array<{
     tenant_id: string;
@@ -166,6 +177,10 @@ export default async function OwnerFoundingMembersPage(props: {
           the same claim rows by funnel stage. Google sign-in skips the WhatsApp-verification
           step; everyone else verifies with a confirmed email + WhatsApp number.
         </p>
+        <FoundingMemberLaunchEmailControl
+          pendingCount={launchEmailPendingCount}
+          alreadySentCount={launchEmailAlreadySentCount}
+        />
       </Card>
 
       <Card>

@@ -18,7 +18,7 @@ import { MAX_CSV_IMPORT_ROWS } from '@/lib/domain/children';
 import { enforceRateLimit, RateLimitExceededError } from '@/lib/rate-limit';
 import { runWorkerOnce } from '@/lib/jobs/worker';
 import { errorMessage } from '@/lib/errors';
-import { notifyOwnerOfFoundingMemberStoryCreated } from '@/lib/notifications/email';
+import { notifyOwnerOfFoundingMemberStoryCreated, notifyOwnerOfFoundingMemberCapReached } from '@/lib/notifications/email';
 import type { ActionResult } from './auth';
 
 /** Each regeneration costs a real Gemini image call — generous enough for
@@ -162,11 +162,17 @@ export async function createStoryAction(
     .eq('tenant_id', context.tenantId)
     .maybeSingle();
   if (foundingMemberClaim) {
-    const { data: grantedFreeTrial } = await supabase.rpc('claim_free_trial_story', {
-      target_story_id: story.id,
-    });
-    if (grantedFreeTrial) {
+    const { data: freeTrialResult } = await supabase
+      .rpc('claim_free_trial_story', { target_story_id: story.id })
+      .single<{ claimed: boolean; cap_just_reached: boolean }>();
+    if (freeTrialResult?.claimed) {
       await notifyOwnerOfFoundingMemberStoryCreated(context.tenantName);
+    }
+    if (freeTrialResult?.cap_just_reached) {
+      const { data: status } = await supabase
+        .rpc('get_founding_member_status')
+        .single<{ cap: number }>();
+      await notifyOwnerOfFoundingMemberCapReached(status?.cap ?? 20);
     }
   }
 

@@ -400,8 +400,9 @@ export function OwnerPartnersSection({
               <div className="mt-3 flex flex-wrap items-end gap-3">
                 <TextField
                   label="Referral code to issue"
-                  placeholder={app.desired_referral_code ?? app.desired_username.toUpperCase()}
-                  value={referralCodeDrafts[app.id] ?? app.desired_referral_code ?? ''}
+                  value={
+                    referralCodeDrafts[app.id] ?? app.desired_referral_code ?? app.desired_username.toUpperCase()
+                  }
                   onChange={(e) => setReferralCodeDrafts((prev) => ({ ...prev, [app.id]: e.target.value }))}
                   disabled={isPending}
                 />

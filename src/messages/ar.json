@@ -738,6 +738,11 @@
         "why": "الرخصة التجارية ومستندات التأسيس وشهادة ضريبة الشركات ومستندات البنك واتفاقيات الشركاء موزعة حاليا بين من يحتفظ بها — مصدر واحد منظم للحقيقة يتجنب الفوضى عند العناية الواجبة أو تجديد الحساب البنكي أو التدقيق.",
         "what": "إنشاء مجلد واحد على Drive (مثل \"Ownly — مستندات الشركة\") يضم الرخصة التجارية ومستندات التأسيس/عقد التأسيس وشهادة التسجيل في ضريبة الشركات ومستندات حساب Wio البنكي واتفاقيات الشركاء الموقّعة، كل منها مسمّى ومؤرَّخ."
       },
+      "staging_billing_disabled": {
+        "title": "بيئة Staging لا تحتوي على أي إعدادات Stripe عن قصد",
+        "why": "تُستخدم staging.ownlystories.com فقط لاختبار الوظائف غير المتعلقة بالدفع (إنشاء القصص، الواجهة، Supabase، Resend) — يبقى Stripe مقتصرا على بيئة الإنتاج فقط، ويتم ضبطه بعد تسجيل الشركة وإصدار مفاتيح الإنتاج (انظر \"تبديل متغيرات بيئة الإنتاج في Vercel من مفاتيح Stripe التجريبية إلى مفاتيح الإنتاج\" أدناه).",
+        "what": "لا حاجة لأي إجراء — هذه الخطوة منجزة بالفعل. تم ضبط FEATURE_BILLING على \"off\" لفرع staging في Vercel، وتُركت STRIPE_SECRET_KEY وSTRIPE_WEBHOOK_SECRET وNEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY وSTRIPE_MODE فارغة عمدًا هناك. إذا احتجت لاختبار Stripe على staging مرة أخرى مستقبلا، فعّل FEATURE_BILLING=on مع مفاتيح تجريبية مخصصة لفرع staging عن قصد — لا تفترض أنها موجودة بالفعل."
+      },
       "stripe_live_keys": {
         "title": "تبديل متغيرات بيئة الإنتاج في Vercel من مفاتيح Stripe التجريبية إلى مفاتيح الإنتاج",
         "why": "لا توجد حاليا أي مفاتيح Stripe في بيئة الإنتاج (بشكل مقصود — راجع docs/NEEDS_FROM_ME.md) — لا يمكن تشغيل الدفع الحقيقي قبل ضبط هذه المفاتيح. يجب تغيير STRIPE_MODE أيضا، وليس المفاتيح فقط: يرفض الفحص الأمني في getStripeClient() تهيئة مفتاح حقيقي ما لم يكن STRIPE_MODE مضبوطًا بالضبط على \"live\"، وتتحقق isStripeLiveMode() (التي تتحكم في عزل وضع الإنتاج ومزامنة رسوم Stripe) من نفس الشرط تمامًا — ترك STRIPE_MODE عند قيمته الافتراضية \"test\" سيؤدي إما لتعطيل الدفع تمامًا أو لإبقاء كل قراءات الأرباح والمدفوعات تصفّي صفوف الوضع التجريبي إلى الأبد دون أن يُلاحظ ذلك.",
@@ -745,8 +750,8 @@
       },
       "stripe_live_prices": {
         "title": "التحقق من/إعادة إنشاء أسعار ومنتجات الإنتاج المطابقة للخطط الحالية وسعر القصة الواحدة",
-        "why": "معرّفات الأسعار التجريبية (مثل price_1Uqqno… للقصة الواحدة) غير موجودة في وضع الإنتاج — فهرسا Stripe التجريبي والإنتاجي منفصلان تماما. أضافت الترحيلة 0107 أعمدة موازية stripe_price_id_monthly_live وstripe_price_id_annual_live وstripe_price_id_live بجانب كل عمود تجريبي حالي حتى لا تمسّ هذه الخطوة المعرّفات التجريبية إطلاقا — فـ staging.ownlystories.com يشارك نفس جدولي plans وsingle_story_pricing ويجب أن يستمر في العمل بوضع Stripe التجريبي بعد هذا التحويل.",
-        "what": "أعد إنشاء كائنات الأسعار لكل خطة في وضع الإنتاج، وعيّن الأعمدة الجديدة stripe_price_id_monthly_live وstripe_price_id_annual_live في جدول plans، وstripe_price_id_live في جدول single_story_pricing، بمعرّفات الإنتاج الجديدة. لا تستبدل stripe_price_id_monthly وstripe_price_id_annual وstripe_price_id — فهذه تبقى كما هي لأن staging يعتمد عليها."
+        "why": "معرّفات الأسعار التجريبية (مثل price_1Uqqno… للقصة الواحدة) غير موجودة في وضع الإنتاج — فهرسا Stripe التجريبي والإنتاجي منفصلان تماما. أضافت الترحيلة 0107 أعمدة موازية stripe_price_id_monthly_live وstripe_price_id_annual_live وstripe_price_id_live بجانب كل عمود تجريبي حالي حتى لا تمسّ هذه الخطوة المعرّفات التجريبية إطلاقا — فـ staging.ownlystories.com يشارك نفس جدولي plans وsingle_story_pricing، وعلى الرغم من أن staging لم يعد يشغّل عملية الدفع عبر Stripe إطلاقا (انظر \"بيئة Staging لا تحتوي على أي إعدادات Stripe عن قصد\" أعلاه)، تبقى هذه الأعمدة التجريبية دون تغيير لأي اختبار مستقبلي لـ Stripe خارج بيئة الإنتاج.",
+        "what": "أعد إنشاء كائنات الأسعار لكل خطة في وضع الإنتاج، وعيّن الأعمدة الجديدة stripe_price_id_monthly_live وstripe_price_id_annual_live في جدول plans، وstripe_price_id_live في جدول single_story_pricing، بمعرّفات الإنتاج الجديدة. لا تستبدل stripe_price_id_monthly وstripe_price_id_annual وstripe_price_id — فهذه تبقى كما هي."
       },
       "stripe_live_webhook": {
         "title": "تسجيل نقطة Webhook الإنتاجية والتأكد من أحداث checkout.session.completed وinvoice.paid",

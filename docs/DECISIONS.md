@@ -10187,3 +10187,31 @@ Vercel team access -- see the architecture PDF for the full writeup.
 Verified: `npx tsc --noEmit` and `npm run lint` clean; 250/250 unit
 tests passed (4 new for robots.ts, keyed off NEXT_PUBLIC_APP_URL exact
 match); `npm run build` succeeds, /robots.txt still prerenders.
+
+## Update (same day): Vercel Authentication enabled for Staging
+
+Founder confirmed closing the gap above. Changed, live now (Vercel
+project config + Stripe test webhook -- not a code/git change):
+
+- `ssoProtection.deploymentType` switched from
+  `all_except_custom_domains` to `preview` on the `patrix-technology`
+  Vercel project. Confirmed via a fresh `get_project` read: Production's
+  domain list and latest deployment are untouched; only Preview-target
+  deployments (staging.ownlystories.com included, since it's pinned to
+  the `staging` branch) are now gated behind Vercel Authentication.
+  Anyone without at least Viewer access on the Hikayti Vercel team is
+  now blocked from staging.ownlystories.com in a browser.
+- Generated a Protection Bypass for Automation secret
+  (`isEnvVar: true`, so Vercel also exposes it to deployments as
+  `VERCEL_AUTOMATION_BYPASS_SECRET`), noted "Stripe test webhook -
+  staging.ownlystories.com/api/billing/webhook".
+- Appended it to the Stripe test-mode webhook endpoint
+  (`we_1Uqqv0PM1q7fKHjvG9P1WRQj`) as a query param:
+  `https://staging.ownlystories.com/api/billing/webhook?x-vercel-protection-bypass=<secret>`
+  -- confirmed via the Stripe API response. Webhook delivery keeps
+  working even though the page itself now requires auth.
+
+Net effect: staging.ownlystories.com is no longer reachable by an
+unauthenticated visitor in a browser (closing the gap the noindex/
+robots.txt layer above never could), while Stripe's webhook and
+Production are both unaffected.

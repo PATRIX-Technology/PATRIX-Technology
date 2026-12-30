@@ -1431,7 +1431,14 @@
       "ibanHint": "رقم الآيبان الكامل -- يظهر لمالك Ownly فقط، ويُستخدم لإرسال دفعتك مباشرة.",
       "localRoutingCodeLabel": "رمز التوجيه المحلي / IFSC / Sort Code (اختياري)",
       "localRoutingCodeHint": "مطلوب فقط إذا كان بنكك يتطلب رمز توجيه محلي بجانب الآيبان/SWIFT أعلاه (مثل IFSC أو Sort Code أو رقم التوجيه).",
-      "exportCsv": "تصدير CSV"
+      "exportCsv": "تصدير CSV",
+      "securityTitle": "الأمان",
+      "twoFactorLabel": "التحقق بخطوتين",
+      "mfaStatusOn": "مفعّل",
+      "mfaStatusRecommended": "موصى به",
+      "mfaEnabledDescription": "سنطلب منك رمزا مكونا من ٦ أرقام من تطبيق المصادقة في كل مرة تسجل فيها الدخول من جهاز جديد.",
+      "mfaDisabledDescription": "غير إلزامي، لكنه موصى به بشدة -- بيانات دفعتك المالية محفوظة في هذا الحساب، فخطوة إضافية عند تسجيل الدخول تساعد على التأكد من أنك وحدك من يمكنه تغيير جهة إرسال عمولتك.",
+      "mfaEnableButton": "إعداد التحقق بخطوتين"
     },
     "apply": {
       "title": "التقدم لبرنامج شركاء Ownly",

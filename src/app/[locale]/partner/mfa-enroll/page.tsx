@@ -12,7 +12,7 @@ export default async function PartnerMfaEnrollPage(props: { params: Promise<{ lo
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-[rgb(var(--color-surface))] px-4 py-12">
-      <MfaEnrollForm redirectTo={`/${params.locale}/partner`} mandatory />
+      <MfaEnrollForm redirectTo={`/${params.locale}/partner`} />
     </main>
   );
 }

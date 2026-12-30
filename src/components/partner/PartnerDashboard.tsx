@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useTranslations, useLocale } from 'next-intl';
 import { updatePartnerPayoutDetailsAction } from '@/lib/actions/partner-dashboard';
 import type {
@@ -109,12 +110,17 @@ function OrdersTable({
 
 export function PartnerDashboard({
   partner,
+  mfaEnabled,
   orders,
   batches,
   customers,
   threshold,
 }: {
   partner: PartnerContext;
+  /** MFA is optional (recommended) for partners -- see docs/DECISIONS.md
+   * "MFA made optional for the Partner Portal". This just drives the
+   * status badge/CTA below; it doesn't gate anything in this component. */
+  mfaEnabled: boolean;
   orders: PartnerOrderRow[];
   batches: PartnerPayoutBatchRow[];
   customers: PartnerCustomerRow[];
@@ -236,6 +242,27 @@ export function PartnerDashboard({
               </Badge>
             ))}
           </div>
+        )}
+      </Card>
+
+      <Card>
+        <CardTitle>{t('securityTitle')}</CardTitle>
+        <div className="mt-3 flex items-center gap-2">
+          <p className="text-sm font-medium text-ink-700">{t('twoFactorLabel')}</p>
+          <Badge tone={mfaEnabled ? 'success' : 'warning'}>
+            {mfaEnabled ? t('mfaStatusOn') : t('mfaStatusRecommended')}
+          </Badge>
+        </div>
+        <p className="mt-1 max-w-xl text-sm text-ink-600">
+          {mfaEnabled ? t('mfaEnabledDescription') : t('mfaDisabledDescription')}
+        </p>
+        {!mfaEnabled && (
+          <Link
+            href={`/${locale}/partner/mfa-enroll`}
+            className="focus-ring mt-3 inline-flex items-center justify-center gap-2 rounded-lg bg-lagoon-600 px-3 py-1.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-lagoon-700 active:bg-lagoon-800"
+          >
+            {t('mfaEnableButton')}
+          </Link>
         )}
       </Card>
 

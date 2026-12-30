@@ -9739,3 +9739,52 @@ new screen titles. Verified: `npx tsc --noEmit` and `npm run lint`
 clean; full local migration-replay test suite -- 355/355 passed (no
 migration/RPC touched, so this confirms nothing else broke); `npm run
 build` succeeds.
+
+## MFA made optional for the Partner Portal
+
+Reverses "MFA is mandatory for the Partner Portal" above, per explicit
+founder decision after a partner found enrollment friction unwelcome
+even with the clearer 3-step wizard. Accepted the fraud-risk tradeoff
+that decision described (a compromised partner account can redirect a
+future payout) in exchange for the same lower-friction, optional
+posture the regular tenant dashboard already has.
+
+Two changes, mirroring the regular-dashboard pattern this time instead
+of the Owner Portal's:
+
+1. **App-level gate** (`/partner/page.tsx`): no longer redirects to
+   `/partner/mfa-enroll` on `needs_enrollment` -- enrollment is now
+   skippable. Still redirects to `/partner/mfa-challenge` on
+   `needs_challenge`: a partner who *already* enrolled voluntarily
+   still has to complete the step-up every session, same as the
+   regular dashboard layout -- enrolling isn't decorative once chosen.
+   `MfaEnrollForm` on `/partner/mfa-enroll` now renders without
+   `mandatory`, i.e. the "recommended" framing, not "required".
+2. **Database-level** (migration 0102, reverting 0078): dropped the
+   `aal2` requirement from `partners_self_update`'s RLS policy --
+   back to plain ownership (`id = auth.uid()`). This had to change
+   too, not just the page gate: 0078 enforced aal2 at the RLS layer
+   specifically so a page-redirect bypass (calling
+   `supabase.from('partners').update(...)` directly) couldn't skip
+   MFA. Leaving that policy in place while removing only the page
+   gate would have silently broken every partner who skips
+   enrollment -- their own payout-detail edits would RLS-filter to
+   zero rows with no visible error, the same "nothing happens, no
+   console error" failure mode as the Approve-button bug earlier this
+   session. `tests/integration/partner-mfa.test.ts` rewritten to match
+   (now asserts aal1 self-updates succeed, aal2 still works if
+   enrolled, cross-partner updates stay blocked at either aal).
+   Applied live on project `euvatttmismzvfhpleqn`; `get_advisors`
+   security check after applying showed no new findings tied to this
+   policy.
+
+Also added a small "Security" card to `PartnerDashboard.tsx` (mirrors
+the regular dashboard settings page's MFA status card) so partners who
+skip enrollment still have a visible, one-click way to turn it on
+later if they change their mind -- a "Recommended" badge plus a link
+to `/partner/mfa-enroll` when not enabled, "On" when it is. New
+`partner.dashboard.security*`/`mfa*` translation keys (en + ar).
+
+Verified: `npx tsc --noEmit` and `npm run lint` clean; full local
+migration-replay test suite (now including 0102) -- 355/355 passed;
+`npm run build` succeeds.

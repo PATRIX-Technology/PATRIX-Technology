@@ -1431,7 +1431,14 @@
       "ibanHint": "Your full IBAN -- visible to the Ownly owner only, used to send your payout directly.",
       "localRoutingCodeLabel": "Local Routing / IFSC / Sort Code (optional)",
       "localRoutingCodeHint": "Only needed if your bank requires a local routing code alongside the IBAN/SWIFT above (e.g. IFSC, sort code, routing number).",
-      "exportCsv": "Export CSV"
+      "exportCsv": "Export CSV",
+      "securityTitle": "Security",
+      "twoFactorLabel": "Two-factor authentication",
+      "mfaStatusOn": "On",
+      "mfaStatusRecommended": "Recommended",
+      "mfaEnabledDescription": "You'll be asked for a 6-digit code from your authenticator app each time you sign in on a new device.",
+      "mfaDisabledDescription": "Not required, but strongly recommended -- your payout details live on this account, so a second step at sign-in helps make sure only you can change where your commission gets paid.",
+      "mfaEnableButton": "Set up two-factor authentication"
     },
     "apply": {
       "title": "Apply to the Ownly Partner Program",

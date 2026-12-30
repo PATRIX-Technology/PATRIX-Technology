@@ -70,19 +70,19 @@ export default async function PartnerPortalPage(props: { params: Promise<{ local
     );
   }
 
-  // Partners can edit their own payout bank/Wise/Payoneer routing details
-  // (migration 0063) and earn real commission -- a compromised partner
-  // account is a direct fraud vector (redirecting a future payout), so
-  // MFA is mandatory here, same as the Owner Portal, not merely optional
-  // like the regular tenant dashboard. See docs/DECISIONS.md "MFA is
-  // mandatory for the Partner Portal".
+  // MFA is optional (recommended) here, same as the regular tenant
+  // dashboard -- per founder decision, reversing the earlier mandatory
+  // gate. See docs/DECISIONS.md "MFA made optional for the Partner
+  // Portal" and, for the original reasoning this reverses, "MFA is
+  // mandatory for the Partner Portal". A partner who already enrolled
+  // voluntarily still has to complete the step-up challenge every
+  // session, same as the dashboard layout -- enrolling isn't decorative
+  // once chosen.
   const mfaGate = await getMfaStatus(supabase);
-  if (mfaGate.status === 'needs_enrollment') {
-    redirect(`/${params.locale}/partner/mfa-enroll`);
-  }
   if (mfaGate.status === 'needs_challenge') {
     redirect(`/${params.locale}/partner/mfa-challenge`);
   }
+  const mfaEnabled = mfaGate.status === 'ok';
 
   const partner = await getCurrentPartnerContext(supabase);
   if (!partner) {
@@ -159,6 +159,7 @@ export default async function PartnerPortalPage(props: { params: Promise<{ local
       <h1 className="font-display text-2xl text-ink-900">{t('dashboardTitle')}</h1>
       <PartnerDashboard
         partner={partner}
+        mfaEnabled={mfaEnabled}
         orders={'orders' in ordersResult ? ordersResult.orders : []}
         batches={'batches' in batchesResult ? batchesResult.batches : []}
         customers={'customers' in customersResult ? customersResult.customers : []}

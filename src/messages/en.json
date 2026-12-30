@@ -327,8 +327,8 @@
       "selectedBadge": "Selected",
       "claimAnnualCta": "Claim {percent}% off annual — {price}",
       "choosePlanCta": "Choose this plan — {price}",
-      "claimedTitle": "You're set — {plan} ({interval})",
-      "claimedBody": "We've saved your choice and will reach out shortly to complete onboarding.",
+      "claimedTitle": "Congrats! 🎉 You're set — {plan} ({interval})",
+      "claimedBody": "You've chosen your plan — we'll send you the full details by email as soon as we launch so you can officially activate your subscription.",
       "whatsappPrefix": "Hi Ownly! I'd like to claim:",
       "whatsappPlanLine": "Plan: {plan} — {interval}, {price}",
       "whatsappAccountLabel": "Account",
@@ -364,6 +364,10 @@
         "shipped": "Shipped",
         "cancelled": "Cancelled"
       }
+    },
+    "offerCountdown": {
+      "expiresIn": "Offer expires in {time}",
+      "urgencyNotice": "Plans are available now — pricing may change soon."
     }
   },
   "children": {
@@ -783,6 +787,16 @@
         "title": "Verify the first production cron run after cutover",
         "why": "Switching to Live keys and STRIPE_MODE=live activates real-money crons (stripe-fee-sync, partner payout batching) against real Stripe infrastructure and real webhook traffic for the first time -- sandbox runs proved the logic, not this. A silent fault here (a duplicated fee-sync row, a live order mixed into test-mode reporting, a stuck webhook) would misstate real revenue before anyone notices.",
         "what": "After the first production stripe-fee-sync cron run: (1) check its GitHub Actions run and confirm success with no errors, and that stripe_fee_sync_entries has no duplicate stripe_balance_transaction_id rows for that run; (2) confirm the first live orders are tagged livemode=true and appear correctly in /owner/finance's Net Profit, the partner payout batch list, and both CSV exports, with zero test-mode rows mixed in; (3) confirm a payout batch's Gross minus Fee equals Net once transfer fees sync in; (4) check webhook delivery and server logs for any 5xx responses, webhook signature failures, or payout-batching errors."
+      },
+      "stripe_cutover_remove_prelaunch_plan_claim_message": {
+        "title": "Remove the temporary pre-launch plan-claim confirmation message",
+        "why": "PlanClaimCard's \"Congrats! 🎉 ... we'll send the full details by email as soon as we launch\" message (and its Arabic equivalent) only makes sense while self-serve Stripe checkout is off (FEATURE_BILLING flag). Once Stripe Live is on and BillingSection takes over, that copy would be stale and confusing.",
+        "what": "Once FEATURE_BILLING is flipped on for real customers, confirm the dashboard home no longer shows PlanClaimCard's pre-launch confirmation copy for new claims (it naturally stops once BillingSection renders instead -- see src/app/[locale]/(dashboard)/dashboard/page.tsx's flags.billing branch). No code change should be needed if the flag flip alone does this; if PlanClaimCard is still reachable anywhere, remove it then."
+      },
+      "stripe_cutover_email_plan_claimants_on_launch": {
+        "title": "Email everyone who claimed a plan pre-launch that billing is now live",
+        "why": "A family tenant who tapped \"claim this plan\" on PlanClaimCard before Stripe Live was saved to plan_claims with a promise to be emailed once real billing goes live -- nothing does that automatically, so a claim just sits there unless the founder triggers it.",
+        "what": "Built: the Owner Portal's \"Plans Chosen\" tab has a \"Send go-live email to every plan claimant\" button that emails everyone with a plan_claims row who hasn't subscribed yet, linking to /dashboard/billing -- and marks each one sent so clicking it again never double-emails anyone. Trigger it once, right when billing truly goes live -- not before. Broader than, and separate from, \"Email every locked-in Founding Member that we've officially launched\" above, which only covers founding_member_discount tenants."
       },
       "cleanup_demo_records": {
         "title": "Remove test/demo partner & customer records",

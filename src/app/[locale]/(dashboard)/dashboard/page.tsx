@@ -11,7 +11,10 @@ import { BillingSection } from '@/components/dashboard/BillingSection';
 import { PartnerCodePrompt } from '@/components/dashboard/PartnerCodePrompt';
 import { FoundingMemberClaimCard } from '@/components/dashboard/FoundingMemberClaimCard';
 import { PlanClaimCard, type AlreadyClaimedPlan } from '@/components/dashboard/PlanClaimCard';
+import { OfferCountdownBanner } from '@/components/dashboard/OfferCountdownBanner';
+import { PricingUrgencyNotice } from '@/components/dashboard/PricingUrgencyNotice';
 import { getFoundingMemberStatusAction } from '@/lib/actions/founding-member';
+import { startOfferCountdownAction, type OfferType } from '@/lib/actions/offer-countdown';
 import { PARTNER_CODE_DISCOUNT_PERCENT } from '@/lib/domain/partner-code';
 import { resolveDiscountPercent, type FoundingProgramRates } from '@/lib/domain/billing';
 import { flags } from '@/lib/flags';
@@ -219,6 +222,14 @@ async function SamplesAndPlans({
     audience === 'family' && foundingMemberStatus && !('error' in foundingMemberStatus)
       ? foundingMemberStatus
       : null;
+  // Fails safe toward "the program has closed" rather than hiding
+  // pricing entirely when the live spots-remaining RPC errors -- a
+  // signed-in family tenant should always see SOME pricing path on their
+  // dashboard home, never a blank section just because one status call
+  // failed. The two lookups below this (the tenant's OWN claim row and
+  // its OWN founding_member_discount flag) are plain table selects, not
+  // this RPC, so they stay reliable even when the live counter isn't.
+  const programIsOpen = Boolean(foundingMemberOk?.isOpen);
   const foundingMemberAlreadyClaimed = Boolean(foundingMemberClaim);
   // "Claimed" (reserved a spot) and "created" (actually used the free
   // story) are different things -- see migration 0058. The public 20-spot
@@ -244,12 +255,13 @@ async function SamplesAndPlans({
   // a partner code also goes straight to pricing, even while Founding
   // Member spots are still open, so entering a code on sign-up or from
   // the dashboard prompt (PartnerCodePrompt) shows its discount right
-  // away rather than waiting behind the Founding Member flow.
+  // away rather than waiting behind the Founding Member flow. No longer
+  // gated on foundingMemberOk being non-null -- if the live status RPC
+  // errors, programIsOpen already fails safe to false (see above), so a
+  // family tenant still reaches pricing instead of seeing nothing.
   const showPlanClaimCard =
-    foundingMemberOk !== null &&
-    (foundingMemberStoryCreated ||
-      (!foundingMemberOk.isOpen && !foundingMemberAlreadyClaimed) ||
-      hasPartnerCode);
+    audience === 'family' &&
+    (foundingMemberStoryCreated || (!programIsOpen && !foundingMemberAlreadyClaimed) || hasPartnerCode);
   // Same resolver the real Stripe checkout route uses (resolveDiscountPercent,
   // in src/lib/domain/billing.ts), so this preview can never drift from
   // what checkout would actually charge: an ad hoc special_discount_percent
@@ -259,8 +271,9 @@ async function SamplesAndPlans({
   // gated on the free story actually being created, since checkout isn't
   // either), or the post-cap standing rate is highest for this tenant and
   // interval. The three never stack. A late registrant who falls into
-  // showPlanClaimCard via the "cap is full, never claimed" branch now gets
-  // the standing rate rather than 0%, once the founder has configured one.
+  // showPlanClaimCard via the "cap is full, never claimed" branch gets the
+  // standing rate only if they also have a partner code -- see
+  // resolveDiscountPercent's own comment for why that's now required.
   const foundingProgramRates: FoundingProgramRates | null = foundingMemberOk
     ? {
         annualPercent: foundingMemberOk.discountPercent,
@@ -269,17 +282,41 @@ async function SamplesAndPlans({
         isOpen: foundingMemberOk.isOpen,
       }
     : null;
+  const isFoundingMemberTenant = Boolean(tenantRow?.founding_member_discount);
+
+  // Which of the two real, DB-persisted 24h offer countdowns (if any)
+  // applies to this tenant right now -- see offer_countdowns (migration
+  // 0115) and OfferCountdownBanner.tsx. A locked-in founding member
+  // always sees their own founding_phase timer (their rate was earned
+  // regardless of the live cap's current state); otherwise, once the
+  // program has closed, a partner-referred tenant sees the
+  // partner_post_founding timer; a non-partner tenant past the cap sees
+  // no timer at all, just a static urgency notice.
+  let offerType: OfferType | null = null;
+  if (showPlanClaimCard) {
+    if (isFoundingMemberTenant) offerType = 'founding_phase';
+    else if (!programIsOpen && hasPartnerCode) offerType = 'partner_post_founding';
+  }
+  const offerCountdown = offerType ? await startOfferCountdownAction(offerType) : null;
+  const foundingOfferExpired =
+    offerType === 'founding_phase' &&
+    offerCountdown !== null &&
+    offerCountdown.claimedAt === null &&
+    new Date(offerCountdown.expiresAt).getTime() <= Date.now();
+
   const resolverInput = {
     tenantType: audience,
     specialDiscountPercent: tenantRow?.special_discount_percent ?? null,
     hasPartnerCode,
     partnerCodeDiscountPercent: PARTNER_CODE_DISCOUNT_PERCENT,
-    foundingMemberDiscount: Boolean(tenantRow?.founding_member_discount),
+    foundingMemberDiscount: isFoundingMemberTenant,
     foundingProgram: foundingProgramRates,
+    foundingOfferExpired,
   };
   const planClaimDiscountPercent = resolveDiscountPercent({ ...resolverInput, billingInterval: 'annual' });
   const billingAnnualDiscountPercent = planClaimDiscountPercent;
   const billingMonthlyDiscountPercent = resolveDiscountPercent({ ...resolverInput, billingInterval: 'monthly' });
+  const showUrgencyNoticeOnly = showPlanClaimCard && offerType === null && !hasPartnerCode;
 
   let familyPlanRows: Array<{
     key: string;
@@ -370,13 +407,20 @@ async function SamplesAndPlans({
         ) : (
           showPlanClaimCard && (
             <Card>
-              <CardTitle>Choose a plan</CardTitle>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <CardTitle>Choose a plan</CardTitle>
+                {offerCountdown && !foundingOfferExpired && !offerCountdown.claimedAt && (
+                  <OfferCountdownBanner expiresAt={offerCountdown.expiresAt} />
+                )}
+                {showUrgencyNoticeOnly && <PricingUrgencyNotice />}
+              </div>
               <div className="mt-4">
                 <PlanClaimCard
                   plans={familyPlanRows}
                   discountPercent={planClaimDiscountPercent}
                   alreadyClaimed={latestPlanClaim as AlreadyClaimedPlan | null}
                   tenantName={tenantName}
+                  offerType={offerType}
                 />
               </div>
             </Card>

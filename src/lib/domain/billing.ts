@@ -161,6 +161,16 @@ export function resolveDiscountPercent(input: {
    * (tenants.founding_member_discount). */
   foundingMemberDiscount: boolean;
   foundingProgram: FoundingProgramRates | null;
+  /** True once this tenant's 'founding_phase' offer countdown (see
+   * offer_countdowns, migration 0115) expired without a locked-in claim.
+   * Only meaningful while foundingMemberDiscount is also true. Left
+   * undefined/false by any caller that doesn't track the countdown (the
+   * real Stripe checkout route never passes this -- it's out of scope
+   * for that dormant flow, see docs around FEATURE_BILLING), which keeps
+   * every such caller's behavior exactly as it was before this field
+   * existed: an existing founding member is never retroactively
+   * penalized by a caller that simply doesn't know about the timer. */
+  foundingOfferExpired?: boolean;
 }): number {
   if (input.specialDiscountPercent != null) return input.specialDiscountPercent;
   if (input.tenantType !== 'family') return 0;
@@ -169,12 +179,18 @@ export function resolveDiscountPercent(input: {
   if (input.hasPartnerCode) {
     candidates.push(input.partnerCodeDiscountPercent);
   }
-  if (input.foundingMemberDiscount && input.foundingProgram) {
+  if (input.foundingMemberDiscount && input.foundingProgram && !input.foundingOfferExpired) {
     candidates.push(
       input.billingInterval === 'annual' ? input.foundingProgram.annualPercent : input.foundingProgram.monthlyPercent,
     );
   }
-  if (input.foundingProgram && !input.foundingProgram.isOpen) {
+  // Once the program has closed, the standing post-cap rate now only
+  // applies to partner-referred tenants -- a non-partner post-founding
+  // tenant gets no automatic discount at all (just a pricing-urgency
+  // notice instead; see PricingUrgencyNotice.tsx). Founder's explicit
+  // call: this used to apply unconditionally (see commit extending it to
+  // monthly billing), and was deliberately narrowed to partner-only.
+  if (input.foundingProgram && !input.foundingProgram.isOpen && input.hasPartnerCode) {
     candidates.push(input.foundingProgram.standardPercent);
   }
   return candidates.length > 0 ? Math.max(...candidates) : 0;

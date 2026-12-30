@@ -1,0 +1,38 @@
+name: Offer countdown reminders
+
+# Fires the single automated reminder email allowed per tenant/offer on
+# a real, DB-persisted 24h pricing-offer countdown (offer_countdowns --
+# see supabase/migrations/0115_offer_countdowns.sql and
+# src/lib/jobs/offer-countdown-reminders.ts). Strictly deduplicated via
+# reminder_sent_at -- running this more often than the offer window
+# itself is harmless, never double-sends.
+#
+# Runs hourly -- the reminder window is the last hour before a 24h
+# countdown expires, so anything coarser could miss it entirely.
+#
+# Needs the same two repository secrets as the other crons here (see
+# docs/NEEDS_FROM_ME.md): APP_URL and CRON_SECRET. Without both set,
+# this job fails harmlessly on every run.
+on:
+  schedule:
+    - cron: '0 * * * *'
+  workflow_dispatch: {}
+
+jobs:
+  trigger-offer-countdown-reminders:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Hit /api/cron/offer-countdown-reminders
+        run: |
+          if [ -z "$APP_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "APP_URL and/or CRON_SECRET repository secrets are not set -- see docs/NEEDS_FROM_ME.md. Skipping."
+            exit 0
+          fi
+          status=$(curl -sS -o /dev/null -w '%{http_code}' -X GET "$APP_URL/api/cron/offer-countdown-reminders" -H "Authorization: Bearer $CRON_SECRET" || echo "curl_error")
+          echo "Offer countdown reminders responded with HTTP $status"
+          if [ "$status" != "200" ]; then
+            echo "::warning::Offer countdown reminders did not return 200 (got $status) -- check Vercel logs."
+          fi
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}

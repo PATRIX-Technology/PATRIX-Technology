@@ -4,6 +4,8 @@ import { getMfaStatus } from '@/lib/domain/mfa';
 import { Card, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { OwnerTabs } from '@/components/dashboard/OwnerTabs';
+import { PlanClaimLaunchEmailControl } from '@/components/dashboard/PlanClaimLaunchEmailControl';
+import { getPlanClaimLaunchEmailRecipientsAction } from '@/lib/actions/owner-plan-claims';
 
 function formatDateTime(value: string) {
   return new Date(value).toLocaleString('en-GB', {
@@ -42,7 +44,7 @@ export default async function OwnerPlanClaimsPage(props: { params: Promise<{ loc
     redirect(`/${params.locale}/owner/mfa-challenge`);
   }
 
-  const [{ data: claims }, { count: newSuggestionCount }] = await Promise.all([
+  const [{ data: claims }, { count: newSuggestionCount }, launchEmailRecipients] = await Promise.all([
     supabase
       .from('plan_claims')
       .select(
@@ -54,7 +56,17 @@ export default async function OwnerPlanClaimsPage(props: { params: Promise<{ loc
       .from('story_template_suggestions')
       .select('id', { count: 'exact', head: true })
       .eq('status', 'new'),
+    getPlanClaimLaunchEmailRecipientsAction(),
   ]);
+
+  const launchEmailPendingCount =
+    'recipients' in launchEmailRecipients
+      ? launchEmailRecipients.recipients.filter((r) => !r.alreadySubscribed && !r.alreadySent).length
+      : 0;
+  const launchEmailAlreadySentCount =
+    'recipients' in launchEmailRecipients
+      ? launchEmailRecipients.recipients.filter((r) => r.alreadySent).length
+      : 0;
 
   const rows = (claims ?? []) as unknown as Array<{
     id: string;
@@ -106,6 +118,11 @@ export default async function OwnerPlanClaimsPage(props: { params: Promise<{ loc
           Follow up to complete onboarding — many will also message you directly on WhatsApp with
           the same details.
         </p>
+
+        <PlanClaimLaunchEmailControl
+          pendingCount={launchEmailPendingCount}
+          alreadySentCount={launchEmailAlreadySentCount}
+        />
 
         <div className="mt-4 overflow-x-auto">
           <table className="w-full min-w-[720px] text-sm">

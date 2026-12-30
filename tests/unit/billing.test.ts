@@ -203,8 +203,43 @@ describe('resolveDiscountPercent', () => {
     expect(resolveDiscountPercent({ ...base, billingInterval: 'annual', foundingProgram: openProgram })).toBe(0);
   });
 
-  it('once the program is closed, every family tenant gets the standing rate even with no claim or code', () => {
-    expect(resolveDiscountPercent({ ...base, billingInterval: 'annual', foundingProgram: closedProgram })).toBe(10);
+  it('once the program is closed, a non-partner family tenant with no claim gets nothing (just an urgency notice in the UI)', () => {
+    expect(resolveDiscountPercent({ ...base, billingInterval: 'annual', foundingProgram: closedProgram })).toBe(0);
+  });
+
+  it('once the program is closed, a partner-referred tenant still gets the standing rate', () => {
+    expect(
+      resolveDiscountPercent({
+        ...base,
+        billingInterval: 'annual',
+        hasPartnerCode: true,
+        foundingProgram: { ...closedProgram, standardPercent: 15 },
+      }),
+    ).toBe(15);
+  });
+
+  it('a founding member whose 24h offer countdown expired unclaimed loses the founding rate, falling back to 0 (non-partner, program closed)', () => {
+    expect(
+      resolveDiscountPercent({
+        ...base,
+        billingInterval: 'annual',
+        foundingMemberDiscount: true,
+        foundingProgram: closedProgram,
+        foundingOfferExpired: true,
+      }),
+    ).toBe(0);
+  });
+
+  it('a founding member whose offer countdown has not expired (or never started) keeps the founding rate', () => {
+    expect(
+      resolveDiscountPercent({
+        ...base,
+        billingInterval: 'annual',
+        foundingMemberDiscount: true,
+        foundingProgram: openProgram,
+        foundingOfferExpired: false,
+      }),
+    ).toBe(40);
   });
 
   it('never stacks -- a claimed spot plus a partner code takes whichever is higher, not the sum', () => {

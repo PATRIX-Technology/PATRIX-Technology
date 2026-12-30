@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { claimPlanAction } from '@/lib/actions/plan-claim';
+import type { OfferType } from '@/lib/actions/offer-countdown';
 import { whatsappLink } from '@/lib/config/contact';
 import { CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
@@ -61,11 +62,17 @@ export function PlanClaimCard({
   discountPercent,
   alreadyClaimed,
   tenantName,
+  offerType,
 }: {
   plans: PlanRow[];
   discountPercent: number;
   alreadyClaimed: AlreadyClaimedPlan | null;
   tenantName?: string;
+  /** Which real, DB-persisted 24h offer countdown (if any) is currently
+   * active for this tenant -- see offer_countdowns (migration 0115).
+   * Passed straight through to claimPlanAction so a claim inside the
+   * window locks that offer's discount in permanently. */
+  offerType?: OfferType | null;
 }) {
   const t = useTranslations('dashboard.planClaim');
   const shared = useTranslations('marketing.foundingMember');
@@ -114,6 +121,7 @@ export function PlanClaimCard({
       billingInterval,
       currency,
       discountPercent: hasDiscount ? discountPercent : undefined,
+      offerType: offerType ?? undefined,
     });
     setPending(false);
     if (result.error) {

@@ -189,6 +189,52 @@ export async function sendFoundingMemberLaunchEmail(
 }
 
 /**
+ * Customer-facing "we're live" email to a family tenant that claimed any
+ * plan pre-launch via PlanClaimCard -- fired only from the owner-triggered
+ * sendPlanClaimLaunchEmailAction (src/lib/actions/owner-plan-claims.ts),
+ * never automatically. Broader audience than sendFoundingMemberLaunchEmail
+ * above: covers every plan_claims row, not just locked-in Founding
+ * Members, so it deliberately doesn't restate a specific rate -- whatever
+ * discount applied (if any) is still recorded on their claim and honored
+ * manually by the founder at activation.
+ */
+export async function sendPlanClaimLaunchEmail(to: string): Promise<void> {
+  await sendEmail(
+    to,
+    "Ownly is live — activate the plan you chose",
+    `Good news -- Ownly is officially live.\n\n` +
+      `You chose a plan with us before launch, and it's ready for you to activate now.\n\n` +
+      `Head to ${BASE_URL}/dashboard/billing to subscribe -- any discount you locked in still applies.`,
+  );
+}
+
+/**
+ * At most one automated reminder per tenant/offer, fired by
+ * src/lib/jobs/offer-countdown-reminders.ts when a real, DB-persisted
+ * 24h offer countdown (offer_countdowns, migration 0115) is about to
+ * expire unclaimed. Deliberately generic across both offer types rather
+ * than restating a specific rate, since the two have different rates
+ * (founding_phase: 40% annual / 10% monthly; partner_post_founding: 10%)
+ * and the live founding_member_program numbers aren't looked up here.
+ */
+export async function notifyOfferCountdownReminder(
+  to: string,
+  offerType: 'founding_phase' | 'partner_post_founding',
+  expiresAt: string,
+): Promise<void> {
+  const hoursLeft = Math.max(1, Math.round((new Date(expiresAt).getTime() - Date.now()) / (60 * 60 * 1000)));
+  const offerLabel =
+    offerType === 'founding_phase' ? 'your Founding Member rate' : 'your partner-referred discount';
+  await sendEmail(
+    to,
+    `Your Ownly offer expires in about ${hoursLeft} hour${hoursLeft === 1 ? '' : 's'}`,
+    `A quick reminder -- ${offerLabel} is still waiting for you to claim on your dashboard home, and the ` +
+      `window closes in about ${hoursLeft} hour${hoursLeft === 1 ? '' : 's'}.\n\n` +
+      `Head to ${BASE_URL}/dashboard to lock it in before it closes.`,
+  );
+}
+
+/**
  * A family tenant tapped to claim a plan from their dashboard home
  * (PlanClaimCard, migration 0057) -- pre-Stripe, so this is intent to
  * follow up on, not a real subscription yet. See the Owner Portal's

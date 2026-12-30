@@ -38,6 +38,8 @@ const SECTIONS: { key: string; itemIds: string[] }[] = [
       'stripe_livemode_isolation_verified',
       'stripe_fee_sync_confirmed',
       'stripe_fee_sync_first_prod_run_verified',
+      'stripe_cutover_remove_prelaunch_plan_claim_message',
+      'stripe_cutover_email_plan_claimants_on_launch',
     ],
   },
   { key: 'data_cleanup', itemIds: ['cleanup_demo_records', 'cleanup_finance_entries'] },

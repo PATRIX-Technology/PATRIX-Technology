@@ -3,6 +3,7 @@
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { getCurrentTenantContext } from '@/lib/domain/session';
 import { notifyOwnerOfPlanClaim } from '@/lib/notifications/email';
+import type { OfferType } from './offer-countdown';
 import type { ActionResult } from './auth';
 
 export interface ClaimPlanResult extends ActionResult {
@@ -16,6 +17,11 @@ export interface ClaimPlanInput {
   /** Only meaningful (and only recorded) for an annual claim -- the live
    * founding_member_program discount applied at the moment of claiming. */
   discountPercent?: number;
+  /** Set when a real, DB-persisted 24h offer countdown (offer_countdowns,
+   * migration 0115) was active for this tenant at claim time -- locks
+   * that offer's discount in permanently via mark_offer_countdown_claimed,
+   * regardless of how much later real Stripe checkout actually launches. */
+  offerType?: OfferType;
 }
 
 /**
@@ -41,6 +47,12 @@ export async function claimPlanAction(input: ClaimPlanInput): Promise<ClaimPlanR
     discount_percent: discountPercent,
   });
   if (error) return { error: error.message };
+  if (input.offerType) {
+    await supabase.rpc('mark_offer_countdown_claimed', {
+      target_tenant_id: context.tenantId,
+      offer_type_in: input.offerType,
+    });
+  }
   await notifyOwnerOfPlanClaim({
     tenantName: context.tenantName,
     planKey: input.planKey,

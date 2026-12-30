@@ -15,6 +15,7 @@ import { OfferCountdownBanner } from '@/components/dashboard/OfferCountdownBanne
 import { PricingUrgencyNotice } from '@/components/dashboard/PricingUrgencyNotice';
 import { getFoundingMemberStatusAction } from '@/lib/actions/founding-member';
 import { startOfferCountdownAction, type OfferType } from '@/lib/actions/offer-countdown';
+import { sendWelcomeEmailIfDueAction } from '@/lib/actions/welcome-email';
 import { PARTNER_CODE_DISCOUNT_PERCENT } from '@/lib/domain/partner-code';
 import { resolveDiscountPercent, type FoundingProgramRates } from '@/lib/domain/billing';
 import { flags } from '@/lib/flags';
@@ -32,6 +33,7 @@ export default async function DashboardOverviewPage(props: {
   const firstName = context.fullName.split(' ')[0];
 
   if (context.tenantType === 'family') {
+    await sendWelcomeEmailIfDueAction(params.locale);
     return (
       <div className="space-y-6">
         <h1 className="font-display text-2xl text-ink-900">

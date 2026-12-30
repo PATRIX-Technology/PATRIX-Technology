@@ -551,3 +551,33 @@ export async function notifyOwnerOfClientError(params: {
 
   await sendNotificationEmail(`Client-side error on Ownly: ${params.message.slice(0, 80)}`, body);
 }
+
+/**
+ * The one-time "welcome, create your first free story" email to a brand
+ * new family tenant -- sent once from sendWelcomeEmailIfDueAction
+ * (src/lib/actions/welcome-email.ts) on first authenticated dashboard
+ * load, never at signup itself, so it never lands alongside Supabase's
+ * own signup-confirmation email. Deliberately carries no pricing,
+ * founding discounts, or countdown urgency -- single goal: get them to
+ * create their child's first free personalized story. First bilingual
+ * email in this file (every other one above is English-only); still
+ * plain text, same as every other sendEmail call here.
+ */
+export async function sendWelcomeEmail(to: string, locale: 'en' | 'ar', firstName: string): Promise<void> {
+  const ctaUrl = `${BASE_URL}/${locale}/dashboard/children`;
+
+  if (locale === 'ar') {
+    await sendEmail(
+      to,
+      `مرحبًا بك في Ownly يا ${firstName} 🎉`,
+      `أهلًا ${firstName}،\n\nيسعدنا انضمامك إلى Ownly!\n\nالخطوة التالية هي إنشاء أول قصة شخصية مجانية لطفلك.\n\nابدأ الآن: ${ctaUrl}`,
+    );
+    return;
+  }
+
+  await sendEmail(
+    to,
+    `Welcome to Ownly, ${firstName} 🎉`,
+    `Hi ${firstName},\n\nWelcome to Ownly! We're so glad you're here.\n\nThe next step is to create your child's first free personalized story.\n\nGet started: ${ctaUrl}`,
+  );
+}

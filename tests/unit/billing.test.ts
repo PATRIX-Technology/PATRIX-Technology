@@ -176,7 +176,7 @@ describe('resolveDiscountPercent', () => {
     ).toBe(0);
   });
 
-  it('a claimed Founding Member spot gets 40% annual / 10% monthly while the program is open', () => {
+  it('a claimed Founding Member spot gets 40% annual regardless of partner code, while the program is open', () => {
     expect(
       resolveDiscountPercent({
         ...base,
@@ -185,10 +185,25 @@ describe('resolveDiscountPercent', () => {
         foundingProgram: openProgram,
       }),
     ).toBe(40);
+  });
+
+  it('a claimed Founding Member spot gets no monthly discount unless referred by a partner', () => {
     expect(
       resolveDiscountPercent({
         ...base,
         billingInterval: 'monthly',
+        foundingMemberDiscount: true,
+        foundingProgram: openProgram,
+      }),
+    ).toBe(0);
+  });
+
+  it('a claimed Founding Member spot gets 10% monthly when referred by a partner', () => {
+    expect(
+      resolveDiscountPercent({
+        ...base,
+        billingInterval: 'monthly',
+        hasPartnerCode: true,
         foundingMemberDiscount: true,
         foundingProgram: openProgram,
       }),

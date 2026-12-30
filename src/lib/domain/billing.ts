@@ -180,9 +180,14 @@ export function resolveDiscountPercent(input: {
     candidates.push(input.partnerCodeDiscountPercent);
   }
   if (input.foundingMemberDiscount && input.foundingProgram && !input.foundingOfferExpired) {
-    candidates.push(
-      input.billingInterval === 'annual' ? input.foundingProgram.annualPercent : input.foundingProgram.monthlyPercent,
-    );
+    if (input.billingInterval === 'annual') {
+      candidates.push(input.foundingProgram.annualPercent);
+    } else if (input.hasPartnerCode) {
+      // The founding monthly rate is partner-referred only -- a
+      // non-partner founding member sees no discount on monthly billing
+      // (annual is open to every founding member, partner or not).
+      candidates.push(input.foundingProgram.monthlyPercent);
+    }
   }
   // Once the program has closed, the standing post-cap rate now only
   // applies to partner-referred tenants -- a non-partner post-founding

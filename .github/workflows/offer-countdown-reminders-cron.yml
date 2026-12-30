@@ -7,8 +7,9 @@ name: Offer countdown reminders
 # reminder_sent_at -- running this more often than the offer window
 # itself is harmless, never double-sends.
 #
-# Runs hourly -- the reminder window is the last hour before a 24h
-# countdown expires, so anything coarser could miss it entirely.
+# Runs hourly -- the reminder window is the last two hours before a 24h
+# countdown expires (wider than the hourly cadence on purpose, so one
+# delayed or missed run doesn't let a tenant's window close unchecked).
 #
 # Needs the same two repository secrets as the other crons here (see
 # docs/NEEDS_FROM_ME.md): APP_URL and CRON_SECRET. Without both set,

@@ -17,11 +17,14 @@ interface DueCountdownRow {
 }
 
 /** Remind once, when a tenant's offer_countdowns row (migration 0115) is
- * within this window of expiring, unclaimed. Strictly deduplicated per
- * tenant/offer_type via reminder_sent_at -- see offer_countdowns'
- * unique(tenant_id, offer_type) constraint, so there's at most one row
- * (and so at most one reminder) per tenant per offer ever. */
-const REMINDER_WINDOW_MS = 60 * 60 * 1000;
+ * within this window of expiring, unclaimed. Wider than the hourly cron
+ * cadence (not 1:1 with it) so a delayed or missed GitHub Actions run
+ * doesn't let a tenant's window close without ever being checked while it
+ * still qualified. Strictly deduplicated per tenant/offer_type via
+ * reminder_sent_at -- see offer_countdowns' unique(tenant_id, offer_type)
+ * constraint, so there's at most one row (and so at most one reminder)
+ * per tenant per offer ever, however many times a due row is re-checked. */
+const REMINDER_WINDOW_MS = 2 * 60 * 60 * 1000;
 
 /**
  * At most one automated reminder per tenant/offer -- fired from

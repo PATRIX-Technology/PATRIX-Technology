@@ -852,7 +852,7 @@
       "qa_email_founding_members_on_launch": {
         "title": "Email every locked-in Founding Member that we've officially launched",
         "why": "A family tenant who already claimed one of the first 20 spots locked in 40% off annual (or 10% off monthly) billing, whether or not they also came through a partner referral link — but nothing tells them real payment is live now, so a claimed discount they forgot about just expires unused.",
-        "what": "Query every tenant with founding_member_discount = true (join tenants to profiles/auth.users for an email address), and send each one a launch-reminder email stating their exact locked-in rate (40% annual / 10% monthly) and a direct link to /dashboard/billing. Send once, right when billing truly goes live for real customers — not before."
+        "what": "Built: the Owner Portal's Founding Spots tab has a \"Send go-live email to founding members\" button that emails everyone who locked in the discount and hasn't subscribed yet, stating their exact locked-in rate (40% annual / 10% monthly) with a direct link to /dashboard/billing — and marks each one sent so clicking it again never double-emails anyone. Trigger it once, right when billing truly goes live for real customers — not before."
       },
       "post_incorp_license_number_placement": {
         "title": "Add the final legal entity name, license number, and licensing emirate to Terms & footer",

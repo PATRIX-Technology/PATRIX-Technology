@@ -142,6 +142,53 @@ export async function notifyOwnerOfFoundingMemberStoryCreated(tenantName: string
 }
 
 /**
+ * Fires once, the moment claim_free_trial_story() reports cap_just_reached
+ * -- i.e. the 20th (or whatever the cap is set to) free-trial story was
+ * just created, so the public counter just flipped to "closed" and every
+ * new family checkout now gets the standing post-cap rate instead of the
+ * founding one (both already automatic -- see resolveDiscountPercent in
+ * src/lib/domain/billing.ts). Nothing on the landing page or in pricing
+ * needs a manual flip; this email is purely a heads-up so the founder
+ * knows to review the marketing copy/CTAs and, when ready, trigger the
+ * one-click go-live email via the Owner Portal's "Founding Spots" tab.
+ */
+export async function notifyOwnerOfFoundingMemberCapReached(cap: number): Promise<void> {
+  await sendNotificationEmail(
+    `All ${cap} Founding Member spots are claimed`,
+    `The last Founding Member spot was just used -- the public counter now shows the program as closed.\n\n` +
+      `Nothing needs to change in code: every family checkout now automatically gets the standing post-cap ` +
+      `discount instead of the founding rate (see /owner/subscriptions), and the landing page's counter/CTA ` +
+      `already reflects "closed" live.\n\n` +
+      `Worth doing manually: skim the marketing copy/CTAs for anything that still implies spots are open, and ` +
+      `when real launch happens, trigger the "Send go-live email to founding members" button on the Owner ` +
+      `Portal's "Founding Spots" tab so everyone who locked in the discount knows they can now pay and subscribe.`,
+  );
+}
+
+/**
+ * Customer-facing "we're live" email to a family tenant that already
+ * locked in a Founding Member discount (tenants.founding_member_discount)
+ * -- fired only from the owner-triggered sendFoundingMemberLaunchEmailAction
+ * (src/lib/actions/owner-founding-members.ts), never automatically, per
+ * founder request to review/time this at real launch. States their exact
+ * locked-in rate so there's no ambiguity about what they're coming back to.
+ */
+export async function sendFoundingMemberLaunchEmail(
+  to: string,
+  params: { annualPercent: number; monthlyPercent: number },
+): Promise<void> {
+  await sendEmail(
+    to,
+    "Ownly is live — your Founding Member discount is ready",
+    `Good news -- Ownly is officially live, and your Founding Member discount is locked in and ready to use.\n\n` +
+      `As a Founding Member you get ${params.annualPercent}% off your first annual payment, or ` +
+      `${params.monthlyPercent}% off your first monthly payment, on Family or Family Plus.\n\n` +
+      `Head to ${BASE_URL}/dashboard/billing to subscribe -- the discount applies automatically at checkout, ` +
+      `no code needed.`,
+  );
+}
+
+/**
  * A family tenant tapped to claim a plan from their dashboard home
  * (PlanClaimCard, migration 0057) -- pre-Stripe, so this is intent to
  * follow up on, not a real subscription yet. See the Owner Portal's

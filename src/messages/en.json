@@ -520,6 +520,17 @@
       "nursery_staff": "Staff"
     }
   },
+  "partnerAccept": {
+    "title": "Set up your Partner account",
+    "body": "You're approved for the Ownly Partner Program -- your referral code is {referralCode}. Set a password below to activate your login.",
+    "email": "Email address",
+    "fullName": "Your full name",
+    "password": "Password",
+    "submit": "Activate my account",
+    "invalidOrExpired": "This invite link is invalid or has expired. Ask the owner to send you a new one.",
+    "alreadyUsed": "This invite has already been used.",
+    "emailConfirmationPending": "Almost there — check your email to confirm your address, then open this same link again to finish setting up your account."
+  },
   "avatar": {
     "title": "Avatar",
     "hair": "Hair",

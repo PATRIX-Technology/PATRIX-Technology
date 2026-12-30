@@ -214,7 +214,15 @@ export function OwnerPartnersSection({
         showToast({ title: "Couldn't approve application", description: result.error, tone: 'error' });
         return;
       }
-      showToast({ title: `Approved -- referral code ${code.toUpperCase()} is now active.`, tone: 'success' });
+      if (result.invited) {
+        showToast({
+          title: 'Invite sent -- no Ownly account existed yet for this email.',
+          description: 'They\'ll get an email with a one-time link to set up their Partner account directly.',
+          tone: 'success',
+        });
+      } else {
+        showToast({ title: `Approved -- referral code ${code.toUpperCase()} is now active.`, tone: 'success' });
+      }
       await refreshAll();
     });
   }
@@ -396,23 +404,26 @@ export function OwnerPartnersSection({
                   </p>
                   {app.pitch && <p className="mt-1 text-sm text-ink-600">{app.pitch}</p>}
                 </div>
+                {app.invite_pending && <Badge tone="info">Invite sent -- awaiting applicant</Badge>}
               </div>
-              <div className="mt-3 flex flex-wrap items-end gap-3">
-                <TextField
-                  label="Referral code to issue"
-                  value={
-                    referralCodeDrafts[app.id] ?? app.desired_referral_code ?? app.desired_username.toUpperCase()
-                  }
-                  onChange={(e) => setReferralCodeDrafts((prev) => ({ ...prev, [app.id]: e.target.value }))}
-                  disabled={isPending}
-                />
-                <Button onClick={() => handleApprove(app.id)} disabled={isPending} size="sm">
-                  Approve
-                </Button>
-                <Button onClick={() => handleReject(app.id)} variant="danger" disabled={isPending} size="sm">
-                  Reject
-                </Button>
-              </div>
+              {!app.invite_pending && (
+                <div className="mt-3 flex flex-wrap items-end gap-3">
+                  <TextField
+                    label="Referral code to issue"
+                    value={
+                      referralCodeDrafts[app.id] ?? app.desired_referral_code ?? app.desired_username.toUpperCase()
+                    }
+                    onChange={(e) => setReferralCodeDrafts((prev) => ({ ...prev, [app.id]: e.target.value }))}
+                    disabled={isPending}
+                  />
+                  <Button onClick={() => handleApprove(app.id)} disabled={isPending} size="sm">
+                    Approve
+                  </Button>
+                  <Button onClick={() => handleReject(app.id)} variant="danger" disabled={isPending} size="sm">
+                    Reject
+                  </Button>
+                </div>
+              )}
             </div>
           ))}
         </div>

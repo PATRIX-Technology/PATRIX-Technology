@@ -83,6 +83,34 @@ describe('sendWelcomeEmail', () => {
     expect(capturedBody!.text).toMatch(/سارة/);
   });
 
+  it('renders cleanly in English when firstName is empty/whitespace -- no stray comma', async () => {
+    let capturedBody: { subject: string; text: string } | null = null;
+    global.fetch = vi.fn(async (_url, init?: RequestInit) => {
+      capturedBody = JSON.parse(init!.body as string);
+      return { ok: true } as Response;
+    }) as unknown as typeof fetch;
+
+    await sendWelcomeEmail('parent@example.com', 'en', '   ');
+
+    expect(capturedBody!.subject).toBe('Welcome to Ownly 🎉');
+    expect(capturedBody!.text.startsWith('Hi there,')).toBe(true);
+    expect(capturedBody!.text).not.toMatch(/Hi\s*,/);
+  });
+
+  it('renders cleanly in Arabic when firstName is empty/whitespace -- no dangling يا', async () => {
+    let capturedBody: { subject: string; text: string } | null = null;
+    global.fetch = vi.fn(async (_url, init?: RequestInit) => {
+      capturedBody = JSON.parse(init!.body as string);
+      return { ok: true } as Response;
+    }) as unknown as typeof fetch;
+
+    await sendWelcomeEmail('parent@example.com', 'ar', '');
+
+    expect(capturedBody!.subject).toBe('مرحبًا بك في Ownly 🎉');
+    expect(capturedBody!.text.startsWith('أهلًا بك،')).toBe(true);
+    expect(capturedBody!.subject).not.toMatch(/يا/);
+  });
+
   it('never throws even when the underlying send fails', async () => {
     global.fetch = vi.fn(async () => {
       throw new Error('network down');

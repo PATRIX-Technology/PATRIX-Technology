@@ -565,19 +565,20 @@ export async function notifyOwnerOfClientError(params: {
  */
 export async function sendWelcomeEmail(to: string, locale: 'en' | 'ar', firstName: string): Promise<void> {
   const ctaUrl = `${BASE_URL}/${locale}/dashboard/children`;
+  const name = firstName.trim();
 
   if (locale === 'ar') {
     await sendEmail(
       to,
-      `مرحبًا بك في Ownly يا ${firstName} 🎉`,
-      `أهلًا ${firstName}،\n\nيسعدنا انضمامك إلى Ownly!\n\nالخطوة التالية هي إنشاء أول قصة شخصية مجانية لطفلك.\n\nابدأ الآن: ${ctaUrl}`,
+      name ? `مرحبًا بك في Ownly يا ${name} 🎉` : 'مرحبًا بك في Ownly 🎉',
+      `${name ? `أهلًا ${name}،` : 'أهلًا بك،'}\n\nيسعدنا انضمامك إلى Ownly!\n\nالخطوة التالية هي إنشاء أول قصة شخصية مجانية لطفلك.\n\nابدأ الآن: ${ctaUrl}`,
     );
     return;
   }
 
   await sendEmail(
     to,
-    `Welcome to Ownly, ${firstName} 🎉`,
-    `Hi ${firstName},\n\nWelcome to Ownly! We're so glad you're here.\n\nThe next step is to create your child's first free personalized story.\n\nGet started: ${ctaUrl}`,
+    name ? `Welcome to Ownly, ${name} 🎉` : 'Welcome to Ownly 🎉',
+    `${name ? `Hi ${name},` : 'Hi there,'}\n\nWelcome to Ownly! We're so glad you're here.\n\nThe next step is to create your child's first free personalized story.\n\nGet started: ${ctaUrl}`,
   );
 }

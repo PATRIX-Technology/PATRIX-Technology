@@ -125,11 +125,13 @@ const plans = [
     // Later lowered 14 -> 11 as a deliberate standalone monthly price
     // point (the landing page's Monthly/Annual toggle) -- see
     // docs/DECISIONS.md "Monthly/Annual pricing toggle + single-story
-    // entry card". Annual price is unaffected; the founding-member
-    // discount is applied live to price_annual_cents only, never to
+    // entry card". Annual later corrected 135 -> 132 (= 12 x 11, see
+    // migration 0121) -- annual is now exactly 12x monthly, no separate
+    // annual-vs-monthly discount; the founding-member/partner discount
+    // is still applied live to price_annual_cents only, never to
     // price_monthly_cents.
     price_monthly_cents: 1100,
-    price_annual_cents: 13500,
+    price_annual_cents: 13200,
     currency: 'USD',
     vat_inclusive: true,
     stories_per_month: 1,
@@ -141,9 +143,10 @@ const plans = [
     key: 'family_plus',
     name: 'Family Plus',
     // See the "family" entry above for why this is 22 (was 29) -- same
-    // standalone monthly price-point decision, annual untouched.
+    // standalone monthly price-point decision. Annual later corrected
+    // 285 -> 264 (= 12 x 22, see migration 0121).
     price_monthly_cents: 2200,
-    price_annual_cents: 28500,
+    price_annual_cents: 26400,
     currency: 'USD',
     vat_inclusive: true,
     stories_per_month: 3,
@@ -164,11 +167,11 @@ const plans = [
   {
     key: 'family_aed',
     name: 'Family',
-    // 11 USD * ~3.6725 AED/USD peg, rounded to nearest AED 5 (same
-    // convention as price_annual_cents below) -- see the "family" USD
-    // entry above for why this moved from 14/50 to 11/40.
+    // 11 USD * ~3.6725 AED/USD peg, rounded to nearest AED 5 -- see the
+    // "family" USD entry above for why this moved from 14/50 to 11/40.
+    // Annual later corrected 495 -> 480 (= 12 x 40, see migration 0121).
     price_monthly_cents: 4000,
-    price_annual_cents: 49500,
+    price_annual_cents: 48000,
     currency: 'AED',
     vat_inclusive: true,
     stories_per_month: 1,
@@ -180,9 +183,10 @@ const plans = [
     key: 'family_plus_aed',
     name: 'Family Plus',
     // 22 USD * ~3.6725 AED/USD peg, rounded to nearest AED 5 -- see the
-    // "family" USD entry above.
+    // "family" USD entry above. Annual later corrected 1045 -> 960
+    // (= 12 x 80, see migration 0121).
     price_monthly_cents: 8000,
-    price_annual_cents: 104500,
+    price_annual_cents: 96000,
     currency: 'AED',
     vat_inclusive: true,
     stories_per_month: 3,

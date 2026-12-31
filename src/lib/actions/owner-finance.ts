@@ -456,13 +456,24 @@ export interface BreakEvenEstimate {
   totalFixedCostsAedMinor: number;
   familyPlanName: string;
   familyPriceAedMinor: number;
+  familyStoriesPerMonth: number;
+  familyAiCostAedMinor: number;
   familyMarginAedMinor: number;
   familiesNeeded: number;
   nurseryPlanName: string;
   nurseryPriceAedMinor: number;
+  nurseryStoriesPerMonth: number;
+  nurseryAiCostAedMinor: number;
   nurseryMarginAedMinor: number;
   nurseriesNeeded: number;
 }
+
+/** $1.50 per story generated, Gemini's real per-story API cost -- a
+ * variable, per-customer cost, distinct from the FIXED "Infra & AI"
+ * overhead line in monthly_expense_templates (hosting/platform fees),
+ * which is already counted once in totalFixedCostsAedMinor below and
+ * must never be subtracted again here. */
+const AI_COST_USD_PER_STORY = 1.5;
 
 /**
  * How many paying families, or how many paying nurseries, alone would
@@ -472,11 +483,13 @@ export interface BreakEvenEstimate {
  * nursery" rather than a blended target. Uses the cheapest active plan
  * per tenant type (Family / Starter) as a representative, conservative
  * price point -- a real mix of plans would break even sooner than this
- * estimate. Stripe's own fee isn't pulled from stripe_fee_sync_entries
- * here (no real-volume data to average yet) -- it's a labeled
- * assumption (2.9% + AED 1.00/charge, Stripe's standard UAE card rate),
- * clearly separate from the real, synced Stripe-fee cost line elsewhere
- * in this file.
+ * estimate. Each plan's margin nets out two labeled assumptions: Stripe's
+ * fee (2.9% + AED 1.00/charge, Stripe's standard UAE card rate -- not
+ * pulled from stripe_fee_sync_entries, no real-volume data to average
+ * yet) and the real per-story Gemini AI cost (AI_COST_USD_PER_STORY x
+ * that plan's stories_per_month allowance, converted to AED at the same
+ * peg used everywhere else in this codebase). Neither assumption is the
+ * real, synced Stripe-fee cost line elsewhere in this file.
  */
 export async function getBreakEvenEstimateAction(): Promise<
   { estimate: BreakEvenEstimate } | { error: string }
@@ -498,8 +511,16 @@ export async function getBreakEvenEstimateAction(): Promise<
       .select('amount_minor, currency')
       .gte('expense_month', monthStartStr)
       .lt('expense_month', nextMonthStartStr),
-    supabase.from('plans').select('name, price_monthly_cents').eq('key', 'family_aed').maybeSingle(),
-    supabase.from('plans').select('name, price_monthly_cents').eq('key', 'starter').maybeSingle(),
+    supabase
+      .from('plans')
+      .select('name, price_monthly_cents, stories_per_month')
+      .eq('key', 'family_aed')
+      .maybeSingle(),
+    supabase
+      .from('plans')
+      .select('name, price_monthly_cents, stories_per_month')
+      .eq('key', 'starter')
+      .maybeSingle(),
   ]);
   if (expensesError) return { error: errorMessage(expensesError) };
 
@@ -510,22 +531,33 @@ export async function getBreakEvenEstimateAction(): Promise<
   const totalFixedCostsAedMinor = combineIntoCurrency(costsByCurrency, 'AED');
 
   const stripeFeeEstimateAedMinor = (priceMinor: number) => Math.round(priceMinor * 0.029) + 100;
-  const marginAedMinor = (priceMinor: number) => priceMinor - stripeFeeEstimateAedMinor(priceMinor);
+  const aiCostAedMinor = (storiesPerMonth: number) =>
+    Math.round(AI_COST_USD_PER_STORY * storiesPerMonth * AED_PER_USD * 100);
+  const marginAedMinor = (priceMinor: number, storiesPerMonth: number) =>
+    priceMinor - stripeFeeEstimateAedMinor(priceMinor) - aiCostAedMinor(storiesPerMonth);
 
   const familyPriceAedMinor = familyPlan?.price_monthly_cents ?? 4000;
+  const familyStoriesPerMonth = familyPlan?.stories_per_month ?? 1;
   const nurseryPriceAedMinor = nurseryPlan?.price_monthly_cents ?? 74900;
-  const familyMarginAedMinor = marginAedMinor(familyPriceAedMinor);
-  const nurseryMarginAedMinor = marginAedMinor(nurseryPriceAedMinor);
+  const nurseryStoriesPerMonth = nurseryPlan?.stories_per_month ?? 25;
+  const familyAiCostAedMinor = aiCostAedMinor(familyStoriesPerMonth);
+  const nurseryAiCostAedMinor = aiCostAedMinor(nurseryStoriesPerMonth);
+  const familyMarginAedMinor = marginAedMinor(familyPriceAedMinor, familyStoriesPerMonth);
+  const nurseryMarginAedMinor = marginAedMinor(nurseryPriceAedMinor, nurseryStoriesPerMonth);
 
   return {
     estimate: {
       totalFixedCostsAedMinor,
       familyPlanName: familyPlan?.name ?? 'Family',
       familyPriceAedMinor,
+      familyStoriesPerMonth,
+      familyAiCostAedMinor,
       familyMarginAedMinor,
       familiesNeeded: familyMarginAedMinor > 0 ? Math.ceil(totalFixedCostsAedMinor / familyMarginAedMinor) : 0,
       nurseryPlanName: nurseryPlan?.name ?? 'Starter',
       nurseryPriceAedMinor,
+      nurseryStoriesPerMonth,
+      nurseryAiCostAedMinor,
       nurseryMarginAedMinor,
       nurseriesNeeded: nurseryMarginAedMinor > 0 ? Math.ceil(totalFixedCostsAedMinor / nurseryMarginAedMinor) : 0,
     },

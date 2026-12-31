@@ -259,14 +259,27 @@ even with the added labour.
   below — this one pays in stories, to whoever did the inviting
   (nursery or family alike), not cash to a nursery specifically.
 
-Families don't have a pilot/Founding-Partner phase — no free trial
-class exists on this side (see "No free trial" above) — so there's
-only one pricing table, not two.
+Families do have a launch-only Founding Member Program, separate from
+the nursery Founding-Partner pilot above: the first 20 families to try
+Ownly get 1 free story, plus 40% off an annual plan (or 10% off
+monthly, with a partner code) if they choose a plan within 48 hours of
+creating that free story. After those 20 spots are used, a family
+needs a partner code to get any discount at all — a standing 10% off
+any subscription plan, never Single Story. There's still only one price
+list (below) — the discount is applied at checkout, not a second table.
 
-| Plan | Monthly | Annual (≈2 months free) | Digital stories / month | Story suggestions / month |
+| Plan | Monthly | Annual (= 12× monthly, no built-in discount) | Digital stories / month | Story suggestions / month |
 |---|---|---|---|---|
-| **Family** | $14 / AED 50 | $135 / AED 495 | 1 | 3 |
-| **Family Plus** | $29 / AED 105 | $285 / AED 1,045 | 3 | 5 |
+| **Family** | $11 / AED 40 | $132 / AED 480 | 1 | 3 |
+| **Family Plus** | $22 / AED 80 | $264 / AED 960 | 3 | 5 |
+
+Annual is exactly 12× the monthly price for both tiers — there is no
+"2 months free" or other built-in annual discount on the base price
+itself (that framing is retired; see "Annual pricing — margin check"
+below for why). The only discounts a family ever sees are the
+founding-member/partner-code promotions layered on top at checkout
+(see "Founding Partner launch pricing" above), never a standing
+annual-vs-monthly discount.
 
 - **Family** (built — `plans.key = 'family'`, AED twin `family_aed`,
   `audience = 'family'`): cheaper per-story than a one-off purchase
@@ -335,8 +348,8 @@ pricing, worth revisiting once there's real market/competitor data:
 | Starter | 749 | 199 | 7,185 | 1,949 |
 | Growth | 1,949 | 525 | 18,735 | 5,025 |
 | Network | 5,249 | 1,425 | 50,235 | 13,665 |
-| Family | 50 | 14 | 495 | 135 |
-| Family Plus | 105 | 29 | 1,045 | 285 |
+| Family | 40 | 11 | 480 | 132 |
+| Family Plus | 80 | 22 | 960 | 264 |
 
 Still worth resolving once a merchant-of-record setup is chosen: which
 entity is actually the seller of record for a USD sale to a nursery
@@ -347,26 +360,40 @@ read on this rather than a guess made in code).
 
 ### Annual pricing — margin check
 
-Every tier's annual price applies roughly the same ~18-20% discount off
-12× the monthly price (not a strict "2 months free" — see the table
-note above) — this compresses margin below the monthly figure (the
-discount comes straight off the top of an already cost-covering price),
-so it needs its own check rather than assuming "the monthly price is
-fine, so annual is fine too." At $1.50/story COGS, full usage every
-month of the year:
+The nursery tiers' annual prices still apply roughly the same ~18-20%
+discount off 12× the monthly price (not a strict "2 months free" — see
+the table note above) — this compresses margin below the monthly
+figure (the discount comes straight off the top of an already
+cost-covering price), so it needs its own check rather than assuming
+"the monthly price is fine, so annual is fine too." **The two family
+tiers no longer have this annual discount** — their annual price is
+now exactly 12× monthly (see the pricing table above), so their annual
+margin and monthly margin are now identical by construction; they're
+listed below for comparison against the nursery tiers, not because
+annual billing changes their margin. At $1.50/story COGS, full usage
+every month of the year:
 
 | Tier | Annual price | Annual COGS (12× stories/mo) | Annual margin | Monthly margin |
 |---|---|---|---|---|
 | Starter | AED 7,185 | AED 1,656 | **~77%** | ~82% |
 | Growth | AED 18,735 | AED 6,612 | **~65%** | ~72% |
 | Network | AED 50,235 | AED 16,530 | **~67%** | ~74% |
-| Family | AED 495 | AED 66 | **~87%** | ~89% |
-| Family Plus | AED 1,045 | AED 198 | **~81%** | ~85% |
+| Family | AED 480 | AED 66 | **~86%** | ~86% |
+| Family Plus | AED 960 | AED 198 | **~79%** | ~79% |
 
 All five are solidly profitable — none are a loss, and none needs a
 founder decision on the annual discount any more: with Network's quota
 fixed at 250 stories/mo (see above), its annual margin (~67%) sits
 in line with the other tiers rather than standing out as the thin one.
+
+This COGS-only view (AI/story cost, no Stripe fee) is this table's own
+established convention for comparing tiers against each other — it
+isn't the same thing as the break-even box's per-customer margin on
+`/owner/finance`, which nets out both the AI cost *and* an estimated
+Stripe card fee to answer a different question (how many subscribers,
+alone, cover this month's actual fixed costs). Don't conflate the two:
+this table's "margin" is a COGS-only gross margin; the break-even
+box's is a net-of-fees contribution margin.
 
 ### Founding-partner coupon duration depends on billing interval
 

@@ -632,9 +632,11 @@ export function OwnerPnlReportTab({
             <strong>{money(breakEven.totalFixedCostsAedMinor, 'AED')}</strong>. Two separate
             scenarios below -- how many paying subscribers of just{' '}
             <em>one</em> type alone would cover that, using each type&apos;s cheapest active plan
-            as a conservative example. Stripe&apos;s card fee is estimated at 2.9% + AED 1.00 per
-            charge (a labeled assumption, not yet averaged from real synced fee data) -- so this is
-            an estimate, not an exact figure.
+            as a conservative example. Two labeled assumptions are netted out of each plan&apos;s
+            price, not yet averaged from real data: Stripe&apos;s card fee (2.9% + AED 1.00 per
+            charge) and the real per-story AI generation cost ($1.50/story -- separate from, and
+            not double-counted with, the fixed &quot;Infra &amp; AI&quot; hosting line above) -- so
+            this is an estimate, not an exact figure.
           </p>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <div className="rounded-lg border border-[rgb(var(--color-border))] p-3">
@@ -642,7 +644,11 @@ export function OwnerPnlReportTab({
                 Families on {breakEven.familyPlanName} ({money(breakEven.familyPriceAedMinor, 'AED')}/mo)
               </p>
               <p className="text-xs text-ink-500">
-                Money left per family after the estimated card fee:{' '}
+                AI cost: $1.50/story x {breakEven.familyStoriesPerMonth} stories/mo ={' '}
+                {money(breakEven.familyAiCostAedMinor, 'AED')}/mo
+              </p>
+              <p className="text-xs text-ink-500">
+                Money left per family after the estimated card fee and AI cost:{' '}
                 {money(breakEven.familyMarginAedMinor, 'AED')}/mo
               </p>
               <p className="mt-1 text-lg font-semibold text-ink-900">
@@ -654,7 +660,11 @@ export function OwnerPnlReportTab({
                 Nurseries on {breakEven.nurseryPlanName} ({money(breakEven.nurseryPriceAedMinor, 'AED')}/mo)
               </p>
               <p className="text-xs text-ink-500">
-                Money left per nursery after the estimated card fee:{' '}
+                AI cost: $1.50/story x {breakEven.nurseryStoriesPerMonth} stories/mo ={' '}
+                {money(breakEven.nurseryAiCostAedMinor, 'AED')}/mo
+              </p>
+              <p className="text-xs text-ink-500">
+                Money left per nursery after the estimated card fee and AI cost:{' '}
                 {money(breakEven.nurseryMarginAedMinor, 'AED')}/mo
               </p>
               <p className="mt-1 text-lg font-semibold text-ink-900">

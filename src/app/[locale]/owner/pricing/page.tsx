@@ -12,14 +12,34 @@ import { OwnerTabs } from '@/components/dashboard/OwnerTabs';
  * export of the pricing deck; if a plan price changes, re-export and
  * replace the file in public/images/owner-pricing/, this page doesn't
  * read pricing from the DB or domain code.
+ *
+ * The family tier has three variants, since the price a family actually
+ * sees depends on which of the three groups they're in: a plain
+ * no-partner family, one of the first 20 founding families, or a family
+ * using a partner code. family-first20.jpg and family-partner.jpg don't
+ * exist yet -- drop them into public/images/owner-pricing/ once
+ * available; until then those two cards render a broken image, which is
+ * expected and harmless (owner-only reference page).
  */
 const PRICING_REFERENCES = [
   {
-    key: 'family',
-    title: 'Family (B2C)',
+    key: 'family-regular',
+    title: 'Family (B2C) — no partner code',
+    subtitle: 'Single Story, Family, and Family Plus plans at the standard list price.',
+    src: '/images/owner-pricing/family-regular.jpg',
+  },
+  {
+    key: 'family-first20',
+    title: 'Family (B2C) — first 20 founding families',
     subtitle:
-      'Single Story, Family, and Family Plus plans — including the Founding Partner discount.',
-    src: '/images/owner-pricing/family.jpg',
+      '1 free story + 40% off annual (or 10% off monthly with a partner code), if a plan is chosen within 48 hours of the free story.',
+    src: '/images/owner-pricing/family-first20.jpg',
+  },
+  {
+    key: 'family-partner',
+    title: 'Family (B2C) — partner code',
+    subtitle: '10% off any subscription plan (never Single Story), first billing period only.',
+    src: '/images/owner-pricing/family-partner.jpg',
   },
   {
     key: 'nursery',

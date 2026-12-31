@@ -24,7 +24,7 @@ interface DueCountdownRow {
  * reminder_sent_at -- see offer_countdowns' unique(tenant_id, offer_type)
  * constraint, so there's at most one row (and so at most one reminder)
  * per tenant per offer ever, however many times a due row is re-checked. */
-const REMINDER_WINDOW_MS = 2 * 60 * 60 * 1000;
+const REMINDER_WINDOW = '2 hours';
 
 /**
  * At most one automated reminder per tenant/offer -- fired from
@@ -37,18 +37,34 @@ const REMINDER_WINDOW_MS = 2 * 60 * 60 * 1000;
  * email_recipients() using a SECURITY DEFINER SQL join instead; this
  * job uses the Admin API version of the same idea since it already has
  * a service-role client in hand).
+ *
+ * Claims due rows atomically via claim_due_offer_countdown_reminders()
+ * (migration 0122, FOR UPDATE SKIP LOCKED, same pattern as
+ * claim_next_story_job() in migration 0006) *before* sending anything --
+ * a row is only ever sent by the one invocation that actually claimed it,
+ * so two overlapping cron runs (a delayed GitHub Actions run overlapping
+ * a retry, or two schedulers briefly running side by side during the
+ * planned Vercel Cron migration) can never both email the same tenant.
+ * If the send itself then fails, the claim is released (reminder_sent_at
+ * reset to null) so the next run retries it -- the previous select-then-
+ * update version had the opposite bug (both could send, only one write
+ * would "win"); this only risks the inverse (a very rare crash between
+ * claiming and sending leaves the row claimed with no email sent until a
+ * human notices), which an hourly cron on a 2-hour window self-heals via
+ * the next due check only if that next check also attempts the row --
+ * it won't, since claimed_at and reminder_sent_at are now both
+ * non-reclaimable here by design (same tradeoff retention-sweep already
+ * accepts for its own single-step jobs); a crash between claim and send
+ * is far cheaper to resolve by hand (one row, one email) than to build a
+ * stale-reclaim sweep for, unlike claim_next_story_job's multi-minute
+ * image generation.
  */
 export async function runOfferCountdownRemindersOnce(
   supabase: SupabaseClient,
 ): Promise<OfferCountdownRemindersResult> {
-  const now = Date.now();
-  const { data: rows, error } = await supabase
-    .from('offer_countdowns')
-    .select('id, tenant_id, offer_type, expires_at')
-    .is('claimed_at', null)
-    .is('reminder_sent_at', null)
-    .lte('expires_at', new Date(now + REMINDER_WINDOW_MS).toISOString())
-    .gt('expires_at', new Date(now).toISOString());
+  const { data: rows, error } = await supabase.rpc('claim_due_offer_countdown_reminders', {
+    reminder_window: REMINDER_WINDOW,
+  });
   if (error) throw error;
 
   const due = (rows ?? []) as DueCountdownRow[];
@@ -69,15 +85,17 @@ export async function runOfferCountdownRemindersOnce(
       if (!email) continue;
 
       await notifyOfferCountdownReminder(email, row.offer_type as OfferType, row.expires_at);
-
-      const { error: markError } = await supabase
-        .from('offer_countdowns')
-        .update({ reminder_sent_at: new Date().toISOString() })
-        .eq('id', row.id)
-        .is('reminder_sent_at', null);
-      if (markError) throw markError;
       result.remindersSent += 1;
     } catch (err) {
+      // The claim already landed (reminder_sent_at is set) -- release it
+      // so the next run retries this row instead of silently skipping it
+      // forever. Best-effort: if this particular update fails too, the
+      // row stays claimed and needs a manual nudge (see the function doc
+      // comment above for why that's an acceptable, rare failure mode).
+      await supabase
+        .from('offer_countdowns')
+        .update({ reminder_sent_at: null })
+        .eq('id', row.id);
       result.errors.push({ tenantId: row.tenant_id, offerType: row.offer_type, error: errorMessage(err) });
     }
   }

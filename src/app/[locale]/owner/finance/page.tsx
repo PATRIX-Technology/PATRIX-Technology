@@ -16,6 +16,7 @@ import {
   listMonthlyExpenseTemplatesAction,
   listMonthlyRevenueEntriesAction,
   getCorporateTaxSettingsAction,
+  getBreakEvenEstimateAction,
 } from '@/lib/actions/owner-finance';
 import { getGlobalSpendCapAction } from '@/lib/actions/owner-ai-spend';
 
@@ -68,9 +69,10 @@ export default async function OwnerFinancePage(props: { params: Promise<{ locale
     listMonthlyExpenseTemplatesAction(),
     listMonthlyRevenueEntriesAction(),
   ]);
-  const [spendCapResult, corporateTaxSettingsResult] = await Promise.all([
+  const [spendCapResult, corporateTaxSettingsResult, breakEvenResult] = await Promise.all([
     getGlobalSpendCapAction(),
     getCorporateTaxSettingsAction(),
+    getBreakEvenEstimateAction(),
   ]);
 
   if ('error' in configResult) {
@@ -113,6 +115,7 @@ export default async function OwnerFinancePage(props: { params: Promise<{ locale
         initialCorporateTaxSettings={
           'settings' in corporateTaxSettingsResult ? corporateTaxSettingsResult.settings : null
         }
+        initialBreakEven={'estimate' in breakEvenResult ? breakEvenResult.estimate : null}
       />
     </div>
   );

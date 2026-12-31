@@ -31,7 +31,7 @@
       "ctaSecondary": "See how it works",
       "imageAlt": "An illustrated page from a child’s personalised Ownly storybook"
     },
-    "trustBar": "Loved by families across the UAE and beyond",
+    "trustBar": "Personalized stories in English and Arabic, made for families in the UAE and beyond",
     "demoVideo": {
       "title": "Watch it in action",
       "body": "A quick look at picking a theme and the finished, illustrated story it creates.",
@@ -107,11 +107,11 @@
       "heroBullet2": "Written in Arabic, English, or both together",
       "heroBullet3": "Your child stars as the hero overcoming tough habits",
       "spotsOpen": "{remaining} / {cap} free spots left",
-      "spotsFull": "All {cap} free spots claimed — join the waitlist for 40% off at launch",
+      "spotsFull": "All {cap} free spots claimed — join the waitlist for 10% off at launch with a partner code",
       "stage1Title": "First 20 founding families",
-      "stage1Body": "1 free story + 40% off annual at launch",
+      "stage1Body": "1 free story + 40% off annual — choose your plan within 48 hours of your free story",
       "stage2Title": "After the first 20",
-      "stage2Body": "40% off annual at launch (no free story)",
+      "stage2Body": "10% off any subscription with a partner code (no free story)",
       "save": "Save {amount}/yr",
       "storiesPerYear": "{count} stories/yr",
       "priceSuffix": "/yr",
@@ -129,15 +129,15 @@
       "cta": "Create a Story — Make Your Child the Hero",
       "whatsappCta": "Chat with us on WhatsApp",
       "whatsappMessage": "Hi! I'd like to know more about the Ownly Founding Member offer.",
-      "trustNote": "No payment required today • Billing starts only at official launch with your 40% discount locked in.",
-      "waitlistFormTitle": "Lock in your 40% launch discount",
-      "waitlistFormBody": "The 20 free-story spots are full, but you can still join the waitlist to lock in 40% off annual plans at launch — no free trial story, zero cost to us today.",
+      "trustNote": "No payment required today • Billing starts only at official launch, with your exact rate confirmed then.",
+      "waitlistFormTitle": "Join the waitlist for 10% off at launch",
+      "waitlistFormBody": "The 20 free-story spots are full, but you can still join the waitlist for 10% off any subscription at launch if you're referred by a partner — no free trial story, zero cost to us today.",
       "waitlistName": "Your name",
       "waitlistEmail": "Email address",
       "waitlistWhatsapp": "WhatsApp number (optional)",
       "waitlistSubmit": "Join the waitlist",
       "waitlistSuccessTitle": "You're on the waitlist",
-      "waitlistSuccessBody": "We'll email you at official launch with your 40% discount locked in.",
+      "waitlistSuccessBody": "We'll email you at official launch with your discount details.",
       "claimedTitle": "You're in as a Founding Member",
       "claimedBody": "1 free personalized story has been added to your account, and your {discountPercent}% annual discount will apply automatically at checkout.",
       "claimedCta": "Create your free story now",
@@ -705,7 +705,8 @@
       "email_domain": "Email, Domain & Support Verification",
       "final_qa": "Final QA & Launch",
       "post_incorporation": "Go-Live Checklist (Post-Incorporation)",
-      "security_post_launch": "Security / Post-Launch"
+      "security_post_launch": "Security / Post-Launch",
+      "recurring_monthly": "Every Month"
     },
     "status": {
       "pending": "Pending",
@@ -853,6 +854,11 @@
         "why": "The Partner Portal's bilingual login issue was already fixed separately — this is the final confirmation pass that nothing else regressed, in either language, right before real users arrive.",
         "what": "Walk through home, pricing, /partner, /partner/apply, /contact, and a full checkout in both /en and /ar, checking layout, RTL mirroring, and that every action actually completes."
       },
+      "qa_checkout_48h_rule": {
+        "title": "Confirm checkout follows the same 48-hour rule as the timer",
+        "why": "The dashboard's 48-hour countdown is a pre-launch, real-time-only UI feature (offer_countdowns/plan_claims) layered on top of the real discount rule in resolveDiscountPercent -- but the real Stripe checkout route never reads that countdown or any expiry flag today, because real billing (FEATURE_BILLING) is still off. Once real billing turns on, a founding member whose 48-hour window already closed must not still be able to check out at the 40%/10% founding rate.",
+        "what": "Before accepting real payments, verify checkout's discount decision actually respects each tenant's 48-hour window the same way the dashboard countdown does (not just that the dashboard UI displays an expiry) -- test a tenant whose window has closed and confirm checkout no longer offers the expired rate."
+      },
       "partner_payout_fee_terms_live": {
         "title": "Confirm partner payout fee terms are live and reviewed",
         "why": "/partner/terms now explicitly states transfer fees are deducted from the partner's payout, never absorbed by Ownly, and both the owner admin view and the partner's own dashboard display the gross/fee/net breakdown per payout -- worth a final human check that the copy and the numbers actually agree before real partners see a real payout.",
@@ -865,7 +871,7 @@
       },
       "qa_email_founding_members_on_launch": {
         "title": "Email every locked-in Founding Member that we've officially launched",
-        "why": "A family tenant who already claimed one of the first 20 spots locked in 40% off annual (or 10% off monthly) billing, whether or not they also came through a partner referral link — but nothing tells them real payment is live now, so a claimed discount they forgot about just expires unused.",
+        "why": "A family tenant who claimed one of the first 20 free-story spots has 48 hours from creating that story to choose a plan and get their rate: 40% off annual, or 10% off monthly only if referred by a partner. Once that window closes without them choosing, their rate drops to whatever their partner code gives them (or nothing) — but nothing tells them real payment is live now, so a tenant who already chose within the window just has their discount sitting unused.",
         "what": "Built: the Owner Portal's Founding Spots tab has a \"Send go-live email to founding members\" button that emails everyone who locked in the discount and hasn't subscribed yet, stating their exact locked-in rate (40% annual / 10% monthly) with a direct link to /dashboard/billing — and marks each one sent so clicking it again never double-emails anyone. Trigger it once, right when billing truly goes live for real customers — not before."
       },
       "post_incorp_license_number_placement": {
@@ -892,6 +898,31 @@
         "title": "Rotate exposed API keys",
         "why": "Any API key pasted into chat, a shared doc, or a non-production env file during development should be treated as potentially exposed — rotating before real money and real user data flow through the system closes that window. The Stripe Live secret key and the Supabase service_role key are the highest-value targets: the Stripe key can move real funds once Live mode is on, and the service_role key bypasses every RLS policy in the database.",
         "what": "Once live payments begin, rotate the Stripe Live secret key and the Supabase service_role key first, then work through every other key in docs/NEEDS_FROM_ME.md's env var list. Update the rotated values in Vercel Production env vars immediately after rotating so nothing silently breaks."
+      },
+      "security_github_repo_private": {
+        "title": "Make the GitHub repository private and confirm deployment still works",
+        "why": "A public repository on GitHub lets anyone read the source, including anyone who finds it before launch. Making it private is safe on Vercel's Pro plan (confirmed live via the Vercel API, December 2026) -- the old Hobby-plan restriction on private organization-owned repos does not apply here.",
+        "what": "Follow the exact step-by-step order recorded in docs/DECISIONS.md, then confirm a new deployment builds and goes live on the production domain afterward exactly as before."
+      },
+      "security_vercel_cron_migration": {
+        "title": "Move scheduled jobs from GitHub Actions to Vercel Cron, tested",
+        "why": "story-worker-cron's 5-minute schedule bills GitHub Actions minutes against the free private-repo allowance once the repo is private; Vercel Cron (available on Pro down to 1-minute precision) runs the same jobs without that risk, protected the same way (CRON_SECRET + APP_URL).",
+        "what": "Each job runs successfully on Vercel Cron and is verified side-by-side with the existing GitHub Actions run before that workflow is disabled, so nothing is ever double-run or silently dropped."
+      },
+      "security_vendor_2fa": {
+        "title": "Two-factor login enabled on every vendor account",
+        "why": "GitHub, Vercel, Supabase, Stripe, and the domain registrar account each hold enough access to do real damage on their own (ship malicious code, read the database, move real money, or redirect the domain) -- a password alone on any one of them is a single point of failure.",
+        "what": "Turn on two-factor authentication on the GitHub account, the Vercel team account, the Supabase account, the Stripe account, and the account that manages the production domain, and confirm each one actually prompts for the second factor on the next login."
+      },
+      "recurring_security_access_review": {
+        "title": "Monthly: review security updates, GitHub/Vercel usage, and who has access",
+        "why": "Access and usage drift over time even when nothing is visibly broken -- a monthly look catches a forgotten collaborator, a usage spike worth investigating, or a dependency update that's been sitting unapplied, before any of it becomes an incident.",
+        "what": "Once a month: check for outstanding dependency/security updates, review GitHub Actions and Vercel usage against plan limits, and review the current member/collaborator list on GitHub, Vercel, Supabase, and Stripe."
+      },
+      "recurring_remove_unused_access": {
+        "title": "Monthly: remove access and keys no longer used",
+        "why": "An old collaborator's access or a rotated-but-not-deleted key is a standing risk that costs nothing to carry and nothing to notice -- until it's used by someone it shouldn't be.",
+        "what": "Once a month, alongside the access review above: remove any collaborator, team member, or API key that's no longer actively used, on every vendor account (GitHub, Vercel, Supabase, Stripe, email/domain)."
       }
     }
   },
@@ -1376,7 +1407,7 @@
         },
         {
           "question": "Is there a launch discount right now?",
-          "answer": "Yes. The first 20 families to try their free story get a locked-in launch discount: 40% off if you subscribe annually, or 10% off if you subscribe monthly — whether or not you came through a partner's referral link. Once those 20 spots are used, every family still gets a standing 10% off any subscription plan automatically (single-story purchases aren't discounted). Your exact rate always shows on the Billing page before you subscribe, so there's never a surprise at checkout."
+          "answer": "Yes. The first 20 families to try their free story get a launch discount: 40% off if you choose an annual plan within 48 hours of creating your free story, or 10% off monthly if you were referred by a partner (same 48-hour window). After those 20 spots are used, every family gets 10% off any subscription, but only if referred by a partner — there's no discount without one (single-story purchases are never discounted). Your exact rate always shows on the Billing page before you subscribe, so there's never a surprise at checkout."
         }
       ]
     },
@@ -1508,7 +1539,7 @@
         },
         {
           "question": "Does the first-20-families launch discount replace my 10% referral code?",
-          "answer": "Only while it's still open. The first 20 families to try Ownly for free (one shared pool across the whole platform, not per partner) get a bigger launch discount instead of your code — 40% off annual, 10% off monthly — and you still earn your full 12%/6% commission on their order either way, calculated on what they actually paid. Once those 20 spots are used, every family automatically gets a standing 10% off (never on Single Story), so your own 10% code stops being the differentiator — but your commission keeps accruing on every order you refer, discount or not."
+          "answer": "Only while it's still open, and only within 48 hours of the family's free story. The first 20 families to try Ownly for free (one shared pool across the whole platform, not per partner) get a bigger discount if they act in time — 40% off annual, or 10% off monthly if referred by a partner — and you still earn your full 12%/6% commission on their order either way, calculated on what they actually paid. Once those 20 spots are used, a family needs a partner code to get any discount at all — a standing 10% off any subscription (never Single Story) — so your own code becomes the only way a family gets a discount at that point, and your commission keeps accruing on every order you refer either way."
         },
         {
           "question": "Are any fees deducted from my payout?",
@@ -1544,7 +1575,7 @@
       },
       {
         "heading": "Your referral discount code",
-        "body": "Once your application is manually approved by the Ownly team, you may receive a unique referral code giving your audience 10% off. This code applies to subscription plans only — it does not apply to single-story (one-time) purchases. Right now, the first 20 families to try Ownly for free (one shared pool across the whole platform, not per partner, whether or not they came through a partner link) get a launch discount instead of your 10% code — 40% off if they subscribe annually, 10% off if they subscribe monthly. Once that pool of 20 is used up, every family — including ones with no partner code at all — automatically gets a standing 10% off any subscription plan (never single-story purchases), permanently, until Ownly changes that rate. The discounts never stack — a family always gets whichever single rate applies to them, never more than one at a time."
+        "body": "Once your application is manually approved by the Ownly team, you may receive a unique referral code giving your audience 10% off. This code applies to subscription plans only — it does not apply to single-story (one-time) purchases. Right now, the first 20 families to try Ownly for free (one shared pool across the whole platform, not per partner) get a launch discount instead of your 10% code if they choose a plan within 48 hours of their free story — 40% off if they subscribe annually, or 10% off monthly if they came through a partner code. Once that pool of 20 is used up, a family needs a partner code to get any discount at all — a standing 10% off any subscription plan (never single-story purchases), permanently, until Ownly changes that rate. The discounts never stack — a family always gets whichever single rate applies to them, never more than one at a time, and every discount applies to the first billing period only."
       },
       {
         "heading": "Payout cycle and minimum threshold",

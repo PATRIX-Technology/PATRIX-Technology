@@ -155,8 +155,13 @@ else has already been built and is documented in `docs/HANDOFF.md`.
    Once both are saved, the workflow will start succeeding on its next
    5-minute tick — no redeploy or further action needed. See
    `docs/DECISIONS.md` "Defending against a mid-generation function
-   timeout" for why this exists instead of Vercel's own Cron (Hobby
-   plan restricts that to once a day, too infrequent to matter here).
+   timeout" for why this exists instead of Vercel's own Cron. **Update,
+   December 2026:** that entry's original reason (Hobby plan restricts
+   Vercel Cron to once a day) no longer applies — the Vercel team is
+   confirmed on Pro, which supports 1-minute Cron precision. See the
+   December 2026 "GitHub repository privacy + Vercel Cron migration"
+   plan in `docs/DECISIONS.md` for the current plan to move this job
+   (and the other scheduled jobs) onto Vercel Cron instead.
 
    These same two secrets now also drive
    `.github/workflows/retention-sweep-cron.yml` (daily, see

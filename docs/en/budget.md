@@ -14,12 +14,12 @@ estimates, not quotes.
 | Business licence renewal | 7,000 | As specified by the founder |
 | Vercel Pro (1 seat) | 881 | $20/mo confirmed current rate; usage beyond the included credit bills separately |
 | Supabase Pro (1 project) | 1,102 | $25/mo confirmed current rate; usage beyond the included quota bills separately |
-| Claude subscription (support/engineering/product team) | 960 | AED 80/mo, founder-added this round — the AI tooling behind this app's own build/support work, distinct from the Gemini line below (that's the cost of *generating customer stories*, this is the cost of *building and running the business*) |
+| Claude subscription (support/engineering/product team) | 996 | AED 83/mo, confirmed against the live owner-portal expense template — the AI tooling behind this app's own build/support work, distinct from the Gemini line below (that's the cost of *generating customer stories*, this is the cost of *building and running the business*) |
 | Domain renewal (.ae) | 150 | AED 120-180/yr across registrars; a generic `.com` runs closer to AED 55/yr |
 | Business email (Google Workspace, 1 user) | 264 | Not yet set up — every proposal/contact document in this repo assumes a real @ownly address |
 | Apple Developer Program | 364 | Only if the iOS app is actually submitted; renews yearly |
-| Bookkeeping, VAT & corporate tax filing | 9,000 | Estimate, not a quote — UAE Corporate Tax (9% above AED 375k) and quarterly VAT filing need an accountant regardless of revenue |
-| **Subtotal, fixed recurring** | **19,721** | |
+| Bookkeeping, VAT & corporate tax filing | 1,000 | Estimate, not a quote — UAE Corporate Tax (9% above AED 375k) and quarterly VAT filing need an accountant regardless of revenue. Corrected from an earlier AED 9,000/yr placeholder once a real accountant gave this lower estimate. |
+| **Subtotal, fixed recurring** | **11,757** | |
 
 ## AI generation — variable, scales with usage
 
@@ -51,9 +51,9 @@ a constant.
 
 | | Annual (AED) |
 |---|---|
-| Fixed recurring (above) | 19,721 |
+| Fixed recurring (above) | 11,757 |
 | AI generation (Year 1 estimate) | 7,500 |
-| **Subtotal, recurring** | **27,221** |
+| **Subtotal, recurring** | **19,257** |
 
 ## One-time — year 1 only
 
@@ -78,14 +78,14 @@ Growth-tier AED 1,949/mo subscription nets about AED 57 in Stripe fees.
 
 | | AED |
 |---|---|
-| Recurring (every year) | 27,221 |
+| Recurring (every year) | 19,257 |
 | One-time (year 1 only) | 20,092 |
-| 15% contingency buffer | 7,097 |
-| **Year 1 total** | **54,410** |
+| 15% contingency buffer | 5,902 |
+| **Year 1 total** | **45,251** |
 | | |
-| Recurring (every year) | 27,221 |
-| 15% contingency buffer | 4,083 |
-| **Year 2+ ongoing total** | **31,304** |
+| Recurring (every year) | 19,257 |
+| 15% contingency buffer | 2,889 |
+| **Year 2+ ongoing total** | **22,146** |
 
 Year 2+'s recurring line still includes the AED 7,500 AI-generation
 estimate — realistic only if growth stays roughly where Year 1 left
@@ -103,22 +103,23 @@ How many of a single tier, subscribed for a full year, would cover the
 entire Year 1 budget on its own (net of that tier's own AI cost, before
 Stripe fees):
 
-- **Starter**: ~8 nurseries × 12 months
-- **Growth**: ~4 nurseries × 12 months
+- **Starter**: ~7 nurseries × 12 months
+- **Growth**: ~3 nurseries × 12 months
 - **Network**: ~2 nurseries × 12 months
 
-(Recalculated against the AED 54,410 Year 1 total above, using the
+(Recalculated against the AED 45,251 Year 1 total above, using the
 $1.50/story real-world AI cost from `docs/en/pricing.md` and the
 subscription prices raised 1.5x there — see `docs/DECISIONS.md`
-"Subscription prices raised 1.5x to restore pre-8-page margins". Every
-tier's breakeven count dropped sharply from the pre-price-increase
-figures (~13/~6/~6) since the price raise restored each tier's margin
-*and* raised the absolute AED amount of that margin per nursery.)
+"Subscription prices raised 1.5x to restore pre-8-page margins". These
+counts scale down from the AED 54,410-basis figures (~8/~4/~2) in
+exact proportion to the lower total, now that the accountant estimate
+above dropped from AED 9,000/yr to AED 1,000/yr — each tier's own
+margin is unchanged, only the total budget to cover is smaller.)
 
 In practice the mix will vary, and pilot/founding-partner discounts
 (see `docs/en/pricing.md`) mean early months contribute less than full
 price. Track the real number as soon as nurseries are signed: cumulative
-net contribution ÷ 54,410 gives exact progress through Year 1's budget.
+net contribution ÷ 45,251 gives exact progress through Year 1's budget.
 
 See also `docs/en/pricing.md` for what's charged and the nursery
 referral program these numbers assume.

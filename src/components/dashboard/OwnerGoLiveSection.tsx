@@ -57,6 +57,7 @@ const SECTIONS: { key: string; itemIds: string[] }[] = [
       'gemini_billing_paygo',
       'qa_bilingual_smoke_test',
       'partner_payout_fee_terms_live',
+      'qa_checkout_48h_rule',
       'qa_announce_launch',
     ],
   },
@@ -69,8 +70,26 @@ const SECTIONS: { key: string; itemIds: string[] }[] = [
       'post_incorp_attribution_stacking_clawback_verification',
     ],
   },
-  { key: 'security_post_launch', itemIds: ['security_rotate_exposed_api_keys'] },
+  {
+    key: 'security_post_launch',
+    itemIds: [
+      'security_rotate_exposed_api_keys',
+      'security_github_repo_private',
+      'security_vercel_cron_migration',
+      'security_vendor_2fa',
+    ],
+  },
 ];
+
+/** Recurring maintenance, not one-time launch readiness -- excluded from
+ * readinessPercent below so an ongoing monthly task can never hold the
+ * launch-readiness bar below 100%. No automatic monthly reset exists:
+ * marking one "done" just marks it done, same simple status model as
+ * every other item here -- it's on the owner to revisit it each month. */
+const RECURRING_SECTION: { key: string; itemIds: string[] } = {
+  key: 'recurring_monthly',
+  itemIds: ['recurring_security_access_review', 'recurring_remove_unused_access'],
+};
 
 const STATUS_BADGE_TONE: Record<GoLiveChecklistStatus, 'success' | 'neutral' | 'danger'> = {
   done: 'success',
@@ -146,7 +165,7 @@ export function OwnerGoLiveSection({ initialItems }: { initialItems: GoLiveCheck
         </div>
       </Card>
 
-      {SECTIONS.map((section) => (
+      {[...SECTIONS, RECURRING_SECTION].map((section) => (
         <Card key={section.key}>
           <CardTitle>{t(`sections.${section.key}`)}</CardTitle>
           <div className="mt-4 flex flex-col gap-4">

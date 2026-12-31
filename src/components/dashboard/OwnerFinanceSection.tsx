@@ -17,6 +17,7 @@ import {
   type MonthlyExpenseTemplateRow,
   type MonthlyRevenueEntryRow,
   type CorporateTaxSettings,
+  type BreakEvenEstimate,
 } from '@/lib/actions/owner-finance';
 import { computeZakahEstimateMinor } from '@/lib/domain/owner-finance';
 import { Card, CardTitle } from '@/components/ui/Card';
@@ -75,6 +76,7 @@ export function OwnerFinanceSection({
   initialMonthlyExpenseTemplates,
   initialMonthlyRevenueEntries,
   initialCorporateTaxSettings,
+  initialBreakEven,
 }: {
   initialConfig: PlatformFinanceConfig;
   initialExpenses: OwnerExpenseRow[];
@@ -86,6 +88,7 @@ export function OwnerFinanceSection({
   initialMonthlyExpenseTemplates: MonthlyExpenseTemplateRow[];
   initialMonthlyRevenueEntries: MonthlyRevenueEntryRow[];
   initialCorporateTaxSettings: CorporateTaxSettings | null;
+  initialBreakEven: BreakEvenEstimate | null;
 }) {
   const [config, setConfig] = useState(initialConfig);
   const [expenses, setExpenses] = useState(initialExpenses);
@@ -294,6 +297,7 @@ export function OwnerFinanceSection({
           initialReport={initialMonthlyReport}
           initialTemplates={initialMonthlyExpenseTemplates}
           initialRevenueEntries={initialMonthlyRevenueEntries}
+          breakEven={initialBreakEven}
         />
       )}
 

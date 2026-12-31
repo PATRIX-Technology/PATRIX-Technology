@@ -14,10 +14,12 @@ import {
   type QuarterlyPnlReportRow,
   type MonthlyExpenseTemplateRow,
   type MonthlyRevenueEntryRow,
+  type BreakEvenEstimate,
 } from '@/lib/actions/owner-finance';
 import { Card, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { TextField, Label } from '@/components/ui/Input';
+import { Badge } from '@/components/ui/Badge';
 
 function money(minor: number, currency: string) {
   return `${currency} ${(minor / 100).toFixed(2)}`;
@@ -68,11 +70,13 @@ export function OwnerPnlReportTab({
   initialReport,
   initialTemplates,
   initialRevenueEntries,
+  breakEven,
 }: {
   initialMonth: string;
   initialReport: MonthlyPnlReportRow | null;
   initialTemplates: MonthlyExpenseTemplateRow[];
   initialRevenueEntries: MonthlyRevenueEntryRow[];
+  breakEven: BreakEvenEstimate | null;
 }) {
   const [month, setMonth] = useState(initialMonth);
   const [report, setReport] = useState(initialReport);
@@ -142,7 +146,7 @@ export function OwnerPnlReportTab({
   function handleUpdateTemplate(
     id: string,
     input: Partial<
-      Pick<MonthlyExpenseTemplateRow, 'default_amount_minor' | 'is_variable' | 'active'>
+      Pick<MonthlyExpenseTemplateRow, 'default_amount_minor' | 'is_variable' | 'is_estimate' | 'active'>
     >,
   ) {
     startTransition(async () => {
@@ -563,7 +567,14 @@ export function OwnerPnlReportTab({
               className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[rgb(var(--color-border))] p-3"
             >
               <div>
-                <p className="text-sm font-medium text-ink-800">{t.category}</p>
+                <p className="text-sm font-medium text-ink-800">
+                  {t.category}
+                  {t.is_estimate && (
+                    <Badge tone="warning" className="ms-2 align-middle">
+                      Estimate
+                    </Badge>
+                  )}
+                </p>
                 {t.note && <p className="text-xs text-ink-400">{t.note}</p>}
               </div>
               <div className="flex items-center gap-2">
@@ -592,6 +603,15 @@ export function OwnerPnlReportTab({
                 <label className="flex items-center gap-1 text-xs text-ink-500">
                   <input
                     type="checkbox"
+                    checked={t.is_estimate}
+                    onChange={(e) => handleUpdateTemplate(t.id, { is_estimate: e.target.checked })}
+                    disabled={isPending}
+                  />
+                  Estimate
+                </label>
+                <label className="flex items-center gap-1 text-xs text-ink-500">
+                  <input
+                    type="checkbox"
                     checked={t.active}
                     onChange={(e) => handleUpdateTemplate(t.id, { active: e.target.checked })}
                     disabled={isPending}
@@ -603,6 +623,47 @@ export function OwnerPnlReportTab({
           ))}
         </div>
       </Card>
+
+      {breakEven && (
+        <Card>
+          <CardTitle>Break-even estimate</CardTitle>
+          <p className="mt-1 text-sm text-ink-500">
+            This month&apos;s recorded fixed costs are{' '}
+            <strong>{money(breakEven.totalFixedCostsAedMinor, 'AED')}</strong>. Two separate
+            scenarios below -- how many paying subscribers of just{' '}
+            <em>one</em> type alone would cover that, using each type&apos;s cheapest active plan
+            as a conservative example. Stripe&apos;s card fee is estimated at 2.9% + AED 1.00 per
+            charge (a labeled assumption, not yet averaged from real synced fee data) -- so this is
+            an estimate, not an exact figure.
+          </p>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <div className="rounded-lg border border-[rgb(var(--color-border))] p-3">
+              <p className="text-sm font-medium text-ink-800">
+                Families on {breakEven.familyPlanName} ({money(breakEven.familyPriceAedMinor, 'AED')}/mo)
+              </p>
+              <p className="text-xs text-ink-500">
+                Money left per family after the estimated card fee:{' '}
+                {money(breakEven.familyMarginAedMinor, 'AED')}/mo
+              </p>
+              <p className="mt-1 text-lg font-semibold text-ink-900">
+                {breakEven.familiesNeeded} families needed
+              </p>
+            </div>
+            <div className="rounded-lg border border-[rgb(var(--color-border))] p-3">
+              <p className="text-sm font-medium text-ink-800">
+                Nurseries on {breakEven.nurseryPlanName} ({money(breakEven.nurseryPriceAedMinor, 'AED')}/mo)
+              </p>
+              <p className="text-xs text-ink-500">
+                Money left per nursery after the estimated card fee:{' '}
+                {money(breakEven.nurseryMarginAedMinor, 'AED')}/mo
+              </p>
+              <p className="mt-1 text-lg font-semibold text-ink-900">
+                {breakEven.nurseriesNeeded} nurseries needed
+              </p>
+            </div>
+          </div>
+        </Card>
+      )}
 
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-3">

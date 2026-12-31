@@ -339,6 +339,10 @@ export interface AllOrderRow {
  * platform_order_ledger (0071), written by the Stripe webhook; starts
  * from whenever that migration landed plus a one-time backfill from
  * partner_orders' existing history, not from the beginning of time.
+ * Filtered to the deployment's own current livemode, same as
+ * getMonthlyPnlAction/getMonthlyPnlReportAction above -- a test-mode
+ * order (today, every order) must never show up as real income here or
+ * in this list's CSV export once Stripe goes Live.
  */
 export async function listAllOrdersAction(): Promise<
   { orders: AllOrderRow[] } | { error: string }
@@ -349,6 +353,7 @@ export async function listAllOrdersAction(): Promise<
     .select(
       'id, order_type, net_paid_amount_minor, currency, commission_amount_minor, created_at, tenants(name), partners(username)',
     )
+    .eq('livemode', isStripeLiveMode())
     .order('created_at', { ascending: false });
   if (error) return { error: errorMessage(error) };
   return {
@@ -415,6 +420,10 @@ export interface MonthlyExpenseTemplateRow {
   default_amount_minor: number;
   currency: string;
   is_variable: boolean;
+  /** True when this amount is a founder-entered estimate rather than a
+   * firm, invoiced number (migration 0119) -- surfaced as a visible
+   * badge in the owner portal rather than left to freeform note text. */
+  is_estimate: boolean;
   active: boolean;
   note: string | null;
 }
@@ -425,7 +434,7 @@ export async function listMonthlyExpenseTemplatesAction(): Promise<
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
     .from('monthly_expense_templates')
-    .select('id, category, default_amount_minor, currency, is_variable, active, note')
+    .select('id, category, default_amount_minor, currency, is_variable, is_estimate, active, note')
     .order('category');
   if (error) return { error: errorMessage(error) };
   return { templates: (data ?? []) as MonthlyExpenseTemplateRow[] };
@@ -434,13 +443,93 @@ export async function listMonthlyExpenseTemplatesAction(): Promise<
 export async function updateMonthlyExpenseTemplateAction(
   id: string,
   input: Partial<
-    Pick<MonthlyExpenseTemplateRow, 'default_amount_minor' | 'currency' | 'is_variable' | 'active'>
+    Pick<MonthlyExpenseTemplateRow, 'default_amount_minor' | 'currency' | 'is_variable' | 'is_estimate' | 'active'>
   >,
 ): Promise<ActionResult> {
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.from('monthly_expense_templates').update(input).eq('id', id);
   if (error) return { error: errorMessage(error) };
   return {};
+}
+
+export interface BreakEvenEstimate {
+  totalFixedCostsAedMinor: number;
+  familyPlanName: string;
+  familyPriceAedMinor: number;
+  familyMarginAedMinor: number;
+  familiesNeeded: number;
+  nurseryPlanName: string;
+  nurseryPriceAedMinor: number;
+  nurseryMarginAedMinor: number;
+  nurseriesNeeded: number;
+}
+
+/**
+ * How many paying families, or how many paying nurseries, alone would
+ * cover this month's actual recorded fixed costs (owner_expenses, same
+ * rows getMonthlyPnlAction sums) -- two separate single-type scenarios,
+ * not a mixed one, since the founder asked "per family and per
+ * nursery" rather than a blended target. Uses the cheapest active plan
+ * per tenant type (Family / Starter) as a representative, conservative
+ * price point -- a real mix of plans would break even sooner than this
+ * estimate. Stripe's own fee isn't pulled from stripe_fee_sync_entries
+ * here (no real-volume data to average yet) -- it's a labeled
+ * assumption (2.9% + AED 1.00/charge, Stripe's standard UAE card rate),
+ * clearly separate from the real, synced Stripe-fee cost line elsewhere
+ * in this file.
+ */
+export async function getBreakEvenEstimateAction(): Promise<
+  { estimate: BreakEvenEstimate } | { error: string }
+> {
+  const supabase = await createSupabaseServerClient();
+  const now = new Date();
+  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  const nextMonthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+  const monthStartStr = monthStart.toISOString().slice(0, 10);
+  const nextMonthStartStr = nextMonthStart.toISOString().slice(0, 10);
+
+  const [
+    { data: expenses, error: expensesError },
+    { data: familyPlan },
+    { data: nurseryPlan },
+  ] = await Promise.all([
+    supabase
+      .from('owner_expenses')
+      .select('amount_minor, currency')
+      .gte('expense_month', monthStartStr)
+      .lt('expense_month', nextMonthStartStr),
+    supabase.from('plans').select('name, price_monthly_cents').eq('key', 'family_aed').maybeSingle(),
+    supabase.from('plans').select('name, price_monthly_cents').eq('key', 'starter').maybeSingle(),
+  ]);
+  if (expensesError) return { error: errorMessage(expensesError) };
+
+  const costsByCurrency: Record<string, number> = {};
+  for (const e of expenses ?? []) {
+    costsByCurrency[e.currency] = (costsByCurrency[e.currency] ?? 0) + e.amount_minor;
+  }
+  const totalFixedCostsAedMinor = combineIntoCurrency(costsByCurrency, 'AED');
+
+  const stripeFeeEstimateAedMinor = (priceMinor: number) => Math.round(priceMinor * 0.029) + 100;
+  const marginAedMinor = (priceMinor: number) => priceMinor - stripeFeeEstimateAedMinor(priceMinor);
+
+  const familyPriceAedMinor = familyPlan?.price_monthly_cents ?? 4000;
+  const nurseryPriceAedMinor = nurseryPlan?.price_monthly_cents ?? 74900;
+  const familyMarginAedMinor = marginAedMinor(familyPriceAedMinor);
+  const nurseryMarginAedMinor = marginAedMinor(nurseryPriceAedMinor);
+
+  return {
+    estimate: {
+      totalFixedCostsAedMinor,
+      familyPlanName: familyPlan?.name ?? 'Family',
+      familyPriceAedMinor,
+      familyMarginAedMinor,
+      familiesNeeded: familyMarginAedMinor > 0 ? Math.ceil(totalFixedCostsAedMinor / familyMarginAedMinor) : 0,
+      nurseryPlanName: nurseryPlan?.name ?? 'Starter',
+      nurseryPriceAedMinor,
+      nurseryMarginAedMinor,
+      nurseriesNeeded: nurseryMarginAedMinor > 0 ? Math.ceil(totalFixedCostsAedMinor / nurseryMarginAedMinor) : 0,
+    },
+  };
 }
 
 /**

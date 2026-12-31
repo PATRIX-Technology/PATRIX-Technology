@@ -154,11 +154,14 @@ export default async function PartnerPortalPage(props: { params: Promise<{ local
     getPartnerPayoutThresholdAction(),
   ]);
 
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000';
+
   return (
     <div className="mx-auto max-w-5xl space-y-6 p-6 md:p-10">
       <h1 className="font-display text-2xl text-ink-900">{t('dashboardTitle')}</h1>
       <PartnerDashboard
         partner={partner}
+        appUrl={appUrl}
         mfaEnabled={mfaEnabled}
         orders={'orders' in ordersResult ? ordersResult.orders : []}
         batches={'batches' in batchesResult ? batchesResult.batches : []}

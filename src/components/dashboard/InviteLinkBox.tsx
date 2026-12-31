@@ -18,18 +18,44 @@ export function InviteLinkBox({
   locale,
   tenantType,
   referralCode,
+  paramName = 'ref',
+  copy,
 }: {
   appUrl: string;
   locale: string;
   tenantType: 'nursery' | 'family';
   referralCode: string;
+  /** 'ref' (default) resolves against tenants.referral_code
+   * (family-refers-family); 'partner' against partners.referral_code --
+   * two separate code spaces, see docs/DECISIONS.md "Partner referral
+   * links actually prefill the partner code field". */
+  paramName?: 'ref' | 'partner';
+  /** Overrides the 'referrals' namespace copy below -- needed for the
+   * partner dashboard, whose share message is about earning commission,
+   * not the family-refers-family "join me" framing. */
+  copy?: {
+    copyLink: string;
+    copied: string;
+    shareButton: string;
+    shareTitle: string;
+    shareText: string;
+    emailButton: string;
+  };
 }) {
   const t = useTranslations('referrals');
   const [copied, setCopied] = useState(false);
 
   const signUpPath = tenantType === 'family' ? 'family/sign-up' : 'sign-up';
-  const inviteUrl = `${appUrl}/${locale}/${signUpPath}?ref=${referralCode}`;
-  const shareText = t('shareText');
+  const inviteUrl = `${appUrl}/${locale}/${signUpPath}?${paramName}=${referralCode}`;
+  const labels = copy ?? {
+    copyLink: t('copyLink'),
+    copied: t('copied'),
+    shareButton: t('shareButton'),
+    shareTitle: t('shareTitle'),
+    shareText: t('shareText'),
+    emailButton: t('emailButton'),
+  };
+  const shareText = labels.shareText;
 
   async function handleCopy() {
     try {
@@ -54,7 +80,7 @@ export function InviteLinkBox({
   async function handleShare() {
     if (typeof navigator !== 'undefined' && navigator.share) {
       try {
-        await navigator.share({ title: t('shareTitle'), text: shareText, url: inviteUrl });
+        await navigator.share({ title: labels.shareTitle, text: shareText, url: inviteUrl });
       } catch {
         // AbortError (the person cancelled the share sheet) or any
         // other failure — no error toast needed either way.
@@ -66,7 +92,7 @@ export function InviteLinkBox({
 
   const whatsappHref = `https://wa.me/?text=${encodeURIComponent(`${shareText} ${inviteUrl}`)}`;
   const telegramHref = `https://t.me/share/url?url=${encodeURIComponent(inviteUrl)}&text=${encodeURIComponent(shareText)}`;
-  const emailHref = `mailto:?subject=${encodeURIComponent(t('shareTitle'))}&body=${encodeURIComponent(`${shareText}\n\n${inviteUrl}`)}`;
+  const emailHref = `mailto:?subject=${encodeURIComponent(labels.shareTitle)}&body=${encodeURIComponent(`${shareText}\n\n${inviteUrl}`)}`;
 
   return (
     <div className="flex flex-col gap-3">
@@ -75,12 +101,12 @@ export function InviteLinkBox({
           {inviteUrl}
         </code>
         <Button type="button" variant="secondary" size="sm" onClick={handleCopy}>
-          {copied ? t('copied') : t('copyLink')}
+          {copied ? labels.copied : labels.copyLink}
         </Button>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" onClick={handleShare}>
-          📤 {t('shareButton')}
+          📤 {labels.shareButton}
         </Button>
         {/* Direct links as an explicit, always-visible alternative to
             the native share sheet — useful on desktop browsers that
@@ -98,7 +124,7 @@ export function InviteLinkBox({
         </a>
         <a href={emailHref}>
           <Button type="button" variant="secondary" size="sm">
-            {t('emailButton')}
+            {labels.emailButton}
           </Button>
         </a>
       </div>

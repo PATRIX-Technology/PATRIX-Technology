@@ -15,6 +15,7 @@ import { Card, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/Input';
+import { InviteLinkBox } from '@/components/dashboard/InviteLinkBox';
 import { AED_PER_USD } from '@/lib/domain/partner-commission';
 
 /** First instant of the current UTC calendar month -- mirrors the
@@ -115,8 +116,10 @@ export function PartnerDashboard({
   batches,
   customers,
   threshold,
+  appUrl,
 }: {
   partner: PartnerContext;
+  appUrl: string;
   /** MFA is optional (recommended) for partners -- see docs/DECISIONS.md
    * "MFA made optional for the Partner Portal". This just drives the
    * status badge/CTA below; it doesn't gate anything in this component. */
@@ -234,6 +237,23 @@ export function PartnerDashboard({
           <Badge tone={partner.status === 'active' ? 'success' : 'warning'}>{partner.status}</Badge>
         </div>
         <p className="mt-3 text-sm text-ink-500">{t('referralCodeBody')}</p>
+        <div className="mt-4">
+          <InviteLinkBox
+            appUrl={appUrl}
+            locale={locale}
+            tenantType="family"
+            referralCode={partner.referralCode}
+            paramName="partner"
+            copy={{
+              copyLink: t('copyLink'),
+              copied: t('copied'),
+              shareButton: t('shareButton'),
+              shareTitle: t('shareTitle'),
+              shareText: t('shareText'),
+              emailButton: t('emailButton'),
+            }}
+          />
+        </div>
         {Object.keys(totalUnbatchedByCurrency).length > 0 && (
           <div className="mt-3 flex flex-wrap gap-3">
             {Object.entries(totalUnbatchedByCurrency).map(([currency, minor]) => (

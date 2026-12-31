@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createSupabaseServiceRoleClient } from '@/lib/supabase/service-role';
 import { runRetentionSweepOnce } from '@/lib/jobs/retention';
-import { isCronRequestAuthorized } from '@/lib/domain/cron';
+import { isCronRequestAuthorized, identifyCronCaller } from '@/lib/domain/cron';
 
 export const runtime = 'nodejs';
 // 300 is the Node.js ceiling on Vercel Pro (no Fluid Compute); raised from
@@ -25,7 +25,14 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
+  const caller = identifyCronCaller(request.headers.get('user-agent'));
   const supabase = createSupabaseServiceRoleClient();
-  const result = await runRetentionSweepOnce(supabase);
-  return NextResponse.json(result);
+  try {
+    const result = await runRetentionSweepOnce(supabase);
+    console.log(`[cron] job=retention-sweep caller=${caller} status=success`);
+    return NextResponse.json(result);
+  } catch (err) {
+    console.log(`[cron] job=retention-sweep caller=${caller} status=failure`);
+    throw err;
+  }
 }

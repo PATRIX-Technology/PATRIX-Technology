@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createSupabaseServiceRoleClient } from '@/lib/supabase/service-role';
 import { runOfferCountdownRemindersOnce } from '@/lib/jobs/offer-countdown-reminders';
-import { isCronRequestAuthorized } from '@/lib/domain/cron';
+import { isCronRequestAuthorized, identifyCronCaller } from '@/lib/domain/cron';
 
 export const runtime = 'nodejs';
 export const maxDuration = 300;
@@ -22,7 +22,14 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
+  const caller = identifyCronCaller(request.headers.get('user-agent'));
   const supabase = createSupabaseServiceRoleClient();
-  const result = await runOfferCountdownRemindersOnce(supabase);
-  return NextResponse.json(result);
+  try {
+    const result = await runOfferCountdownRemindersOnce(supabase);
+    console.log(`[cron] job=offer-countdown-reminders caller=${caller} status=success`);
+    return NextResponse.json(result);
+  } catch (err) {
+    console.log(`[cron] job=offer-countdown-reminders caller=${caller} status=failure`);
+    throw err;
+  }
 }

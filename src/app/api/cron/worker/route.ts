@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createSupabaseServiceRoleClient } from '@/lib/supabase/service-role';
 import { runWorkerOnce } from '@/lib/jobs/worker';
-import { isCronRequestAuthorized } from '@/lib/domain/cron';
+import { isCronRequestAuthorized, identifyCronCaller } from '@/lib/domain/cron';
 
 export const runtime = 'nodejs';
 // 300 is the Node.js ceiling on Vercel Pro (no Fluid Compute). Was capped
@@ -37,18 +37,25 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
+  const caller = identifyCronCaller(request.headers.get('user-agent'));
   const supabase = createSupabaseServiceRoleClient();
-  // runWorkerOnce's own deadlineMs defaults to 30_000, tuned for
-  // kickStoryWorkerAction's tight client-polled budget (see its docstring
-  // in worker.ts) -- this route doesn't share that constraint since the
-  // Vercel Pro upgrade raised its own maxDuration to 300 (see
-  // docs/DECISIONS.md "Vercel Pro upgrade"), but it was still inheriting
-  // the 30s default. 240_000 leaves a full minute of margin under this
-  // route's 300s ceiling for claiming, uploads, and other latency beyond
-  // the per-call GEMINI_REQUEST_TIMEOUT_MS/MODERATION_REQUEST_TIMEOUT_MS
-  // caps (25s/15s each), whose combined worst case per page (40s) was
-  // tighter than the old 30s wave deadline on its own -- see docs/DECISIONS.md
-  // "Cron worker deadline raised to use its real Vercel Pro ceiling".
-  const result = await runWorkerOnce(supabase, 50, 240_000);
-  return NextResponse.json(result);
+  try {
+    // runWorkerOnce's own deadlineMs defaults to 30_000, tuned for
+    // kickStoryWorkerAction's tight client-polled budget (see its docstring
+    // in worker.ts) -- this route doesn't share that constraint since the
+    // Vercel Pro upgrade raised its own maxDuration to 300 (see
+    // docs/DECISIONS.md "Vercel Pro upgrade"), but it was still inheriting
+    // the 30s default. 240_000 leaves a full minute of margin under this
+    // route's 300s ceiling for claiming, uploads, and other latency beyond
+    // the per-call GEMINI_REQUEST_TIMEOUT_MS/MODERATION_REQUEST_TIMEOUT_MS
+    // caps (25s/15s each), whose combined worst case per page (40s) was
+    // tighter than the old 30s wave deadline on its own -- see docs/DECISIONS.md
+    // "Cron worker deadline raised to use its real Vercel Pro ceiling".
+    const result = await runWorkerOnce(supabase, 50, 240_000);
+    console.log(`[cron] job=worker caller=${caller} status=success`);
+    return NextResponse.json(result);
+  } catch (err) {
+    console.log(`[cron] job=worker caller=${caller} status=failure`);
+    throw err;
+  }
 }

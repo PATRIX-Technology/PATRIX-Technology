@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { createSupabaseServiceRoleClient } from '@/lib/supabase/service-role';
 import { getStripeClient } from '@/lib/billing/stripe';
 import { syncStripeFees } from '@/lib/billing/stripe-fee-sync';
-import { isCronRequestAuthorized } from '@/lib/domain/cron';
+import { isCronRequestAuthorized, identifyCronCaller } from '@/lib/domain/cron';
 import { flags } from '@/lib/flags';
 
 export const runtime = 'nodejs';
@@ -35,12 +35,21 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
+  const caller = identifyCronCaller(request.headers.get('user-agent'));
+
   if (!flags.billing || !process.env.STRIPE_SECRET_KEY) {
+    console.log(`[cron] job=stripe-fee-sync caller=${caller} status=success`);
     return NextResponse.json({ skipped: true, reason: 'Billing is not configured on this deployment.' });
   }
 
   const stripe = getStripeClient();
   const serviceClient = createSupabaseServiceRoleClient();
-  const result = await syncStripeFees(stripe, serviceClient);
-  return NextResponse.json(result);
+  try {
+    const result = await syncStripeFees(stripe, serviceClient);
+    console.log(`[cron] job=stripe-fee-sync caller=${caller} status=success`);
+    return NextResponse.json(result);
+  } catch (err) {
+    console.log(`[cron] job=stripe-fee-sync caller=${caller} status=failure`);
+    throw err;
+  }
 }

@@ -42,6 +42,11 @@ end;
 $$;
 
 -- Only the service role should ever call this (the cron route runs with
--- the service-role key) -- no grant to `authenticated` or `anon`, same
--- convention as claim_next_story_job().
+-- the service-role key) -- no grant to `authenticated` or `anon`. Revoking
+-- from PUBLIC also strips the implicit access `service_role` gets via the
+-- PUBLIC pseudo-role by default, so it needs its own explicit grant --
+-- same pattern already used for other service-role-only RPCs (e.g.
+-- sync_quota_to_plan in migration 0016, service_consume_story_quota in
+-- 0027, record_ai_spend in 0029, refund_page_regeneration in 0055).
 revoke all on function claim_due_offer_countdown_reminders(interval) from public, anon, authenticated;
+grant execute on function claim_due_offer_countdown_reminders(interval) to service_role;

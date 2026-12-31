@@ -322,19 +322,49 @@ async function SamplesAndPlans({
   let familyPlanRows: Array<{
     key: string;
     name: string;
-    price_annual_cents: number;
-    price_monthly_cents: number;
+    price_annual_cents_usd: number;
+    price_monthly_cents_usd: number;
+    price_annual_cents_aed: number;
+    price_monthly_cents_aed: number;
     stories_per_month: number;
   }> = [];
+  let singleStoryPriceAedCents = 0;
   if (showPlanClaimCard && !flags.billing) {
-    const { data } = await supabase
-      .from('plans')
-      .select('key, name, price_annual_cents, price_monthly_cents, stories_per_month')
-      .eq('audience', 'family')
-      .eq('currency', 'USD')
-      .eq('is_active', true)
-      .order('price_annual_cents', { ascending: true });
-    familyPlanRows = data ?? [];
+    // Fetch both currencies' rows at once and pair them by base key
+    // (e.g. `family` <-> `family_aed`) rather than converting USD cents
+    // into AED at display time -- the AED prices are their own real
+    // `plans` rows (AED 40/80/480/960), not derived from a USD peg, so
+    // PlanClaimCard must read each currency's own stored cents directly.
+    // See docs/DECISIONS.md.
+    const [{ data: allFamilyPlans }, { data: singleStoryPricing }] = await Promise.all([
+      supabase
+        .from('plans')
+        .select('key, name, currency, price_annual_cents, price_monthly_cents, stories_per_month')
+        .eq('audience', 'family')
+        .eq('is_active', true),
+      supabase.from('single_story_pricing').select('price_minor').eq('id', true).maybeSingle(),
+    ]);
+    const aedByBaseKey = new Map(
+      (allFamilyPlans ?? [])
+        .filter((p) => p.currency === 'AED')
+        .map((p) => [p.key.replace(/_aed$/, ''), p]),
+    );
+    familyPlanRows = (allFamilyPlans ?? [])
+      .filter((p) => p.currency === 'USD')
+      .map((p) => {
+        const aed = aedByBaseKey.get(p.key);
+        return {
+          key: p.key,
+          name: p.name,
+          stories_per_month: p.stories_per_month,
+          price_annual_cents_usd: p.price_annual_cents,
+          price_monthly_cents_usd: p.price_monthly_cents,
+          price_annual_cents_aed: aed?.price_annual_cents ?? 0,
+          price_monthly_cents_aed: aed?.price_monthly_cents ?? 0,
+        };
+      })
+      .sort((a, b) => a.price_annual_cents_usd - b.price_annual_cents_usd);
+    singleStoryPriceAedCents = singleStoryPricing?.price_minor ?? 0;
   }
 
   return (
@@ -423,6 +453,7 @@ async function SamplesAndPlans({
                   alreadyClaimed={latestPlanClaim as AlreadyClaimedPlan | null}
                   tenantName={tenantName}
                   offerType={offerType}
+                  singleStoryPriceAedCents={singleStoryPriceAedCents}
                 />
               </div>
             </Card>

@@ -705,6 +705,7 @@
       "email_domain": "التحقق من البريد والنطاق والدعم",
       "final_qa": "الفحص النهائي والإطلاق",
       "post_incorporation": "قائمة ما بعد التأسيس القانوني",
+      "security_pre_launch": "الأمان (يجب إنجازه قبل الإطلاق)",
       "security_post_launch": "الأمان / ما بعد الإطلاق",
       "recurring_monthly": "كل شهر"
     },

@@ -16,10 +16,7 @@ import { OwnerTabs } from '@/components/dashboard/OwnerTabs';
  * The family tier has three variants, since the price a family actually
  * sees depends on which of the three groups they're in: a plain
  * no-partner family, one of the first 20 founding families, or a family
- * using a partner code. family-first20.jpg and family-partner.jpg don't
- * exist yet -- drop them into public/images/owner-pricing/ once
- * available; until then those two cards render a broken image, which is
- * expected and harmless (owner-only reference page).
+ * using a partner code.
  */
 const PRICING_REFERENCES = [
   {

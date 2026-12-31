@@ -217,3 +217,34 @@ export function activeDiscountPercentForInterval(
 ): number {
   return billingInterval === 'annual' ? annualDiscountPercent : monthlyDiscountPercent;
 }
+
+/**
+ * The exact discount math checkout itself applies (a single-period
+ * percent-off, e.g. a Stripe coupon with `duration: 'once'`): round to
+ * the nearest cent, never truncate. Shared by PlanClaimCard and
+ * BillingSection's pre-checkout preview so a displayed price can never
+ * drift from what real checkout charges -- the only thing that can
+ * still differ is the *base* `cents` passed in, which is why both
+ * callers must read it from the currency-specific plan row (see
+ * `formatPriceAmount` below) rather than converting one currency's cents
+ * into another at display time.
+ */
+export function discountedCents(baseCents: number, discountPercent: number): number {
+  if (discountPercent <= 0) return baseCents;
+  return Math.round((baseCents * (100 - discountPercent)) / 100);
+}
+
+/**
+ * Formats a cents amount as a plain decimal string, showing cents only
+ * when they're non-zero (e.g. 13200 -> "132", 7920 -> "79.20") -- every
+ * full list price and every AED discounted price in this app's price
+ * list lands on a whole unit, but a USD discounted price (e.g. $9.90,
+ * $79.20) does not, and silently rounding that to "$10"/"$79" would
+ * show the customer a different number than checkout actually charges.
+ * Does not add a currency symbol/code -- callers prefix "$"/"AED " (or
+ * whatever the locale calls for) themselves.
+ */
+export function formatPriceAmount(cents: number): string {
+  const amount = cents / 100;
+  return cents % 100 === 0 ? amount.toFixed(0) : amount.toFixed(2);
+}

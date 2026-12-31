@@ -4,7 +4,12 @@ import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
-import { activeDiscountPercentForInterval, annualSavingsPercent } from '@/lib/domain/billing';
+import {
+  activeDiscountPercentForInterval,
+  annualSavingsPercent,
+  discountedCents,
+  formatPriceAmount,
+} from '@/lib/domain/billing';
 import type { Plan, Subscription } from '@/types/database';
 
 type BillingInterval = 'monthly' | 'annual';
@@ -147,8 +152,7 @@ export function BillingSection({
       <div className="grid gap-4 sm:grid-cols-3">
         {visiblePlans.map((plan) => {
           const priceCents = billingInterval === 'annual' ? plan.price_annual_cents : plan.price_monthly_cents;
-          const discountedPriceCents =
-            activeDiscountPercent > 0 ? Math.round((priceCents * (100 - activeDiscountPercent)) / 100) : priceCents;
+          const discountedPriceCents = discountedCents(priceCents, activeDiscountPercent);
           const savings = annualSavingsPercent(plan);
           return (
             <div
@@ -161,10 +165,10 @@ export function BillingSection({
               {activeDiscountPercent > 0 ? (
                 <p className="mt-1">
                   <span className="text-sm font-normal text-ink-400 line-through">
-                    {(priceCents / 100).toFixed(0)} {plan.currency}
+                    {formatPriceAmount(priceCents)} {plan.currency}
                   </span>{' '}
                   <span className="text-2xl font-semibold text-ink-800">
-                    {(discountedPriceCents / 100).toFixed(0)} {plan.currency}
+                    {formatPriceAmount(discountedPriceCents)} {plan.currency}
                   </span>
                   <span className="text-sm font-normal text-ink-500">
                     {billingInterval === 'annual' ? '/yr' : '/mo'}
@@ -172,7 +176,7 @@ export function BillingSection({
                 </p>
               ) : (
                 <p className="mt-1 text-2xl font-semibold text-ink-800">
-                  {(priceCents / 100).toFixed(0)} {plan.currency}
+                  {formatPriceAmount(priceCents)} {plan.currency}
                   <span className="text-sm font-normal text-ink-500">
                     {billingInterval === 'annual' ? '/yr' : '/mo'}
                   </span>

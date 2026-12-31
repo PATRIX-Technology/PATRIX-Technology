@@ -71,13 +71,12 @@ const SECTIONS: { key: string; itemIds: string[] }[] = [
     ],
   },
   {
+    key: 'security_pre_launch',
+    itemIds: ['security_github_repo_private', 'security_vercel_cron_migration', 'security_vendor_2fa'],
+  },
+  {
     key: 'security_post_launch',
-    itemIds: [
-      'security_rotate_exposed_api_keys',
-      'security_github_repo_private',
-      'security_vercel_cron_migration',
-      'security_vendor_2fa',
-    ],
+    itemIds: ['security_rotate_exposed_api_keys'],
   },
 ];
 

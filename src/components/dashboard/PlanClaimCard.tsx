@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { claimPlanAction } from '@/lib/actions/plan-claim';
 import type { OfferType } from '@/lib/actions/offer-countdown';
-import { activeDiscountPercentForInterval } from '@/lib/domain/billing';
+import { activeDiscountPercentForInterval, discountedCents, formatPriceAmount } from '@/lib/domain/billing';
 import { whatsappLink } from '@/lib/config/contact';
 import { CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
@@ -16,8 +16,18 @@ type BillingInterval = 'annual' | 'monthly';
 type PlanRow = {
   key: string;
   name: string;
-  price_annual_cents: number;
-  price_monthly_cents: number;
+  // Each plan tier is backed by two real `plans` rows (e.g. `family` in
+  // USD, `family_aed` in AED) -- these are that row's own stored cents
+  // for each currency, never a converted value. There is no fixed
+  // USD<->AED peg in this app's pricing anymore: the AED prices were
+  // chosen as round UAE numbers (AED 40/80/480/960), not derived from
+  // the USD ones, so converting one into the other at display time
+  // would show a number that doesn't match what either currency's own
+  // Stripe price actually charges. See docs/DECISIONS.md.
+  price_annual_cents_usd: number;
+  price_monthly_cents_usd: number;
+  price_annual_cents_aed: number;
+  price_monthly_cents_aed: number;
   stories_per_month: number;
 };
 
@@ -28,18 +38,8 @@ export interface AlreadyClaimedPlan {
   discount_percent: number | null;
 }
 
-// Deliberately duplicated from PricingPlans.tsx rather than imported --
-// same reasoning as PlanPicker.tsx: PricingPlans backs the Founding
-// Member section and keeps its own pure peg/format helpers.
-const AED_PER_USD = 3.6725;
-
-function toDisplayCents(usdCents: number, currency: Currency): number {
-  if (currency === 'USD') return usdCents;
-  return Math.round((usdCents / 100) * AED_PER_USD) * 100;
-}
-
 function formatCurrency(cents: number, currency: Currency): string {
-  const amount = Math.round(cents / 100);
+  const amount = formatPriceAmount(cents);
   return currency === 'AED' ? `AED ${amount}` : `$${amount}`;
 }
 
@@ -65,6 +65,7 @@ export function PlanClaimCard({
   alreadyClaimed,
   tenantName,
   offerType,
+  singleStoryPriceAedCents,
 }: {
   plans: PlanRow[];
   /** First-payment discount percent for annual billing, if any applies
@@ -82,6 +83,12 @@ export function PlanClaimCard({
    * Passed straight through to claimPlanAction so a claim inside the
    * window locks that offer's discount in permanently. */
   offerType?: OfferType | null;
+  /** single_story_pricing's own stored AED price_minor (see
+   * src/app/api/billing/checkout/single-story/route.ts, which reads the
+   * same row) -- Single Story has no USD row in that table at all, so
+   * the USD figure below stays the one fixed, never-discounted display
+   * value ($15.00) rather than a converted one. */
+  singleStoryPriceAedCents: number;
 }) {
   const t = useTranslations('dashboard.planClaim');
   const shared = useTranslations('marketing.foundingMember');
@@ -108,10 +115,17 @@ export function PlanClaimCard({
   const hasDiscount = discountPercent > 0;
 
   function priceFor(plan: PlanRow): { display: string; perYearOrMonth: string } {
-    const baseUsdCents = billingInterval === 'monthly' ? plan.price_monthly_cents : plan.price_annual_cents;
-    const discountedUsdCents = hasDiscount ? Math.round((baseUsdCents * (100 - discountPercent)) / 100) : baseUsdCents;
+    const baseCents =
+      currency === 'USD'
+        ? billingInterval === 'monthly'
+          ? plan.price_monthly_cents_usd
+          : plan.price_annual_cents_usd
+        : billingInterval === 'monthly'
+          ? plan.price_monthly_cents_aed
+          : plan.price_annual_cents_aed;
+    const finalCents = hasDiscount ? discountedCents(baseCents, discountPercent) : baseCents;
     return {
-      display: formatCurrency(toDisplayCents(discountedUsdCents, currency), currency),
+      display: formatCurrency(finalCents, currency),
       perYearOrMonth: billingInterval === 'monthly' ? shared('priceSuffixMonthly') : shared('priceSuffix'),
     };
   }
@@ -165,7 +179,7 @@ export function PlanClaimCard({
   // plan_claims, since that table's billing_interval column only
   // accepts 'monthly' or 'annual' (see migration 0057), neither of
   // which fits a one-time purchase.
-  const singleStoryPrice = formatCurrency(toDisplayCents(1500, currency), currency);
+  const singleStoryPrice = formatCurrency(currency === 'USD' ? 1500 : singleStoryPriceAedCents, currency);
   const singleStoryWhatsappHref = whatsappLink(
     t('singleStory.whatsappMessage', { price: singleStoryPrice }),
   );
@@ -253,8 +267,7 @@ export function PlanClaimCard({
           </div>
 
           {hasDiscount && (
-            // Fixed saffron chip, outside both toggle pills -- same fix
-            // applied to PricingPlans's own toggle (see its comment).
+            // Fixed saffron chip, outside both toggle pills.
             // Shown for whichever interval currently has a discount --
             // e.g. a founding member's monthly rate only lights up here
             // when they were partner-referred, same matrix as annual.

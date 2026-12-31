@@ -705,6 +705,7 @@
       "email_domain": "Email, Domain & Support Verification",
       "final_qa": "Final QA & Launch",
       "post_incorporation": "Go-Live Checklist (Post-Incorporation)",
+      "security_pre_launch": "Security (Finish Before Launch)",
       "security_post_launch": "Security / Post-Launch",
       "recurring_monthly": "Every Month"
     },

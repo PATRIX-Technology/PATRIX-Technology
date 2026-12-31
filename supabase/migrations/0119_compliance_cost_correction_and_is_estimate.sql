@@ -1,7 +1,8 @@
 -- Corrects the "Fixed Compliance & Accounting" recurring expense
 -- template: the accountant/bookkeeping estimate dropped from
--- AED 9,000/yr to AED 1,000/yr per a real accountant quote (the SHAMS
--- licence renewal stays AED 7,000/yr, unchanged). New monthly default:
+-- AED 9,000/yr to AED 1,000/yr -- the founder's own corrected estimate,
+-- not an invoiced accountant quote (the SHAMS licence renewal stays
+-- AED 7,000/yr, unchanged). New monthly default:
 -- (7,000 + 1,000) / 12 = AED 666.67/mo, down from AED 1,333.33/mo.
 --
 -- The category text itself is NOT renamed -- owner-finance.ts and the

@@ -40,6 +40,7 @@ const SECTIONS: { key: string; itemIds: string[] }[] = [
       'stripe_fee_sync_first_prod_run_verified',
       'stripe_cutover_remove_prelaunch_plan_claim_message',
       'stripe_cutover_email_plan_claimants_on_launch',
+      'stripe_cutover_email_all_registered_users_on_launch',
     ],
   },
   { key: 'data_cleanup', itemIds: ['cleanup_demo_records', 'cleanup_finance_entries'] },

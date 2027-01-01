@@ -800,6 +800,11 @@
         "why": "A family tenant who tapped \"claim this plan\" on PlanClaimCard before Stripe Live was saved to plan_claims with a promise to be emailed once real billing goes live -- nothing does that automatically, so a claim just sits there unless the founder triggers it.",
         "what": "Built: the Owner Portal's \"Plans Chosen\" tab has a \"Send go-live email to every plan claimant\" button that emails everyone with a plan_claims row who hasn't subscribed yet, linking to /dashboard/billing -- and marks each one sent so clicking it again never double-emails anyone. Trigger it once, right when billing truly goes live -- not before. Broader than, and separate from, \"Email every locked-in Founding Member that we've officially launched\" above, which only covers founding_member_discount tenants."
       },
+      "stripe_cutover_email_all_registered_users_on_launch": {
+        "title": "Email every registered tenant (family + nursery, with or without a plan) that we've launched",
+        "why": "The two launch emails above each only reach one segment -- plan claimants, or Founding Members. A family or nursery tenant who signed up but never claimed anything and has no plan at all hears nothing when billing actually goes live, even though they're exactly who the offer is for.",
+        "what": "Not yet built. Add a one-click \"Send launch announcement to every tenant\" action to the Owner Portal (mirroring the plan-claimants and Founding Member launch-email tools: marks each tenant sent so clicking it again never double-emails anyone), emailing every family and nursery tenant regardless of plan/claim status with a \"we're live -- come take your offer\" message linking to /dashboard/billing. Trigger it once, right when billing truly goes live."
+      },
       "cleanup_demo_records": {
         "title": "Remove test/demo partner & customer records",
         "why": "demo-partner@ownlystories.com, the DEMOTEST referral code, and their test orders are clearly-labeled sandbox fixtures — they shouldn't appear in a live partner list or revenue report.",

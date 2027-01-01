@@ -5,6 +5,20 @@ import { getRateLimiter } from '@/lib/rate-limit';
 export const runtime = 'nodejs';
 
 /**
+ * Error messages known to come from something outside our own code --
+ * most commonly a browser extension (translator, ad blocker, Grammarly)
+ * editing the page's DOM at the same moment React tries to, so React's
+ * patch targets a node that's no longer where it expected. Harmless and
+ * not actionable on our end; filtered here so they stop reaching the
+ * founder's inbox. Matched loosely since the exact wording/casing can
+ * vary slightly across browsers.
+ */
+const KNOWN_HARMLESS_ERROR_PATTERNS = [
+  /insertBefore.*not a child of this node/i,
+  /removeChild.*not a child of this node/i,
+];
+
+/**
  * Receives a crash report from [locale]/error.tsx or global-error.tsx the
  * moment either boundary catches something, and emails the founder --
  * see docs/DECISIONS.md "Client-side crashes notify the founder instead
@@ -31,6 +45,10 @@ export async function POST(request: Request) {
     const stack = typeof body.stack === 'string' ? body.stack.slice(0, 8000) : undefined;
     const url = typeof body.url === 'string' ? body.url.slice(0, 500) : 'unknown';
     const locale = typeof body.locale === 'string' ? body.locale.slice(0, 10) : undefined;
+
+    if (KNOWN_HARMLESS_ERROR_PATTERNS.some((pattern) => pattern.test(message))) {
+      return NextResponse.json({ ok: true });
+    }
 
     await notifyOwnerOfClientError({ message, digest, stack, url, locale });
   } catch {

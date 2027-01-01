@@ -209,6 +209,28 @@ export async function sendPlanClaimLaunchEmail(to: string): Promise<void> {
 }
 
 /**
+ * Customer-facing "we're live" email to EVERY registered tenant (family
+ * or nursery), regardless of plan/claim status -- fired only from the
+ * owner-triggered sendLaunchAnnouncementEmailAction
+ * (src/lib/actions/owner-launch-announcement.ts), never automatically.
+ * Broadest of the three launch emails: sendFoundingMemberLaunchEmail only
+ * covers founding_member_discount tenants, sendPlanClaimLaunchEmail only
+ * covers plan_claims rows -- this one also reaches a tenant that signed
+ * up but never claimed anything, so it states no specific rate (whatever
+ * discount applies, if any, is still honored at checkout/manually).
+ */
+export async function sendLaunchAnnouncementEmail(to: string): Promise<void> {
+  await sendEmail(
+    to,
+    'Ownly is officially live 🎉',
+    `Good news -- Ownly is officially live.\n\n` +
+      `Thank you for being with us early. Come take a look at your plan options -- ` +
+      `any offer or discount you're eligible for is ready and waiting.\n\n` +
+      `Head to ${BASE_URL}/dashboard/billing whenever you're ready.`,
+  );
+}
+
+/**
  * At most one automated reminder per tenant/offer, fired by
  * src/lib/jobs/offer-countdown-reminders.ts when a real, DB-persisted
  * offer countdown (offer_countdowns, migration 0115) is about to

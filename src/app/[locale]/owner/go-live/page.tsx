@@ -5,7 +5,9 @@ import { getMfaStatus } from '@/lib/domain/mfa';
 import { Badge } from '@/components/ui/Badge';
 import { OwnerTabs } from '@/components/dashboard/OwnerTabs';
 import { OwnerGoLiveSection } from '@/components/dashboard/OwnerGoLiveSection';
+import { LaunchAnnouncementEmailControl } from '@/components/dashboard/LaunchAnnouncementEmailControl';
 import { listGoLiveChecklistItemsAction } from '@/lib/actions/go-live-checklist';
+import { getLaunchAnnouncementEmailRecipientsAction } from '@/lib/actions/owner-launch-announcement';
 
 export default async function OwnerGoLivePage(props: { params: Promise<{ locale: string }> }) {
   const params = await props.params;
@@ -33,8 +35,20 @@ export default async function OwnerGoLivePage(props: { params: Promise<{ locale:
   }
 
   const t = await getTranslations({ locale: params.locale, namespace: 'ownerGoLive' });
-  const result = await listGoLiveChecklistItemsAction();
+  const [result, launchEmailRecipients] = await Promise.all([
+    listGoLiveChecklistItemsAction(),
+    getLaunchAnnouncementEmailRecipientsAction(),
+  ]);
   const items = 'items' in result ? result.items : [];
+
+  const launchEmailPendingCount =
+    'recipients' in launchEmailRecipients
+      ? launchEmailRecipients.recipients.filter((r) => !r.alreadySubscribed && !r.alreadySent).length
+      : 0;
+  const launchEmailAlreadySentCount =
+    'recipients' in launchEmailRecipients
+      ? launchEmailRecipients.recipients.filter((r) => r.alreadySent).length
+      : 0;
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 p-6 md:p-10">
@@ -49,6 +63,11 @@ export default async function OwnerGoLivePage(props: { params: Promise<{ locale:
         <h2 className="font-display text-xl text-ink-900">{t('title')}</h2>
         <p className="mt-1 text-sm text-ink-500">{t('subtitle')}</p>
       </div>
+
+      <LaunchAnnouncementEmailControl
+        pendingCount={launchEmailPendingCount}
+        alreadySentCount={launchEmailAlreadySentCount}
+      />
 
       <OwnerGoLiveSection initialItems={items} />
     </div>

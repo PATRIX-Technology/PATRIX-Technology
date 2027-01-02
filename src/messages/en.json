@@ -20,9 +20,7 @@
   "marketing": {
     "topBar": {
       "text": "Questions? Get in touch",
-      "cta": "Contact us",
-      "whatsappCta": "WhatsApp +971 55 599 0694",
-      "whatsappMessage": "Hi! I have a question about Ownly."
+      "cta": "Contact us"
     },
     "hero": {
       "eyebrow": "Personalised storybooks starring your child",
@@ -74,9 +72,7 @@
       "phone": "Phone number (optional)",
       "organisationName": "Organisation (optional)",
       "message": "Anything you'd like us to know? (optional)",
-      "submit": "Book a demo",
-      "whatsappCta": "Or WhatsApp us directly",
-      "whatsappMessage": "Hi! I would like to book a demo of Ownly."
+      "submit": "Book a demo"
     },
     "faqTeaser": {
       "title": "Frequently asked questions",
@@ -128,7 +124,7 @@
       "monthlyCaption": "Flexible, cancel anytime",
       "regenerationsNote": "Includes up to 2 regenerations per story",
       "cta": "Create a Story — Make Your Child the Hero",
-      "whatsappCta": "Chat with us on WhatsApp",
+      "whatsappCta": "Email us your questions",
       "whatsappMessage": "Hi! I'd like to know more about the Ownly Founding Member offer.",
       "trustNote": "No payment required today • Billing starts only at official launch, with your exact rate confirmed then.",
       "waitlistFormTitle": "Join the waitlist for 10% off at launch",
@@ -330,12 +326,12 @@
       "choosePlanCta": "Choose this plan — {price}",
       "claimedTitle": "Congrats! 🎉 You're set — {plan} ({interval})",
       "claimedBody": "You've chosen your plan — we'll send you the full details by email as soon as we launch so you can officially activate your subscription.",
-      "whatsappPrefix": "Hi Ownly! I'd like to claim:",
+      "whatsappPrefix": "Claim a plan",
       "whatsappPlanLine": "Plan: {plan} — {interval}, {price}",
       "whatsappAccountLabel": "Account",
       "whatsappReachOutNote": "Please reach out to complete onboarding.",
-      "whatsappCta": "Message us on WhatsApp now for faster onboarding",
-      "whatsappAltCta": "Prefer WhatsApp? Message us directly instead",
+      "whatsappCta": "Email us now for faster onboarding",
+      "whatsappAltCta": "Want to go faster? Email us directly instead",
       "trustNote": "No payment required today — self-serve checkout and Stripe billing go live at official launch.",
       "singleStory": {
         "title": "Single Story (One-Time Purchase)",
@@ -347,7 +343,7 @@
           "No renewal, pay-as-you-go (one-time purchase, no subscription)",
           "Bilingual English & Arabic support"
         ],
-        "whatsappCta": "Message us on WhatsApp to buy",
+        "whatsappCta": "Email us to buy",
         "whatsappMessage": "Hi Ownly! I'd like to buy a Single Story — {price}."
       }
     },
@@ -472,12 +468,10 @@
   },
   "contactPage": {
     "title": "Contact us",
-    "body": "Have a question, an issue with a story, or need help with your nursery's account? Message us on WhatsApp and we'll get back to you.",
-    "whatsappCta": "Chat on WhatsApp",
-    "unavailable": "WhatsApp contact isn't set up yet - check back soon.",
+    "body": "Have a question, an issue with a story, or need help with your nursery's account? Email us and we'll get back to you.",
     "responseTime": "We usually reply within a few hours during UAE business hours.",
     "form": {
-      "intro": "Prefer email? Send us a message and we'll reply directly to your address.",
+      "intro": "Or send us a message below and we'll reply directly to your address.",
       "name": "Your name",
       "email": "Your email",
       "message": "Message",
@@ -1112,8 +1106,8 @@
     "suggestIdeaSubmit": "Send suggestion",
     "suggestIdeaClose": "Close",
     "suggestIdeaSuccessTitle": "Thanks — we've got it!",
-    "suggestIdeaSuccessBody": "Your idea has been saved. Tap below to also send it straight to our team on WhatsApp for the fastest response.",
-    "suggestIdeaWhatsappCta": "Send on WhatsApp",
+    "suggestIdeaSuccessBody": "Your idea has been saved. Tap below to also email it straight to our team for the fastest response.",
+    "suggestIdeaWhatsappCta": "Email us about it",
     "suggestIdeaWhatsappPrefix": "New story idea suggestion from",
     "suggestIdeaWhatsappDescriptionLabel": "Why it matters"
   },

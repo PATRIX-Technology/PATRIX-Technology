@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { getFoundingMemberStatusAction } from '@/lib/actions/founding-member';
-import { whatsappLink } from '@/lib/config/contact';
+import { mailtoLink } from '@/lib/config/contact';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -87,16 +87,12 @@ export async function FoundingMemberCounter({ locale }: { locale: string }) {
         </div>
       )}
 
-      {whatsappLink(t('whatsappMessage')) && (
-        <a
-          href={whatsappLink(t('whatsappMessage')) as string}
-          target="_blank"
-          rel="noreferrer"
-          className="mt-3 inline-block text-sm font-medium text-lagoon-600"
-        >
-          {t('whatsappCta')}
-        </a>
-      )}
+      <a
+        href={mailtoLink(t('whatsappCta'), t('whatsappMessage'))}
+        className="mt-3 inline-block text-sm font-medium text-lagoon-600"
+      >
+        {t('whatsappCta')}
+      </a>
 
       <p className="mt-4 text-xs text-ink-500">{t('trustNote')}</p>
     </Card>

@@ -9,20 +9,16 @@ import { useSafeFormReducer } from '@/lib/actions/use-safe-form-reducer';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { SubmitButton } from '@/components/ui/SubmitButton';
-import { whatsappLink } from '@/lib/config/contact';
+import { mailtoLink } from '@/lib/config/contact';
 
 /**
  * Lets a nursery or family suggest a new story theme/habit idea
  * straight from the Stories page — see docs/DECISIONS.md "Story
  * template suggestions". The suggestion is always saved to
  * story_template_suggestions first (durable, reviewable by the
- * founder any time); the WhatsApp button that appears afterwards is
- * an *additional*, optional fast-path — a plain wa.me link the
- * submitter taps themselves, not something sent automatically. There
- * is no WhatsApp Business API wired into this app (that needs a real
- * business account and API keys, a founder-side setup step), so a
- * one-tap pre-filled link is the only way to land this on his personal
- * WhatsApp without one.
+ * founder any time); the mailto button that appears afterwards is an
+ * *additional*, optional fast-path the submitter taps themselves, not
+ * something sent automatically.
  */
 export function SuggestTemplateDialog({
   tenantName,
@@ -56,7 +52,7 @@ export function SuggestTemplateDialog({
     '',
     `${t('suggestIdeaWhatsappDescriptionLabel')}: ${description}`,
   ].join('\n');
-  const waLink = whatsappLink(waMessage);
+  const waLink = mailtoLink(t('suggestIdeaWhatsappCta'), waMessage);
 
   return (
     <>
@@ -68,13 +64,11 @@ export function SuggestTemplateDialog({
           <div className="flex flex-col gap-4">
             <p className="text-sm text-ink-700">{t('suggestIdeaSuccessTitle')}</p>
             <p className="text-sm text-ink-600">{t('suggestIdeaSuccessBody')}</p>
-            {waLink && (
-              <a href={waLink} target="_blank" rel="noreferrer">
-                <Button type="button" className="w-full">
-                  {t('suggestIdeaWhatsappCta')}
-                </Button>
-              </a>
-            )}
+            <a href={waLink}>
+              <Button type="button" className="w-full">
+                {t('suggestIdeaWhatsappCta')}
+              </Button>
+            </a>
             <Button type="button" variant="secondary" onClick={handleClose}>
               {t('suggestIdeaClose')}
             </Button>

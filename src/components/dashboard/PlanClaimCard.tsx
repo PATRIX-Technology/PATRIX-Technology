@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { claimPlanAction } from '@/lib/actions/plan-claim';
 import type { OfferType } from '@/lib/actions/offer-countdown';
 import { activeDiscountPercentForInterval, discountedCents, formatPriceAmount } from '@/lib/domain/billing';
-import { whatsappLink } from '@/lib/config/contact';
+import { mailtoLink } from '@/lib/config/contact';
 import { CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -55,7 +55,7 @@ function formatCurrency(cents: number, currency: Currency): string {
  * -- tenant_id comes from the signed-in session, so picking a plan and
  * tapping the claim button is the whole flow. The claim is saved to
  * plan_claims (visible to the founder in the Owner Portal "Plan Claims"
- * tab) and the tenant is also offered a WhatsApp fast-path to message
+ * tab) and the tenant is also offered an email fast-path to message
  * the founder directly for onboarding help.
  */
 export function PlanClaimCard({
@@ -155,7 +155,7 @@ export function PlanClaimCard({
   // Built client-side because it needs the live selected plan baked in --
   // the claim already lands in plan_claims either way; this is the
   // additional, optional fast-path a tenant can tap themselves, same
-  // pattern as PlanPicker/SuggestTemplateDialog's WhatsApp buttons.
+  // pattern as PlanPicker/SuggestTemplateDialog's email buttons.
   const waLines = [
     t('whatsappPrefix'),
     '',
@@ -167,20 +167,21 @@ export function PlanClaimCard({
   ];
   if (tenantName) waLines.push(`${t('whatsappAccountLabel')}: ${tenantName}`);
   waLines.push('', t('whatsappReachOutNote'));
-  const whatsappHref = whatsappLink(waLines.join('\n'));
+  const contactHref = mailtoLink(t('whatsappPrefix'), waLines.join('\n'));
 
   // Single Story: a one-time, pay-as-you-go story credit -- not a
   // subscription, so it has no monthly/annual split and deliberately
   // never takes a discount (the 40% Founding Member rate is a cap-of-20
   // offer on the Family/Family Plus SUBSCRIPTION plans above, not on
   // this). Still follows the same currency toggle as those plans and
-  // the same "claim via WhatsApp, no real checkout yet" pattern as the
+  // the same "claim via email, no real checkout yet" pattern as the
   // rest of this card -- but doesn't go through claimPlanAction /
   // plan_claims, since that table's billing_interval column only
   // accepts 'monthly' or 'annual' (see migration 0057), neither of
   // which fits a one-time purchase.
   const singleStoryPrice = formatCurrency(currency === 'USD' ? 1500 : singleStoryPriceAedCents, currency);
-  const singleStoryWhatsappHref = whatsappLink(
+  const singleStoryContactHref = mailtoLink(
+    t('singleStory.whatsappCta'),
     t('singleStory.whatsappMessage', { price: singleStoryPrice }),
   );
   const singleStoryFeatures = t.raw('singleStory.features') as string[];
@@ -200,16 +201,12 @@ export function PlanClaimCard({
           </li>
         ))}
       </ul>
-      {singleStoryWhatsappHref && (
-        <a
-          href={singleStoryWhatsappHref}
-          target="_blank"
-          rel="noreferrer"
-          className="mt-3 inline-block text-sm font-medium text-lagoon-600"
-        >
-          {t('singleStory.whatsappCta')}
-        </a>
-      )}
+      <a
+        href={singleStoryContactHref}
+        className="mt-3 inline-block text-sm font-medium text-lagoon-600"
+      >
+        {t('singleStory.whatsappCta')}
+      </a>
     </div>
   );
 
@@ -221,16 +218,12 @@ export function PlanClaimCard({
             {t('claimedTitle', { plan: selectedPlan.name, interval: intervalLabel })}
           </p>
           <p className="mt-2 text-sm text-ink-600">{t('claimedBody')}</p>
-          {whatsappHref && (
-            <a
-              href={whatsappHref}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-3 inline-block text-sm font-medium text-lagoon-600"
-            >
-              {t('whatsappCta')}
-            </a>
-          )}
+          <a
+            href={contactHref}
+            className="mt-3 inline-block text-sm font-medium text-lagoon-600"
+          >
+            {t('whatsappCta')}
+          </a>
         </div>
         {singleStoryCard}
       </>
@@ -346,16 +339,9 @@ export function PlanClaimCard({
               ? t('claimAnnualCta', { percent: discountPercent, price: selectedPrice.display })
               : t('choosePlanCta', { price: selectedPrice.display })}
           </Button>
-          {whatsappHref && (
-            <a
-              href={whatsappHref}
-              target="_blank"
-              rel="noreferrer"
-              className="text-sm font-medium text-lagoon-600"
-            >
-              {t('whatsappAltCta')}
-            </a>
-          )}
+          <a href={contactHref} className="text-sm font-medium text-lagoon-600">
+            {t('whatsappAltCta')}
+          </a>
         </div>
         <p className="mt-3 text-xs text-ink-500">{t('trustNote')}</p>
       </div>

@@ -1,5 +1,4 @@
 import 'server-only';
-import { whatsappLink } from '@/lib/config/contact';
 
 /** Where every notification email goes -- currently just the founder's
  * own inbox; see docs/DECISIONS.md "Book-a-demo section". Also the
@@ -356,13 +355,9 @@ export async function notifyOwnerOfPaidPrintOrderBatch(params: {
     `Address: ${params.shippingAddress}`,
   ].join('\n');
 
-  const forwardLink = whatsappLink(`${summary}\n\nForward this to the print vendor.`);
-
   await sendNotificationEmail(
     `Paid print order (${params.items.length} ${params.items.length === 1 ? 'copy' : 'copies'}) — ${params.tenantName}`,
-    [summary, '', forwardLink ? `Tap to open this order in WhatsApp and forward it to the printer:\n${forwardLink}` : '']
-      .filter(Boolean)
-      .join('\n'),
+    [summary, '', 'Forward this to the print vendor.'].join('\n'),
   );
 }
 

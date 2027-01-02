@@ -19,7 +19,8 @@
   },
   "marketing": {
     "topBar": {
-      "text": "Questions? Chat with us directly",
+      "text": "Questions? Get in touch",
+      "cta": "Contact us",
       "whatsappCta": "WhatsApp +971 55 599 0694",
       "whatsappMessage": "Hi! I have a question about Ownly."
     },

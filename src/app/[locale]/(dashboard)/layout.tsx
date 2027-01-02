@@ -39,6 +39,7 @@ export default async function DashboardLayout(props: {
   const t = await getTranslations('dashboard.nav');
   const topBar = await getTranslations('marketing');
   const whatsappHref = whatsappLink(topBar('topBar.whatsappMessage'));
+  const contactHref = `/${params.locale}/contact`;
 
   // Nursery sign-up requires manual approval before any access -- see
   // docs/DECISIONS.md "Nursery sign-up requires manual approval before any
@@ -67,8 +68,8 @@ export default async function DashboardLayout(props: {
     <div className="flex min-h-screen flex-col">
       <TopContactBar
         text={topBar('topBar.text')}
-        whatsappCta={topBar('topBar.whatsappCta')}
-        whatsappHref={whatsappHref}
+        cta={topBar('topBar.cta')}
+        href={contactHref}
       />
       <div className="flex flex-1 flex-col md:flex-row">
         <DashboardNav

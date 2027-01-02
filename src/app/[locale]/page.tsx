@@ -13,7 +13,7 @@ import { DemoVideoPlayer } from '@/components/marketing/DemoVideoPlayer';
 import { DemoRequestForm } from '@/components/marketing/DemoRequestForm';
 import { FoundingMemberCounter } from '@/components/marketing/FoundingMemberCounter';
 import { loadSampleStoryManifest } from '@/lib/domain/sample-stories';
-import { whatsappLink, TIKTOK_URL, INSTAGRAM_URL } from '@/lib/config/contact';
+import { TIKTOK_URL, INSTAGRAM_URL } from '@/lib/config/contact';
 import { TopContactBar } from '@/components/marketing/TopContactBar';
 import { isLocale, type Locale } from '@/i18n/config';
 import { buildPageMetadata } from '@/lib/seo/metadata';
@@ -88,7 +88,7 @@ export default function MarketingHome(props: { params: Promise<{ locale: string 
     locale === 'ar' ? '/images/marketing/hero-ar.jpg' : '/images/marketing/hero-en.jpg';
   const sampleManifest = loadSampleStoryManifest();
 
-  const whatsappHref = whatsappLink(t('topBar.whatsappMessage'));
+  const contactHref = `/${locale}/contact`;
 
   const structuredData = {
     '@context': 'https://schema.org',
@@ -123,8 +123,8 @@ export default function MarketingHome(props: { params: Promise<{ locale: string 
       />
       <TopContactBar
         text={t('topBar.text')}
-        whatsappCta={t('topBar.whatsappCta')}
-        whatsappHref={whatsappHref}
+        cta={t('topBar.cta')}
+        href={contactHref}
       />
       <header className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-4 sm:gap-3 sm:px-6 sm:py-6">
         <div className="flex items-center gap-2 sm:gap-3">

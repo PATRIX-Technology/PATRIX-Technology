@@ -9,11 +9,11 @@ import { signOutAction } from '@/lib/actions/auth';
 // the dashboard is actually usable yet.
 export function PendingApprovalScreen({
   locale,
-  whatsappHref,
+  contactHref,
   labels,
 }: {
   locale: string;
-  whatsappHref: string | null;
+  contactHref: string;
   labels: {
     title: string;
     body: string;
@@ -29,11 +29,9 @@ export function PendingApprovalScreen({
         <p className="text-sm text-ink-600">{labels.body}</p>
       </div>
       <div className="flex flex-wrap items-center justify-center gap-3">
-        {whatsappHref && (
-          <a href={whatsappHref} target="_blank" rel="noopener noreferrer">
-            <Button variant="primary">{labels.contactCta}</Button>
-          </a>
-        )}
+        <a href={contactHref}>
+          <Button variant="primary">{labels.contactCta}</Button>
+        </a>
         <form action={signOutAction.bind(null, locale)}>
           <button type="submit" className="focus-ring text-sm font-medium text-coral-600">
             {labels.signOut}

@@ -8,7 +8,6 @@ import { DashboardNav } from '@/components/dashboard/DashboardNav';
 import { PendingApprovalScreen } from '@/components/dashboard/PendingApprovalScreen';
 import { GenerationProgressBanner } from '@/components/stories/GenerationProgressBanner';
 import { TopContactBar } from '@/components/marketing/TopContactBar';
-import { whatsappLink } from '@/lib/config/contact';
 
 export default async function DashboardLayout(props: {
   children: ReactNode;
@@ -38,7 +37,6 @@ export default async function DashboardLayout(props: {
 
   const t = await getTranslations('dashboard.nav');
   const topBar = await getTranslations('marketing');
-  const whatsappHref = whatsappLink(topBar('topBar.whatsappMessage'));
   const contactHref = `/${params.locale}/contact`;
 
   // Nursery sign-up requires manual approval before any access -- see
@@ -53,7 +51,7 @@ export default async function DashboardLayout(props: {
     return (
       <PendingApprovalScreen
         locale={params.locale}
-        whatsappHref={whatsappHref}
+        contactHref={contactHref}
         labels={{
           title: pendingT('title'),
           body: pendingT('body'),

@@ -244,7 +244,7 @@
     "pendingApprovalScreen": {
       "title": "Pending approval",
       "body": "Thanks for signing up! Our team is reviewing your account and will contact you shortly to activate it. Nothing is available yet, but it won't be long.",
-      "contactCta": "Chat with us on WhatsApp",
+      "contactCta": "Contact us",
       "signOut": "Sign out"
     },
     "overview": {

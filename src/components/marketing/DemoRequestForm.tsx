@@ -5,7 +5,6 @@ import { useTranslations } from 'next-intl';
 import { submitDemoRequestAction } from '@/lib/actions/demo-request';
 import type { ActionResult } from '@/lib/actions/auth';
 import { useSafeFormReducer } from '@/lib/actions/use-safe-form-reducer';
-import { whatsappLink } from '@/lib/config/contact';
 import { SubmitButton } from '@/components/ui/SubmitButton';
 import { TextField } from '@/components/ui/Input';
 
@@ -16,8 +15,6 @@ export function DemoRequestForm({ locale }: { locale: string }) {
     useSafeFormReducer(async (_prev, formData) => action(formData)),
     {},
   );
-
-  const waLink = whatsappLink(t('whatsappMessage'));
 
   if (state?.message) {
     return (
@@ -56,11 +53,6 @@ export function DemoRequestForm({ locale }: { locale: string }) {
         )}
         <div className="flex flex-wrap items-center gap-3 pt-1">
           <SubmitButton size="lg">{t('submit')}</SubmitButton>
-          {waLink && (
-            <a href={waLink} target="_blank" rel="noreferrer" className="text-sm font-medium text-lagoon-600">
-              {t('whatsappCta')}
-            </a>
-          )}
         </div>
       </form>
     </div>
